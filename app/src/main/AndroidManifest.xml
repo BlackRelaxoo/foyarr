@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Installing an update of Foyarr itself (switched off while the repository is private). -->
+    <!-- Installing an update of Foyarr itself. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- TV first: no touchscreen needed. Leanback is optional so phones and tablets can follow later. -->

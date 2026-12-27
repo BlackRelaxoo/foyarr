@@ -266,7 +266,7 @@ class AppSettingsScreensTest {
                 changeDevice = {},
                 changeProfile = {},
                 onBack = {},
-                extraGroups = listOf(appSettingsGroup(84L * 1024 * 1024, report, device, actions)),
+                extraGroups = listOf(appSettingsGroup(84L * 1024 * 1024, report, device, actions, updates = true)),
             )
         }
         scrollTo("setting-licences")

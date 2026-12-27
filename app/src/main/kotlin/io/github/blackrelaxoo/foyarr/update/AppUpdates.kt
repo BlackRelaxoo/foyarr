@@ -29,10 +29,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The one switch of the update notice (IDEAS A2). GitHub shows releases of a private repository to
- * nobody, so it stays off until the repository is public; `docs/PUBLISHING.md` says when to switch it on.
+ * The one switch of the update notice (IDEAS A2). On since the repository is public (2026-12-27): GitHub
+ * shows releases of a private one to nobody. Debug builds stay off, they are not signed like a release.
  */
-const val REPOSITORY_IS_PUBLIC = false
+const val REPOSITORY_IS_PUBLIC = true
 
 /** What the update screen, the rail's entry and the notice on Home show; [notice]: it is due. */
 data class UpdateState(val available: AppUpdate? = null, val step: Step = Step.IDLE, val progress: Float = 0f, val notice: Boolean = false) {

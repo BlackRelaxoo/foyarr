@@ -376,7 +376,7 @@ class AppContainer(
 
     fun forgetTrends(profileId: String) = trends.remove(profileId)
 
-    /** New versions of the app itself (A2); switched off while the repository is private. */
+    /** New versions of the app itself (A2); never in a debug build. */
     val updates by lazy { createUpdates() }
 
     /** Replaced in tests, which have a release server of their own. */

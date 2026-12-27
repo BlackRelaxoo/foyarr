@@ -13,6 +13,9 @@ to be uninstalled once.** Untested on devices.
 
 ### Added
 
+- Updates inside the app are switched on, now that the releases are public: the notice on start, "Update
+  available" in the menu and "Check for updates" in the settings, built in 0.4.0-alpha.6. This version finds
+  the next one by itself.
 - A README for testers, a security policy with a private way to report problems, and a form for bug
   reports.
 - "About and licences" names Java's library for older Android versions (`desugar_jdk_libs`, GPL-2.0 with
@@ -31,7 +34,7 @@ to be uninstalled once.** Untested on devices.
 ### Security
 
 - An update has to carry the same signing key as the installed app. Foyarr checks that itself now, before it
-  hands the file to Android, which has always checked it. Updates inside the app are still switched off.
+  hands the file to Android, which has always checked it.
 
 ## [0.4.0-alpha.7] - 2026-12-26
 

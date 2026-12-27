@@ -75,10 +75,15 @@ adb install -r foyarr-<version>.apk
 
 ### Updates
 
-A new version installs over the old one, and everybody stays signed in. Until updates inside the app are
-switched on (the release notes say when), install it the same way as the first time. Android only accepts
-an update that is signed with the same key as the installed Foyarr, and Foyarr checks that itself before
-it hands the file over.
+Foyarr looks for a new version on GitHub once a day and shows what is new: "Update now" installs it,
+"Later" leaves "Update available" in the menu on the left. Settings → "Check for updates" looks at once. The
+first time, the TV has to allow Foyarr to install apps; Foyarr opens the right setting. If that does not
+work, install the new version the same way as the first time.
+
+A new version installs over the old one, and everybody stays signed in. Android only accepts an update that
+is signed with the same key as the installed Foyarr, and Foyarr checks that itself before it hands the file
+over. With a test version installed, Foyarr offers test versions too; "Test versions too" in the settings
+turns that off.
 
 ## Signing in
 

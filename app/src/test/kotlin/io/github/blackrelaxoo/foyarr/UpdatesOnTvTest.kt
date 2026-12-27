@@ -36,8 +36,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * New versions of the app (IDEAS A2) as they will be once the repository is public: the whole app
- * against a fake GitHub. Only Android's own installer is a stand-in.
+ * New versions of the app (IDEAS A2) as a release build offers them: the whole app against a fake
+ * GitHub. Only Android's own installer is a stand-in.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -307,15 +307,15 @@ class UpdatesOnTvTest : FocusOnTv() {
     }
 
     @Test
-    fun `switched off while the repository is private, and the settings say why`() {
-        assertFalse(REPOSITORY_IS_PUBLIC)
+    fun `switched on, but not in a debug build like this one, and the settings say why`() {
+        assertTrue(REPOSITORY_IS_PUBLIC)
+        assertTrue(BuildConfig.DEBUG)
         assertFalse(fake.container.updates.enabled)
         start(Destination.Home(profile.id))
         fake.waitFor("home")
         settings()
         compose.onNodeWithTag("setting-updates").assertTextContains("Check for updates")
-        compose.onNodeWithTag("setting-updates").assertTextContains("Off until Foyarr is public on GitHub", substring = true)
-        fake.shot("125-update-setting-private")
+        compose.onNodeWithTag("setting-updates").assertTextContains("Off in debug builds", substring = true)
         click("setting-updates")
         fake.node("update").assertDoesNotExist()
         assertTrue("nobody was asked", github.received.isEmpty())

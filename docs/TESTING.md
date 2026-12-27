@@ -166,7 +166,7 @@ to.
 | AD2 | The same, then every other device | Step 9 of `docs/PUBLISHING.md`: remove the server, uninstall, install, sign in. At least once through Cloudflare Access or Pangolin. | Works like the very first time. Watched titles, positions and favourites are there again, because the server keeps them. |
 | AD3 | TV box | Einstellungen → "Über Foyarr und Lizenzen". | The version is 0.4.0-alpha.8, the source is `github.com/BlackRelaxoo/foyarr`, and "com.android.tools" is in the list with a long text. |
 | AD4 | TV box + phone | Einstellungen → "Jemanden einladen", scan the code. | The page opens, names your server and expiry date, and its button downloads `foyarr-0.4.0-alpha.8.apk`. In Downloader on a TV, the address on the page leads to the list of releases, and the `.apk` can be chosen there with the remote. |
-| AD5 | TV box and Fire TV | Einstellungen → "Nach Updates suchen". | "Du hast die neueste Version." If it says "Aus", step 7 of `docs/PUBLISHING.md` is missing. |
+| AD5 | TV box and Fire TV | Einstellungen → "Nach Updates suchen". | "Du hast die neueste Version." If it says "Aus", a debug build is installed and not the APK from the releases page. |
 | AD6 | TV box, when the next version is out | Close Foyarr and open it again, choose a profile. | The notice with what is new. "Später": "Update verfügbar" stays in the menu on the left. |
 | AD7 | TV box | "Update verfügbar" → "Installieren". | The first time the TV has to allow Foyarr to install apps; the button opens the right setting. Then Android asks once whether to update. |
 | AD8 | TV box | Agree, then open Foyarr again. | The new version at the bottom of the menu, **all profiles, PINs and settings still there**. |
@@ -351,7 +351,7 @@ steps that mention the top menu or the profile panel now mean the rail on the le
 | # | Device | Do this | Expected |
 |---|---|---|---|
 | PD1 | TV box + phone | As admin: Einstellungen → Server → "Wer schaut gerade", while someone else plays something (once directly, once converted). | Person, device, title, how it plays and the bandwidth; it changes by itself within seconds. The line is missing for people who are not admins. |
-| PD2 | TV box | Einstellungen → App → "Nach Updates suchen". | "Aus", with the reason. Nothing to test yet; it is switched on when the repository is public. |
+| PD2 | TV box | Einstellungen → App → "Nach Updates suchen". | Switched on since 0.4.0-alpha.8, see AD5 to AD10. |
 
 ## Phase E: Live TV
 

@@ -347,7 +347,7 @@ fun appSettingsGroup(cacheBytes: Long?, report: ReportState, device: DeviceSetti
                     label = stringResource(R.string.update_look),
                     value = if (updates) BuildConfig.VERSION_NAME else off,
                     tag = "setting-updates",
-                    description = stringResource(if (updates) R.string.update_setting_text else R.string.update_setting_private),
+                    description = stringResource(if (updates) R.string.update_setting_text else R.string.update_setting_debug),
                 ) { if (updates) actions.updates() },
             )
             if (updates) {

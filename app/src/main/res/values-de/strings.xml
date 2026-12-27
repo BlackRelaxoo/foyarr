@@ -994,7 +994,7 @@
     <string name="update_install">Installieren</string>
     <string name="update_check">Noch einmal suchen</string>
     <string name="update_setting_text">Sucht einmal am Tag nach einer neuen Version und installiert sie mit einem Druck.</string>
-    <string name="update_setting_private">Aus, bis Foyarr öffentlich auf GitHub ist: Vorher kann die App ihre Versionen nicht sehen.</string>
+    <string name="update_setting_debug">Aus in Debug-Versionen: Nur Versionen von der GitHub-Seite suchen nach Updates.</string>
     <string name="setting_update_pre">Auch Testversionen</string>
     <string name="setting_update_pre_text">Auch Alpha- und Beta-Versionen anbieten. Sie sind neuer, aber weniger getestet.</string>
     <plurals name="watching_total">

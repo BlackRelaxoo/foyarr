@@ -996,7 +996,7 @@
     <string name="update_install">Install</string>
     <string name="update_check">Look again</string>
     <string name="update_setting_text">Looks for a new version once a day and installs it with one press.</string>
-    <string name="update_setting_private">Off until Foyarr is public on GitHub: until then the app cannot see its releases.</string>
+    <string name="update_setting_debug">Off in debug builds: only versions from GitHub\'s releases look for updates.</string>
     <string name="setting_update_pre">Test versions too</string>
     <string name="setting_update_pre_text">Also offer alpha and beta versions. They are newer, but less tested.</string>
     <plurals name="watching_total">
