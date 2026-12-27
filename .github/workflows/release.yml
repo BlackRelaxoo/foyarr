@@ -1,0 +1,165 @@
+name: Release
+
+# Two ways to start a release, both with the same checks:
+# - the "Run workflow" button (also in the GitHub app): builds main at the version in
+#   version.properties, refuses an existing tag, and creates the tag on the commit it built;
+# - pushing a tag v<version> by hand.
+#
+# Actions are named by commit, not by version, in every workflow: a version can be moved to other
+# code, which would then see the signing secrets or the build cache (docs/AUDIT.md, L13).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Signed release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check tag, version, changelog and release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(sed -n 's/^version=//p' version.properties | tr -d '[:space:]')
+          if [ -z "$VERSION" ]; then
+            echo "::error::version.properties has no version."
+            exit 1
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+              echo "::error::Releases are built from main. Choose main when you press \"Run workflow\"."
+              exit 1
+            fi
+            TAG="v${VERSION}"
+            if REF=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" --jq '.object.sha' 2>&1); then
+              # Only a re-run of this release on the same commit may find its own tag without a release.
+              if [ "$REF" != "$GITHUB_SHA" ] || gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+                echo "::error::Tag ${TAG} exists already. Set a new version in version.properties (with changelog and release notes) before releasing again; a published tag is never moved."
+                exit 1
+              fi
+            elif ! echo "$REF" | grep -q "HTTP 404"; then
+              echo "::error::Could not check whether tag ${TAG} exists: ${REF}"
+              exit 1
+            fi
+          else
+            TAG="${GITHUB_REF_NAME}"
+            if [ "v${VERSION}" != "${TAG}" ]; then
+              echo "::error::Tag ${TAG} does not match version.properties (${VERSION}). Fix version.properties in a new commit and push a new tag; never move a published tag."
+              exit 1
+            fi
+          fi
+          NOTES="docs/releases/v${VERSION}.md"
+          if [ ! -s "$NOTES" ]; then
+            echo "::error::Release notes ${NOTES} are missing."
+            exit 1
+          fi
+          if ! grep -q "^## \[${VERSION}\]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no entry for ${VERSION}."
+            exit 1
+          fi
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+          echo "TAG=${TAG}" >> "$GITHUB_ENV"
+          echo "NOTES=${NOTES}" >> "$GITHUB_ENV"
+
+      - name: Check signing secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          missing=""
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then missing="${missing} ${name}"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Release signing secrets are missing:${missing}. Add them as described in docs/SIGNING.md, then re-run this job. Releases are never signed with a debug key."
+            exit 1
+          fi
+
+      - name: Decode keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          # Line breaks from copying by hand do no harm.
+          echo "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/release.jks"
+          if [ ! -s "$RUNNER_TEMP/release.jks" ]; then
+            echo "::error::KEYSTORE_BASE64 did not decode to a keystore. See docs/SIGNING.md."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-read-only: true
+
+      - name: Lint, unit tests and signed release APK
+        env:
+          FOYARR_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          FOYARR_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          FOYARR_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          FOYARR_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew --stacktrace lintDebug unitTests assembleRelease
+
+      - name: Verify signature
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          if [ ! -f "$APK" ]; then
+            echo "::error::No signed release APK was produced."
+            exit 1
+          fi
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs "$APK" | tee signature.txt
+          if grep -q "CN=Android Debug" signature.txt; then
+            echo "::error::The APK is signed with a debug key. Refusing to publish."
+            exit 1
+          fi
+          mkdir -p dist
+          cp "$APK" "dist/foyarr-${VERSION}.apk"
+          (cd dist && sha256sum "foyarr-${VERSION}.apk" > "foyarr-${VERSION}.apk.sha256")
+          # R8 renames classes, the Jellyfin SDK's too: the mapping turns crash traces back into
+          # names, and goes with every release (docs/LICENSING.md).
+          MAPPING=app/build/outputs/mapping/release/mapping.txt
+          if [ ! -f "$MAPPING" ]; then
+            echo "::error::No R8 mapping file was produced."
+            exit 1
+          fi
+          gzip -9 -c "$MAPPING" > "dist/foyarr-${VERSION}-mapping.txt.gz"
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PRERELEASE=""
+          case "$VERSION" in *-*) PRERELEASE="--prerelease" ;; esac
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            # The tag is created now, on the commit that was built, so a failed build leaves no tag.
+            TAG_SOURCE=(--target "$GITHUB_SHA")
+          else
+            TAG_SOURCE=(--verify-tag)
+          fi
+          gh release create "$TAG" \
+            "dist/foyarr-${VERSION}.apk" "dist/foyarr-${VERSION}.apk.sha256" "dist/foyarr-${VERSION}-mapping.txt.gz" \
+            "${TAG_SOURCE[@]}" \
+            --title "Foyarr ${VERSION}" \
+            --notes-file "$NOTES" \
+            $PRERELEASE
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"

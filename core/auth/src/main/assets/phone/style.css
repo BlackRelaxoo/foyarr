@@ -1,0 +1,60 @@
+:root {
+  --bg: #000; --text: #fff; --secondary: #e2e2e2; --muted: #b4b4b4;
+  --field: #1c1c1c; --line: #3a3a3a; --error: #ff8a80; --ok: #d6b98a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body {
+  font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  min-height: 100vh; display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+header { padding: 20px 24px 0; }
+.brand { font-weight: 600; letter-spacing: .02em; color: var(--secondary); }
+.connected { color: var(--muted); font-size: 16px; }
+main { flex: 1; padding: 24px; max-width: 520px; width: 100%; margin: 0 auto; }
+footer { padding: 16px 24px 28px; max-width: 520px; width: 100%; margin: 0 auto; }
+.note { color: var(--muted); font-size: 15px; margin-bottom: 8px; }
+form button.link { display: block; margin: 16px auto 0; color: var(--text); font-weight: 600; text-decoration: none; }
+h1 { font-size: 28px; line-height: 1.2; margin: 8px 0 12px; font-weight: 650; }
+p { margin: 0 0 16px; color: var(--secondary); }
+.muted { color: var(--muted); }
+label { display: block; font-size: 15px; color: var(--secondary); margin: 18px 0 6px; }
+input {
+  width: 100%; height: 52px; padding: 0 14px; font: inherit; font-size: 18px; color: var(--text);
+  background: var(--field); border: 1px solid var(--line); border-radius: 8px; outline: none;
+}
+input:focus { border-color: #fff; }
+input.code { letter-spacing: .3em; font-variant-numeric: tabular-nums; }
+button {
+  font: inherit; font-weight: 600; height: 52px; padding: 0 20px; border-radius: 8px; border: 0;
+  cursor: pointer; width: 100%; margin-top: 16px;
+}
+button.primary { background: #fff; color: #000; }
+button.secondary { background: #3a3a3a; color: #fff; }
+button.link { background: none; color: var(--muted); width: auto; height: auto; padding: 8px; font-weight: 400; text-decoration: underline; margin: 0; }
+button:disabled { opacity: .5; cursor: default; }
+.row { display: flex; gap: 12px; }
+.row button { flex: 1; }
+.error { color: var(--error); background: rgba(255, 138, 128, .1); border-radius: 8px; padding: 10px 12px; margin: 12px 0; }
+.done { color: var(--ok); font-size: 56px; line-height: 1; margin: 12px 0; }
+.code-display { font-size: 40px; font-weight: 700; letter-spacing: .2em; margin: 12px 0 20px; color: #fff; }
+.working { display: flex; align-items: center; gap: 12px; color: var(--secondary); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .dot { animation: pulse 1.2s ease-in-out 3; } }
+@keyframes pulse { 50% { opacity: .3; } }
+/* The phone as a remote control */
+.hidden-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.playing { font-weight: 600; font-size: 20px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.time { font-size: 15px; font-variant-numeric: tabular-nums; margin: 0; }
+input[type=range] { padding: 0; height: 44px; border: 0; background: none; accent-color: #fff; }
+button.key { background: #2a2a2a; color: #fff; margin: 0; padding: 0 8px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+button.key:active { background: #fff; color: #000; }
+.keys { display: flex; gap: 10px; margin: 12px 0; }
+.keys button { flex: 1; min-width: 0; }
+.pad { display: grid; grid-template: repeat(3, 72px) / repeat(3, 1fr); gap: 10px; max-width: 320px; margin: 20px auto; }
+.pad button { height: 72px; font-size: 22px; }
+.pad .up { grid-area: 1 / 2; } .pad .left { grid-area: 2 / 1; } .pad .ok { grid-area: 2 / 2; background: #fff; color: #000; }
+.pad .right { grid-area: 2 / 3; } .pad .down { grid-area: 3 / 2; }
+.typing input { flex: 1; min-width: 0; }
+.typing button { flex: 0 0 auto; width: auto; margin: 0; }

@@ -1,0 +1,15 @@
+# Baseline profile, written by hand until one is recorded on a device with
+# :benchmark BaselineProfileGenerator (see benchmark/build.gradle.kts). Compose, Media3 and Coil bring
+# their own profiles; these rules cover Foyarr's code on the way to the home screen and in it.
+HSPLio/github/blackrelaxoo/foyarr/MainActivity;->**(**)**
+HSPLio/github/blackrelaxoo/foyarr/AppContainer;->**(**)**
+HSPLio/github/blackrelaxoo/foyarr/AppViewModel;->**(**)**
+HSPLio/github/blackrelaxoo/foyarr/FoyarrAppUiKt**->**(**)**
+HSPLio/github/blackrelaxoo/foyarr/profiles/**->**(**)**
+HSPLio/github/blackrelaxoo/foyarr/home/**->**(**)**
+HSPLio/github/blackrelaxoo/foyarr/common/**->**(**)**
+HSPLio/github/blackrelaxoo/foyarr/core/designsystem/**->**(**)**
+HSPLio/github/blackrelaxoo/foyarr/core/data/**->**(**)**
+HSPLio/github/blackrelaxoo/foyarr/core/network/**->**(**)**
+HSPLio/github/blackrelaxoo/foyarr/core/auth/storage/**->**(**)**
+Lio/github/blackrelaxoo/foyarr/**;

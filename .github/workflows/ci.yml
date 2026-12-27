@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Lint, unit tests, debug build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Lint, unit tests and debug APK
+        run: ./gradlew --stacktrace lintDebug unitTests assembleDebug
+
+      # The macrobenchmarks need a device; CI only checks that they and the profiled app build.
+      - name: Benchmark build
+        run: ./gradlew --stacktrace :app:assembleBenchmark :benchmark:assembleBenchmark
+
+      # Reports help after a failure. Storage problems (full quota) must never turn CI red,
+      # so uploads may fail without failing the job.
+      - name: Upload reports
+        if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports-${{ github.sha }}
+          path: |
+            **/build/reports/
+            **/build/test-results/
+          retention-days: 3
+
+  browsers:
+    name: Phone page and sign-in in Chromium and WebKit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Install Playwright with Chromium and WebKit
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.66.0
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium webkit
+
+      # Phone page: Pixel 7 in Chromium, iPhone 13 in WebKit, English and German.
+      # Sign-in: the app's login scripts in a real engine against the fake proxy.
+      - name: Browser tests
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: >-
+          ./gradlew --stacktrace :core:auth:testDebugUnitTest
+          --tests '*PhonePageBrowserTest*' --tests '*SignInEndToEndTest*'
+          -Pfoyarr.browsers=chromium,webkit
+
+      - name: Upload screenshots and reports
+        if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: phone-page-${{ github.sha }}
+          path: |
+            core/auth/build/reports/
+            core/auth/build/test-results/
+          retention-days: 3

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security hole (private)
+    url: https://github.com/BlackRelaxoo/foyarr/security/advisories/new
+    about: Please never in a public issue. Only the maintainer sees this report.
+  - name: How to install and sign in
+    url: https://github.com/BlackRelaxoo/foyarr#readme
+    about: Steps for Android TV and Fire TV, Cloudflare Access and Pangolin.

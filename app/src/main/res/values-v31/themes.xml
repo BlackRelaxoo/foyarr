@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- From Android 12 the system shows its own splash screen: "fr" on black, for as long as the
+         start takes. The icon's letters lie inside the circle the system leaves of it. -->
+    <style name="Theme.Foyarr.Start">
+        <item name="android:windowSplashScreenBackground">@color/ic_launcher_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    </style>
+</resources>

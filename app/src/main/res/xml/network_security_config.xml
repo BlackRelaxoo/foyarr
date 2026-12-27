@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Many home servers run Jellyfin over plain HTTP on the LAN or use a certificate from their own
+  CA. Both are allowed for the Jellyfin connection. Proxy cookies are only ever sent over HTTPS
+  (HostBoundCookieJar), whatever this file allows.
+-->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config cleartextTrafficPermitted="true" tools:ignore="InsecureBaseConfiguration,AcceptsUserCertificates">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

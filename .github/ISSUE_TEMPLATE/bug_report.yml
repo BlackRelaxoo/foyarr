@@ -1,0 +1,90 @@
+name: Bug report
+description: Something does not work, looks wrong or crashes
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing Foyarr. English or German, both are fine.
+
+        **This page is public.** Leave out your server's address, email addresses, passwords, codes, tokens and invitation links, in pictures too. A security hole does not belong here: [report it privately](https://github.com/BlackRelaxoo/foyarr/security/advisories/new).
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: Step by step, with the keys on the remote.
+      placeholder: |
+        1. Opened a series from the home screen
+        2. Pressed Down twice
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what did you expect?
+      description: If there was a message on the screen, please write down its words.
+    validations:
+      required: true
+  - type: dropdown
+    id: often
+    attributes:
+      label: Does it happen again?
+      options:
+        - Every time
+        - Sometimes
+        - Only once so far
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Foyarr version
+      description: '"Who''s watching?" → hold OK on a profile → "Diagnostics", or at the bottom of the open menu on the left.'
+      placeholder: 0.4.0-alpha.8
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android or Fire OS version
+      description: Also in "Diagnostics".
+      placeholder: Fire TV Stick 4K (1st generation), Fire OS 6
+    validations:
+      required: true
+  - type: input
+    id: server
+    attributes:
+      label: Jellyfin version
+      placeholder: "12.4"
+  - type: dropdown
+    id: connection
+    attributes:
+      label: How does the TV reach the server?
+      options:
+        - Directly at home
+        - Through Cloudflare Access, with its sign-in page
+        - Through Pangolin, with its sign-in page
+        - Through a proxy, with a service token ("Advanced")
+        - Through another proxy
+        - I do not know
+    validations:
+      required: true
+  - type: textarea
+    id: playback
+    attributes:
+      label: Only if something does not play
+      description: 'What the player says under "More" → "Playback info", and the format of the file (for example 4K HEVC, Dolby Vision, DTS).'
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: 'Open a sign-in screen on the TV ("Who''s watching?" → "+"), scan the code with the phone and choose "Download log for support" at the bottom of the page. Do it before you close Foyarr. Please read through it before you paste it.'
+      render: text
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Before you send it
+      options:
+        - label: There is no server address, email address, password, code, token or invitation link in this report, nor in its pictures.
+          required: true

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.github.com">
+<title>Foyarr invitation</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #000; color: #fff; font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 34rem; margin: 0 auto; padding: 2.5rem 1.25rem 3rem; }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 .5rem; }
+  h2 { font-size: 1.15rem; margin: 2rem 0 .5rem; }
+  p { margin: .4rem 0; color: #d6d6d6; }
+  .muted { color: #9a9a9a; font-size: .92rem; }
+  .step { display: flex; gap: .8rem; }
+  .step b.n { flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #fff; color: #000; text-align: center; line-height: 1.6rem; font-size: .95rem; }
+  .code { display: inline-block; font: 600 1.25rem/1.4 ui-monospace, Menlo, monospace; background: #2a2a2a; padding: .2rem .6rem; border-radius: 6px; word-break: break-all; }
+  a { color: #fff; }
+  button, .button { display: inline-block; margin: .6rem .5rem 0 0; padding: .7rem 1.1rem; border-radius: 8px; border: 0; font: inherit; font-weight: 600; background: #fff; color: #000; text-decoration: none; cursor: pointer; }
+  .secondary { background: #2a2a2a; color: #fff; }
+  .warn { background: #3a2a10; padding: .8rem 1rem; border-radius: 8px; color: #ffe2b0; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <!-- Everything about the server comes from the part after # and never leaves this phone:
+       browsers do not send it to the page's host. -->
+  <h1 id="title"></h1>
+  <p id="lead"></p>
+  <p id="ended" class="warn" hidden></p>
+  <p id="broken" class="warn" hidden></p>
+
+  <section id="steps">
+    <h2 data-t="installTitle"></h2>
+    <div class="step"><b class="n">1</b><div>
+      <p data-t="installText"></p>
+      <p id="downloader" hidden></p>
+      <p id="downloaderAddress"></p>
+      <a id="apk" class="button" href="https://github.com/BlackRelaxoo/foyarr/releases" rel="noopener" data-t="apk"></a>
+    </div></div>
+
+    <h2 data-t="openTitle"></h2>
+    <div class="step"><b class="n">2</b><div>
+      <p data-t="openText"></p>
+      <button id="copy" type="button" data-t="copy"></button>
+      <p class="muted" id="copied" hidden data-t="copied"></p>
+      <p data-t="remoteText"></p>
+      <p><span class="code" id="address"></span></p>
+    </div></div>
+
+    <p class="muted" id="valid"></p>
+    <p class="muted" data-t="privacy"></p>
+  </section>
+</main>
+<script>
+(function () {
+  'use strict';
+  // Set once a Downloader code exists for the release page (aftv.news); empty shows the address instead.
+  var DOWNLOADER_CODE = '';
+  var RELEASES = 'https://github.com/BlackRelaxoo/foyarr/releases';
+  var RELEASES_API = 'https://api.github.com/repos/BlackRelaxoo/foyarr/releases?per_page=5';
+
+  var texts = {
+    en: {
+      title: 'You are invited to {name}',
+      titlePlain: 'You are invited to a Jellyfin server',
+      lead: 'Watch on your TV with Foyarr, a Jellyfin app for Android TV and Fire TV. Two steps.',
+      installTitle: 'Install Foyarr on the TV',
+      installText: 'On Fire TV and most Android TVs: install the free app "Downloader" from the TV\u2019s app store and open it.',
+      downloaderCode: 'In Downloader, enter the code {code}.',
+      downloaderAddress: 'In Downloader, enter github.com/BlackRelaxoo/foyarr/releases and choose the newest .apk file.',
+      apk: 'Download the app (.apk)',
+      openTitle: 'Open Foyarr and connect',
+      openText: 'Choose \u201cI have an invitation\u201d. Scan the code on the TV with this phone and paste this invitation link there.',
+      copy: 'Copy invitation link',
+      copied: 'Copied.',
+      remoteText: 'No phone at hand? Type this address with the remote instead:',
+      valid: 'This invitation can be used until {date}.',
+      ended: 'This invitation ended on {date}. Ask for a new one.',
+      broken: 'This link is not a complete invitation. Ask for a new one.',
+      privacy: 'The invitation holds only the server\u2019s address, no password. You sign in yourself; the server owner decides who may watch.'
+    },
+    de: {
+      title: 'Du bist zu {name} eingeladen',
+      titlePlain: 'Du bist zu einem Jellyfin-Server eingeladen',
+      lead: 'Schau auf deinem Fernseher mit Foyarr, einer Jellyfin-App f\u00fcr Android TV und Fire TV. Zwei Schritte.',
+      installTitle: 'Foyarr auf dem Fernseher installieren',
+      installText: 'Auf Fire TV und den meisten Android-TVs: Installiere die kostenlose App \u201eDownloader\u201c aus dem App-Store des Fernsehers und \u00f6ffne sie.',
+      downloaderCode: 'Gib in Downloader den Code {code} ein.',
+      downloaderAddress: 'Gib in Downloader github.com/BlackRelaxoo/foyarr/releases ein und w\u00e4hle die neueste .apk-Datei.',
+      apk: 'App herunterladen (.apk)',
+      openTitle: 'Foyarr \u00f6ffnen und verbinden',
+      openText: 'W\u00e4hle \u201eIch habe eine Einladung\u201c. Scanne den Code auf dem Fernseher mit diesem Handy und f\u00fcge dort diesen Einladungslink ein.',
+      copy: 'Einladungslink kopieren',
+      copied: 'Kopiert.',
+      remoteText: 'Kein Handy zur Hand? Gib stattdessen diese Adresse mit der Fernbedienung ein:',
+      valid: 'Diese Einladung gilt bis {date}.',
+      ended: 'Diese Einladung ist am {date} abgelaufen. Frag nach einer neuen.',
+      broken: 'Dieser Link ist keine vollst\u00e4ndige Einladung. Frag nach einer neuen.',
+      privacy: 'Die Einladung enth\u00e4lt nur die Adresse des Servers, kein Passwort. Du meldest dich selbst an; wer schauen darf, entscheidet der Besitzer des Servers.'
+    }
+  };
+  var lang = (navigator.language || 'en').toLowerCase().indexOf('de') === 0 ? 'de' : 'en';
+  document.documentElement.lang = lang;
+  function t(key, values) {
+    var text = texts[lang][key] || texts.en[key];
+    Object.keys(values || {}).forEach(function (k) { text = text.split('{' + k + '}').join(values[k]); });
+    return text;
+  }
+  function el(id) { return document.getElementById(id); }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (node) { node.textContent = t(node.getAttribute('data-t')); });
+
+  // The same format the TV reads: #v=1&s={address}&n={name}&p={proxy}&e={yyyy-mm-dd}.
+  var values = {};
+  location.hash.replace(/^#/, '').split('&').forEach(function (part) {
+    var i = part.indexOf('=');
+    if (i > 0) { try { values[part.slice(0, i)] = decodeURIComponent(part.slice(i + 1)); } catch (e) { /* ignored */ } }
+  });
+  var address = values.s || '';
+  var ok = values.v === '1' && /^https?:\/\/[^\s]+$/i.test(address);
+
+  el('title').textContent = values.n ? t('title', { name: values.n }) : t('titlePlain');
+  el('lead').textContent = t('lead');
+  if (!ok) {
+    el('broken').textContent = t('broken');
+    el('broken').hidden = false;
+    el('steps').hidden = true;
+    return;
+  }
+  el('address').textContent = address.replace(/^https:\/\//i, '');
+
+  if (values.e && /^\d{4}-\d{2}-\d{2}$/.test(values.e)) {
+    var parts = values.e.split('-').map(Number);
+    var lastDay = new Date(parts[0], parts[1] - 1, parts[2]);
+    var date = lastDay.toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' });
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    if (today > lastDay) {
+      el('ended').textContent = t('ended', { date: date });
+      el('ended').hidden = false;
+      el('steps').hidden = true;
+      return;
+    }
+    el('valid').textContent = t('valid', { date: date });
+  }
+
+  if (DOWNLOADER_CODE) {
+    el('downloader').textContent = t('downloaderCode', { code: DOWNLOADER_CODE });
+    el('downloader').hidden = false;
+    el('downloaderAddress').hidden = true;
+  } else {
+    el('downloaderAddress').textContent = t('downloaderAddress');
+  }
+
+  el('copy').addEventListener('click', function () {
+    var link = location.href;
+    function done() { el('copied').hidden = false; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(done, function () { window.prompt('', link); });
+    } else {
+      window.prompt('', link);
+    }
+  });
+
+  // The newest release, pre-releases included, straight to its .apk. Only the public release list
+  // is asked for; nothing of the invitation is sent.
+  if (window.fetch) {
+    fetch(RELEASES_API, { headers: { Accept: 'application/vnd.github+json' }, referrerPolicy: 'no-referrer' })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (releases) {
+        for (var i = 0; i < releases.length; i++) {
+          var apk = (releases[i].assets || []).filter(function (a) { return /\.apk$/.test(a.name); })[0];
+          if (apk) { el('apk').href = apk.browser_download_url; return; }
+        }
+      })
+      .catch(function () { el('apk').href = RELEASES; });
+  }
+})();
+</script>
+</body>
+</html>

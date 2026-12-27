@@ -1,0 +1,21 @@
+Foyarr
+Copyright 2026 BlackRelaxoo
+
+Licensed under the Apache License, Version 2.0 (see the file LICENSE).
+
+This repository contains these parts by others, each under its own licence:
+
+- Albert Sans, Copyright 2021 The Albert Sans Project Authors
+  (https://github.com/usted/Albert-Sans), SIL Open Font License 1.1:
+  core/designsystem/src/main/assets/licenses/AlbertSans-OFL.txt
+- TweetNaCl.js, public domain (The Unlicense):
+  core/auth/src/main/assets/phone/nacl.LICENSE.txt
+- The Gradle Wrapper (gradlew, gradlew.bat, gradle/wrapper), Copyright the original
+  authors, Apache License 2.0
+
+The logo of TMDB (app/src/main/res/drawable/tmdb.xml) is a trademark of TMDB. It is not
+covered by Foyarr's licence and is only there because TMDB's terms ask for it.
+
+The built app also contains libraries, among them the Jellyfin SDK (GNU LGPL 3.0) and parts of
+OpenJDK's class library (GNU GPL 2.0 with the Classpath Exception). The app lists all of them
+with their licences under Settings, "About and licences"; docs/LICENSING.md explains them.

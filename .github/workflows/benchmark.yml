@@ -1,0 +1,129 @@
+name: Benchmark
+
+# Cold start, scrolling the home screen and opening the navigation rail, with the release code of two
+# or more versions on the same Android TV emulator, one after the other. An emulator is not a TV: only the
+# difference between the versions means something. The numbers are in the log and the summary.
+# Start, scrolling and the profile run on one machine each; all versions always on the same one.
+# It signs in to a made-up server with the remote first.
+# Started by hand only, and only when the owner agrees: it takes long
+# (about 40 minutes for each part; three versions, two passes).
+on:
+  workflow_dispatch:
+    inputs:
+      part:
+        description: "What to measure"
+        type: choice
+        options: [start, scroll, profile, all]
+        default: start
+      versions:
+        description: "What to compare with: name=commit or name=tag, separated by spaces; empty: main alone"
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VERSIONS: ${{ inputs.versions }}
+
+jobs:
+  compare:
+    name: Android TV emulator, ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.part == 'all' && '["start","scroll","profile"]' || format('["{0}"]', inputs.part)) }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Build
+        run: |
+          mkdir -p ../apks
+          copy() { cp app/build/outputs/apk/benchmark/app-benchmark.apk "../apks/$1.apk"; }
+          if [ "${{ matrix.part }}" = profile ]; then
+            ./gradlew --stacktrace :app:assembleBenchmark :benchmark:assembleBenchmark -PrecordProfile
+            cp benchmark/build/outputs/apk/benchmark/benchmark-benchmark.apk ../apks/test.apk
+            copy record
+            exit
+          fi
+          ./gradlew --stacktrace :app:assembleBenchmark :benchmark:assembleBenchmark
+          cp benchmark/build/outputs/apk/benchmark/benchmark-benchmark.apk ../apks/test.apk
+          copy after
+          for version in $VERSIONS; do
+            git worktree add ../other "${version#*=}"
+            cp local.properties ../other/ 2>/dev/null || true
+            (cd ../other && ./gradlew --stacktrace :app:assembleBenchmark)
+            cp ../other/app/build/outputs/apk/benchmark/app-benchmark.apk "../apks/${version%%=*}.apk"
+            git worktree remove --force ../other
+          done
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /usr/local/lib/android/sdk/ndk /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force || true
+
+      # Gradle and Kotlin stay in memory after a build. Next to the emulator that was too much for
+      # the machine: GitHub shut it down in the middle of measuring.
+      - name: Free memory
+        run: |
+          ./gradlew --stop
+          pkill -f KotlinCompileDaemon || true
+          sleep 5
+          nproc; free -m
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Measure
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          ROUNDS: 2
+          PART: ${{ matrix.part }}
+        with:
+          api-level: 34
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          cores: 4
+          ram-size: 3072M
+          disk-size: 6000M
+          # The rail's slide is one of the things measured.
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: bash benchmark/on-emulator.sh
+
+      - name: Numbers
+        if: always() && matrix.part != 'profile'
+        run: |
+          python3 benchmark/results.py build/benchmark-results | tee numbers.txt
+          { echo '```'; cat numbers.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      # The log is the way out for the profile, too: no storage quota to run into.
+      - name: Baseline profile
+        if: always() && matrix.part == 'profile'
+        run: |
+          f=$(find build/profile -name '*-prof.txt' 2>/dev/null | head -1)
+          [ -n "$f" ] || { echo "No profile recorded."; exit 0; }
+          wc -l "$f"
+          echo "-----BEGIN PROFILE-----"; grep blackrelaxoo "$f" | xz -9 | base64 -w 200; echo "-----END PROFILE-----"
+
+      - name: Test log
+        if: failure()
+        run: tail -n 60 build/benchmark-results/*.log profile.log || true
