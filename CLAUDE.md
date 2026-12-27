@@ -62,7 +62,7 @@ rules still apply.
   the owner asks for a release, prepare version, changelog and notes, push them, and tell the owner
   to press the button. Never start the workflow yourself.
 - No `v*` tag and no release until the owner has confirmed that the signing secrets of this repository
-  are set (with the new key; not confirmed yet).
+  are set (with the new key; confirmed by the owner on 2026-12-27).
   `1.0.0` only when the owner decides.
 
 ## Safety and privacy

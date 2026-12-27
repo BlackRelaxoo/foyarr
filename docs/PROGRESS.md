@@ -22,13 +22,19 @@ belong to the private archive; the public repository starts with one commit.
 - **`0.4.0-alpha.7` is released** (2026-12-27, the last version of the private repository): every text field
   can be left with Back and with the keyboard's own button, on Fire TV and Android TV. No device test
   reported yet.
-- **`0.4.0-alpha.8` is prepared as the first public version:** no new functions; see "Going public" below.
-- **Next step: the owner goes through `docs/PUBLISHING.md`,** in order. Two of its steps are prompts for new
-  sessions: copying the files as one commit (step 3) and switching on updates in the app (step 7). Without
-  them, wait for the owner. After the first public release the device test: AD1 to AD5, AC1 to AC13, first
-  on the Fire TV, then what is still open of AB1 to AB12, AA1 to AA6, Y4, Y5, Y13, Z1 to Z8 (screen
-  reader), Y1 to Y13 and X1 to X13 in `docs/TESTING.md`. Not measured: the start since alpha.4 and M24
-  (recorded profile), both need "Benchmark", so ask first. Do not start milestone 5.
+- **`0.4.0-alpha.8` is prepared as the first public version,** not released yet: no new functions, but updates
+  inside the app are switched on (A2, 2026-12-27); see "Going public" below. The signing secrets of this
+  repository are set, with the new key (owner, 2026-12-27).
+- **Next step: the owner presses the release button** (step 8 in `docs/PUBLISHING.md`; steps 1 to 7 are
+  done), then changes over the devices (step 9). Wait for the owner. After the first public release the
+  device test: AD1 to AD5, AC1 to AC13, first on the Fire TV, then what is still open of AB1 to AB12, AA1
+  to AA6, Y4, Y5, Y13, Z1 to Z8 (screen reader), Y1 to Y13 and X1 to X13 in `docs/TESTING.md`. Not
+  measured: the start since alpha.4 and M24 (recorded profile), both need "Benchmark", so ask first. Do
+  not start milestone 5.
+- **Owner instructions (2026-12-27):** the repository is public, steps 1 to 6 of `docs/PUBLISHING.md` are done.
+  Step 7: switch on updates inside the app (A2), with its test, screenshots and docs; the version stays
+  `0.4.0-alpha.8`. The signing secrets are set with the new key. One push to `main` after the full local
+  check, then tell the owner to press the release button. Nothing else, no other features.
 - **Owner instructions (2026-12-26, second message):** prepare publishing Foyarr as a fresh public
   repository, but publish nothing, create no repository and change no settings. The owner renames this
   repository to `foyarr-archive` (stays private) and creates a new, empty, public `BlackRelaxoo/foyarr`; the
@@ -198,7 +204,7 @@ To settle at the start, before building:
 | A | Navigation rail | built, untested on device |
 | B | Player extras (W10, W12, W13, W14, W16 to W21) | built, untested on device |
 | C | Family and comfort (C1, C4, C5, N5, N11, W7, W22) | built, untested on device |
-| D | For the owner as admin (A1, A2) | built, untested on device; A2 is switched off |
+| D | For the owner as admin (A1, A2) | built, untested on device; A2 is switched on since `0.4.0-alpha.8` |
 | E | Live TV | built, untested on device and without a real tuner |
 | F | Music and photos | built, untested on device |
 | End | Prepare `0.4.0-alpha.1`, report | released and tested on the STRONG Leap-S3 4K |
@@ -207,7 +213,7 @@ To settle at the start, before building:
 | Hardening, design | `docs/AUDIT.md`; new logo and accent colour | built, untested on device; released in `0.4.0-alpha.3` |
 | Fixes 3 | Device test of `0.4.0-alpha.5`: season tabs, trends, closing the app, version, updates | built, untested on device; released in `0.4.0-alpha.6` |
 | Fixes 4 | Device test of `0.4.0-alpha.6` on a Fire TV: text fields and the keyboard | built, untested on device; released in `0.4.0-alpha.7` |
-| Going public | Fresh public repository, new key | prepared, untested on device; `0.4.0-alpha.8`, the steps are the owner's |
+| Going public | Fresh public repository, new key, updates inside the app | the repository is public; `0.4.0-alpha.8` is ready for the release button, untested on device |
 
 ### Going public (2026-12-27)
 
@@ -229,6 +235,10 @@ To settle at the start, before building:
 7. [x] Found by CI on the way: the address for external players could take one more connection in the moment
        it is closed, which also made `LocalStreamServerTest` fail now and then. Such a connection gets nothing
        now, and the test covers it 300 times
+8. [x] Updates switched on (A2, step 7 in `docs/PUBLISHING.md`): `REPOSITORY_IS_PUBLIC` is `true`. The list of
+       releases answers and is empty, there is no release yet. Debug builds stay off, and the settings give
+       that as the reason (`UpdatesOnTvTest`). **Never tried:** a real release on GitHub, and Android's
+       installer on a device; AD5 to AD10 in `docs/TESTING.md`
 
 ### Device test of 0.4.0-alpha.6 (2026-12-26, Fire TV Stick 4K 1st generation, Fire OS 6)
 
@@ -272,7 +282,7 @@ Decisions taken on the way:
        did not leave the player while a title was still loading; fixed (`PlayerScreenTest`).
 4. [x] **Version in the open rail** (`RailTest`).
 5. [x] **Updates (A2):** notice, rail entry, settings (`UpdatesOnTvTest` runs the whole app against
-       `FakeReleases`, `UpdatesTest`). Still switched off, see "When the repository becomes public".
+       `FakeReleases`, `UpdatesTest`). Switched on with `0.4.0-alpha.8`, see "Going public".
 6. [x] **Found on the way:** a Live TV test failed now and then. The cause was in the app: the guide
        showed its parts as they came, and with only the later one there it looked complete. They show in
        their order now (`LiveTvScreensTest`).
@@ -436,12 +446,12 @@ Steps PD1 and PD2 in `docs/TESTING.md`.
 1. [x] A1 who is watching: Settings → Server, for Jellyfin admins, refreshed every 5 s
        (`AdminTest` with sessions as Jellyfin 12 writes them)
 2. [x] A2 update notice (`app/.../update/`, `core/data/.../update/`): built and tested in the whole
-       app against a fake GitHub (`FakeReleases`), but **switched off** (`REPOSITORY_IS_PUBLIC` in `AppUpdates.kt`); the
-       settings say why. The hand-over to Android's installer has never run on a device
+       app against a fake GitHub (`FakeReleases`), switched on since `0.4.0-alpha.8` (`REPOSITORY_IS_PUBLIC` in
+       `AppUpdates.kt`). The hand-over to Android's installer has never run on a device
 
-**When the repository becomes public (A2):** the steps are in `docs/PUBLISHING.md`. The releases are signed
-with a new key (owner, 2026-12-26), so everyone uninstalls once; the version with updates switched on has to
-be installed by hand, from then on the app finds the next one itself.
+**The change to the public repository (A2):** the steps are in `docs/PUBLISHING.md`. The releases are signed
+with a new key (owner, 2026-12-26), so everyone uninstalls once and installs `0.4.0-alpha.8` by hand; from
+then on the app finds the next version itself.
 
 ### Phase E: Live TV — untested on device
 
