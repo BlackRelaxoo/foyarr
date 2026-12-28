@@ -1,5 +1,6 @@
 package io.github.blackrelaxoo.foyarr.core.data.settings
 
+import io.github.blackrelaxoo.foyarr.core.data.together.TogetherAccess
 import io.github.blackrelaxoo.foyarr.core.auth.storage.SecretStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -291,6 +292,8 @@ data class ProfileSettings(
     /** The same for music and for photos. */
     val music: Boolean = false,
     val photos: Boolean = false,
+    /** What Jellyfin allows this user with groups that watch together (SyncPlay), as far as is known. */
+    val together: TogetherAccess = TogetherAccess.NONE,
     /** Seconds each photo of a slideshow stays, and whether they come in random order. */
     val slideshowSeconds: Int = 8,
     val slideshowRandom: Boolean = false,

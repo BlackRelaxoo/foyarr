@@ -43,7 +43,7 @@ class FakeJellyfin(var version: String = "12.4.0") {
     val syncPlay: FakeSyncPlay = FakeSyncPlay(
         remote,
         nameOf = { id -> users.firstOrNull { it.id == id }?.name ?: id },
-        visible = { user, item -> shownTo(user).any { it.id == item } },
+        visible = { user, item -> shownTo(user).any { it.id == item } || music?.tracks.orEmpty().any { it.id == item } },
         lengthTicks = { id -> items.firstOrNull { it.id == id }?.runTimeTicks ?: 0 },
     )
 

@@ -54,7 +54,10 @@ class WatchTogether(
         val state: GroupState,
         val items: List<GroupItem> = emptyList(),
         val index: Int = -1,
+        /** Devices besides this one, as far as it can tell: the server names people, and one may watch on two TVs. */
+        val others: Int = 0,
     ) {
+        val count: Int get() = maxOf(members.size, others + 1)
         val current: GroupItem? get() = items.getOrNull(index)
         val next: GroupItem? get() = if (index < 0) null else items.getOrNull(index + 1)
         val previous: GroupItem? get() = items.getOrNull(index - 1)
@@ -101,14 +104,14 @@ class WatchTogether(
     /** Whoever waits for the group to take a title. */
     private var taken: CompletableDeferred<Unit>? = null
 
-    /** What the player here shows. */
-    private var playerItem: String? = null
+    /** What the player here shows, what follows it, and what to ask for to follow after that. */
+    private class Shown(val itemId: String, val queue: List<String>, val more: suspend () -> List<String>)
+    private var shown: Shown? = null
 
     /** This TV shows none of what the group plays (it could not be opened), and nobody waits for it. */
     private var standsAside = false
 
-    /** What played here when the person made a group, or joined one without a film: it becomes the group's. */
-    private var offer: List<String>? = null
+    /** This TV is making the group, so what plays here becomes the group's. */
     private var creating = false
 
     /** A title chosen here is on its way to the group. */
@@ -132,6 +135,9 @@ class WatchTogether(
     /** Everything here is ready, and somebody else still loads. */
     val waitsForOthers: Boolean
         get() = mutableGroup.value?.state == GroupState.WAITING && !inStep.owed && !inStep.running && inStep.player?.ready == true
+
+    /** A film is on this TV's screen, with or without a group. */
+    val shows: Boolean get() = inStep.player != null
 
     /** This TV's player follows the group. */
     val steers: Boolean get() = mutableGroup.value != null && inStep.player != null && !standsAside
@@ -261,7 +267,6 @@ class WatchTogether(
         stepper = null
         standsAside = false
         sharing = false
-        offer = null
         lastQueueAt = 0
         taken?.cancel()
         taken = null
@@ -276,11 +281,11 @@ class WatchTogether(
      */
     fun attach(player: SteppedPlayer, itemId: String, startMs: Long, queue: List<String>, more: suspend () -> List<String>) {
         inStep.player = player
-        playerItem = itemId
+        shown = Shown(itemId, queue, more)
         val group = mutableGroup.value ?: return
         inStep.normalSpeed()
+        mutableOpening.value = null
         if (group.state != GroupState.IDLE && group.current?.itemId == itemId) {
-            mutableOpening.value = null
             follow()
         } else {
             share(listOf(itemId) + queue, startMs, more)
@@ -291,16 +296,20 @@ class WatchTogether(
     fun detach(player: SteppedPlayer) {
         if (inStep.player !== player) return
         inStep.player = null
-        playerItem = null
+        shown = null
     }
 
-    /** What plays here already, when a group is made or joined from the player. */
-    fun offer(itemIds: List<String>, more: suspend () -> List<String>) {
-        offer = itemIds
-        offeredMore = more
+    /** Where the group is in [itemId], for a player that is about to be made for it; null when it watches something else. */
+    fun placeIn(itemId: String): Long? {
+        val group = mutableGroup.value ?: return null
+        return if (group.state != GroupState.IDLE && group.current?.itemId == itemId) inStep.positionMs else null
     }
 
-    private var offeredMore: suspend () -> List<String> = { emptyList() }
+    /** What the group watches, on this TV too, after it was left out here. */
+    fun watchAlong() {
+        val group = mutableGroup.value?.takeIf { it.state != GroupState.IDLE } ?: return
+        mutableOpening.value = Opening(group.current ?: return, inStep.positionMs ?: 0, ++openings)
+    }
 
     private fun share(itemIds: List<String>, startMs: Long, more: suspend () -> List<String> = { emptyList() }) {
         val api = api ?: return
@@ -401,10 +410,13 @@ class WatchTogether(
             GroupMessage.Gone -> pending?.complete(Outcome.GONE)
             GroupMessage.Denied -> pending?.complete(Outcome.DENIED)
             is GroupMessage.MemberJoined -> {
-                change { it.copy(members = (it.members + message.name).distinct()) }
+                change { it.copy(members = (it.members + message.name).distinct(), others = it.others + 1) }
                 members(Event.MemberJoined(message.name))
             }
-            is GroupMessage.MemberLeft -> members(Event.MemberLeft(message.name))
+            is GroupMessage.MemberLeft -> {
+                change { it.copy(others = (it.others - 1).coerceAtLeast(0)) }
+                members(Event.MemberLeft(message.name))
+            }
             is GroupMessage.State -> change { it.copy(state = message.state) }
             is GroupMessage.Queue -> queue(message)
             is GroupMessage.Command -> command(message)
@@ -428,30 +440,26 @@ class WatchTogether(
 
     private suspend fun joined(info: GroupInfo) {
         val again = mutableGroup.value?.takeIf { it.id == info.id }
-        if (again == null) forgetBefore()
+        if (again == null) forget()
         lastQueueAt = 0
-        mutableGroup.value = Group(info.id, info.name, info.members, info.state, again?.items.orEmpty(), again?.index ?: -1)
+        // A group that was there before has somebody else in it: an empty one is gone.
+        val others = if (creating) 0 else (info.members.size - 1).coerceAtLeast(1)
+        mutableGroup.value = Group(info.id, info.name, info.members, info.state, again?.items.orEmpty(), again?.index ?: -1, others)
         AppLog.i(TAG, if (again == null) "In a group of ${info.members.size}" else "In the group again")
+        // What plays here becomes what the group watches, unless it watches something already.
+        // Decided now: whatever is opened while the clock is asked shares itself.
+        val mine = shown.takeIf { again == null && (creating || info.state == GroupState.IDLE) && inStep.player?.ended == false }
         pending?.complete(Outcome.JOINED)
         val api = api ?: return
         // Before anything that names a moment: what time is it there?
         quietly("time") { time.measure(it::time) }
         watchClock(api)
-        val offered = offer
-        offer = null
-        if (offered != null && (creating || info.state == GroupState.IDLE)) {
+        val player = inStep.player
+        if (mine != null && mine === shown && player != null && !sharing) {
             inStep.normalSpeed()
-            inStep.player?.let { share(offered, it.positionMs, offeredMore) }
+            share(listOf(mine.itemId) + mine.queue, player.positionMs, mine.more)
             wake()
         }
-    }
-
-    private fun forgetBefore() {
-        val offered = offer
-        val waiting = pending
-        forget()
-        offer = offered
-        pending = waiting
     }
 
     private fun watchClock(api: SyncPlay) {
@@ -476,13 +484,13 @@ class WatchTogether(
         if (!update.begins && current.entryId == before.current?.entryId) return
         change { it.copy(state = GroupState.WAITING) }
         inStep.hold(update.startMs, answer = true)
-        if (inStep.player?.ended == false && playerItem == current.itemId) {
+        if (inStep.player?.ended == false && shown?.itemId == current.itemId) {
             mutableOpening.value = null
         } else {
             // What plays here now is not what the group is about any more.
             inStep.player?.pause()
             inStep.player = null
-            playerItem = null
+            shown = null
             mutableOpening.value = Opening(current, update.startMs, ++openings)
         }
         follow()
@@ -493,7 +501,7 @@ class WatchTogether(
         val group = mutableGroup.value ?: return
         if (command.action == GroupMessage.Action.STOP) {
             // To somebody who just joined an idle group with a film of their own it does not apply.
-            if (sharing || offer != null) return
+            if (sharing) return
             val played = group.state != GroupState.IDLE
             change { it.copy(state = GroupState.IDLE) }
             inStep.clear()

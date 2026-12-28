@@ -17,6 +17,7 @@ import io.github.blackrelaxoo.foyarr.core.network.ServerSocket
 import io.github.blackrelaxoo.foyarr.testing.fakeproxy.FakeJellyfin
 import io.github.blackrelaxoo.foyarr.testing.fakeproxy.FakeSyncPlay
 import java.time.Duration
+import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -123,7 +124,7 @@ class WatchTogetherTest {
 
     @Before
     fun setUp() {
-        syncPlay.clockAhead = Duration.ofHours(1)
+        syncPlay.clock = { Instant.now().plus(Duration.ofHours(1)) }
         server.start()
     }
 
@@ -283,7 +284,6 @@ class WatchTogetherTest {
         sam.on {
             sam.show(nordlicht, startMs = 300_000)
             sam.player!!.play()
-            sam.together.offer(listOf(nordlicht)) { emptyList() }
         }
         Thread.sleep(200)
         sam.on { sam.together.create("Sam's group") }
@@ -300,7 +300,6 @@ class WatchTogetherTest {
         val sam = Tv("demo", 0)
         sam.on {
             sam.show(nordlicht)
-            sam.together.offer(listOf(nordlicht)) { emptyList() }
             sam.together.join(sam.together.groups()!!.single().id)
         }
         inStep(sam)
@@ -310,7 +309,6 @@ class WatchTogetherTest {
         val alex = Tv("alex", 0)
         alex.on {
             alex.show(perihel)
-            alex.together.offer(listOf(perihel)) { emptyList() }
             alex.together.join(alex.together.groups()!!.single().id)
         }
         until("the group's film") { alex.player?.itemId == nordlicht }

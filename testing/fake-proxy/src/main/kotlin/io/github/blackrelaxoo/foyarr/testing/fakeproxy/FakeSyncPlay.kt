@@ -67,8 +67,8 @@ class FakeSyncPlay(
         remote.onGone = ::sessionEnded
     }
 
-    /** How far the server's clock is ahead of this machine's. */
-    @Volatile var clockAhead: Duration = Duration.ZERO
+    /** The server's clock; a test on a clock of its own hands it over here. */
+    @Volatile var clock: () -> Instant = Instant::now
 
     /** Users that may use no groups, or only join them; as set in the dashboard. */
     val access = java.util.concurrent.ConcurrentHashMap<String, String>()
@@ -88,7 +88,7 @@ class FakeSyncPlay(
     val positionMs: Long @Synchronized get() = groups.firstOrNull()?.let(::positionNow)?.div(TICKS) ?: 0
     val members: List<String> @Synchronized get() = groups.firstOrNull()?.members.orEmpty().map { it.name }
 
-    fun now(): Instant = Instant.now().plus(clockAhead)
+    fun now(): Instant = clock()
 
     fun count(request: String): Int = requests.count { it.endsWith(" $request") }
 
