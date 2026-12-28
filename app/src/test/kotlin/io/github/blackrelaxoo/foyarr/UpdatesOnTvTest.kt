@@ -132,6 +132,8 @@ class UpdatesOnTvTest : FocusOnTv() {
         fake.press(Key.Menu)
         compose.onNodeWithTag("rail-settings").assertIsSelected()
         fake.press(Key.DirectionUp)
+        compose.onNodeWithTag("rail-together").assertIsSelected()
+        fake.press(Key.DirectionUp)
         compose.onNodeWithTag("rail-update").assertIsSelected()
         fake.shot("125-update-rail")
         fake.press(Key.DirectionCenter)

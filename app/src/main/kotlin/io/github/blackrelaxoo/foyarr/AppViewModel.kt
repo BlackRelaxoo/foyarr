@@ -205,7 +205,14 @@ data class PlayRequest(
     val introsChecked: Boolean = false,
     /** An episode seen before: its series, for the question "Watch again?" (W18). */
     val seenSeries: String? = null,
-)
+    /** Opened because the group watches it: a number that tells two times of the same title apart, or [REJOINS]. */
+    val group: Int = 0,
+) {
+    companion object {
+        /** Playback in a group met the proxy's sign-in; the group may have gone on since. */
+        const val REJOINS = -1
+    }
+}
 
 /** Plays this title where it stopped, or from the beginning. */
 fun MediaItem.playRequest(fromStart: Boolean = false, queue: List<String> = emptyList()) = PlayRequest(
@@ -305,7 +312,7 @@ class AppViewModel(private val container: AppContainer, saved: SavedStateHandle?
                 val signedInScreen = current is Destination.Profiles || current is ProfileScreen ||
                     current is Destination.Pin || current is Destination.ProfileMenu || current is Destination.Diagnostics ||
                     current is Destination.ForgotPin
-                if (container.servers.server.value != null && signedInScreen) go(Destination.SignInAgain(current))
+                if (container.servers.server.value != null && signedInScreen) go(Destination.SignInAgain(resumePoint?.takeIf { current.fullScreen }?.invoke() ?: current))
             }
         }
     }
@@ -847,6 +854,9 @@ class AppViewModel(private val container: AppContainer, saved: SavedStateHandle?
         return true
     }
 
+    /** The menu of the group this TV watches with (SyncPlay) is open, over whatever is on screen. */
+    var togetherMenu by mutableStateOf(false)
+
     /** "Show this title" from another Jellyfin app. */
     fun openFromAfar(next: Destination): Boolean = opensHere(next).also { if (it) open(next) }
 
@@ -895,6 +905,12 @@ class AppViewModel(private val container: AppContainer, saved: SavedStateHandle?
     private fun afterPlayback(profileId: String, itemId: String, from: Destination?): Destination =
         if (from is Destination.Home || from == null) Destination.Home(profileId, itemId) else from
 
+    /**
+     * Where "Sign in once more" leads back to from what plays: the film at the place it has reached.
+     * Asked the moment the proxy refuses, because the player's screen is gone right after.
+     */
+    var resumePoint: (() -> Destination)? = null
+
     /** The proxy session expired during playback: sign in once more, then continue at [positionMs]. */
     fun playbackInterrupted(profileId: String, request: PlayRequest, positionMs: Long) =
         go(Destination.SignInAgain(Destination.Player(profileId, request.copy(startMs = positionMs))))
@@ -912,6 +928,9 @@ class AppViewModel(private val container: AppContainer, saved: SavedStateHandle?
         }
         // The TV's search asked for something meanwhile: that comes first, and it asks who is watching.
         if (wanted != null) return askWho()
+        // The group went on meanwhile: starting the old title again would take everybody back to it.
+        val gone = (returnTo as? Destination.Player)?.takeIf { it.request.group == PlayRequest.REJOINS && container.together.group.value != null && container.together.placeIn(it.request.itemId) == null }
+        if (gone != null) return playbackEnded(gone.profileId, gone.request.itemId, null)
         go(returnTo)
         if (returnTo == unanswered) profileOf(returnTo)?.let { lookUp(it, returnTo as Destination.Details) }
     }

@@ -100,7 +100,7 @@ class ScreenReaderTest {
             if (index > 0) heard += checkNotNull(go(Direction.DOWN)) { "nothing below row $index" }
             // Left of the first title is the menu, as for everybody; Right leads back into the row.
             val left = generateSequence { go(Direction.LEFT) }.take(50).first { " of ${row.items.size}" !in it }
-            assertTrue(left, left in listOf("Home", "Films", "Series", "Live TV", "Music", "Photos", "My list", "My media", "Search", "Update available", "Settings", "Switch profile"))
+            assertTrue(left, left in listOf("Home", "Films", "Series", "Live TV", "Music", "Photos", "My list", "My media", "Search", "Update available", "Watch together", "Settings", "Switch profile"))
             // To the end of the row, and there Right leads nowhere.
             val line = generateSequence { go(Direction.RIGHT) }.take(50).toList()
             assertEquals(row.items.map { it.seriesName ?: it.name }, line.map { it.title })

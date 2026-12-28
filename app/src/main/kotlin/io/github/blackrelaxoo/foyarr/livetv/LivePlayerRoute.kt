@@ -1,5 +1,6 @@
 package io.github.blackrelaxoo.foyarr.livetv
 
+import io.github.blackrelaxoo.foyarr.player.ResumePoint
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -189,6 +190,7 @@ fun LivePlayerRoute(container: AppContainer, app: AppViewModel, profile: Profile
     val current = session
     val playback = current?.state?.collectAsStateWithLifecycle()?.value ?: PlaybackSession.State.Loading
     val firstPicture = current?.firstPictureMs?.collectAsStateWithLifecycle()?.value
+    ResumePoint(app) { Destination.LivePlayer(profile.id, wanted) }
     LaunchedEffect(playback) {
         when (playback) {
             is PlaybackSession.State.Expired -> app.go(Destination.SignInAgain(Destination.LivePlayer(profile.id, wanted)))

@@ -1,5 +1,11 @@
 package io.github.blackrelaxoo.foyarr.player
 
+import io.github.blackrelaxoo.foyarr.together.LeaveQuestion
+import io.github.blackrelaxoo.foyarr.core.player.together.WatchTogether
+import io.github.blackrelaxoo.foyarr.core.data.settings.SkipMode
+import io.github.blackrelaxoo.foyarr.core.data.together.TogetherAccess
+import io.github.blackrelaxoo.foyarr.core.data.remote.RemoteCommand
+import androidx.compose.ui.platform.LocalResources
 import androidx.media3.common.Player
 import androidx.compose.ui.keepScreenOn
 import io.github.blackrelaxoo.foyarr.remote.NowPlaying
@@ -38,6 +44,7 @@ import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,6 +71,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.ContentFrame
 import io.github.blackrelaxoo.foyarr.AppContainer
 import io.github.blackrelaxoo.foyarr.AppViewModel
+import io.github.blackrelaxoo.foyarr.Destination
 import io.github.blackrelaxoo.foyarr.PlayRequest
 import io.github.blackrelaxoo.foyarr.R
 import io.github.blackrelaxoo.foyarr.core.data.profiles.Profile
@@ -98,14 +106,16 @@ import kotlinx.coroutines.delay
 @Composable
 fun PlayerRoute(container: AppContainer, app: AppViewModel, profile: Profile, request: PlayRequest) {
     val cinema = remember(profile.id) { container.settings.profile(profile.id).value.cinemaMode }
-    val external = remember { container.settings.device.value.externalPlayer && !container.settings.profile(profile.id).value.kids }
+    // Another app's player cannot keep in step, and intros would only play here.
+    val alone = remember { container.together.group.value == null }
+    val external = remember { alone && container.settings.device.value.externalPlayer && !container.settings.profile(profile.id).value.kids }
     // An episode seen before asks once per series: again, or on with the next new one (W18).
     val asks = remember { request.seenSeries?.takeIf { request.startMs == 0L && it !in app.seenAsked } }
     if (asks != null) {
         SeenBefore(container, app, profile, request, asks)
     } else if (external) {
         ExternalPlayback(container, app, profile, request)
-    } else if (cinema && !request.introsChecked && request.main == null && request.startMs == 0L && request.queue.isEmpty()) {
+    } else if (cinema && alone && !request.introsChecked && request.main == null && request.startMs == 0L && request.queue.isEmpty()) {
         CinemaStart(container, app, profile, request)
     } else {
         Playing(container, app, profile, request)
@@ -170,6 +180,7 @@ private fun AfterFilm.asNext() = NextEpisode(
 @Composable
 private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile, request: PlayRequest) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val activity = remember(context) { context.findActivity() }
     // The player belongs to the main thread, whatever the screen itself runs on.
     val scope = rememberCoroutineScope { Dispatchers.Main.immediate }
@@ -183,6 +194,8 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
         trackChoice = { seriesId -> settings.profile(profile.id).value.seriesTracks[seriesId] },
     )
     val library = remember(profile.id) { container.library(profile) }
+    val together = container.together
+    val startedInGroup = remember { together.group.value != null }
     // The sound's delay belongs to what it comes out of (W10): soundbar, headphones, the TV's speakers.
     val audioOutput = rememberAudioOutput()
     val audioDelay = remember { AudioDelay() }
@@ -204,10 +217,18 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
                 adaptAway = { settings.device.value.adaptAway },
                 onAdapted = container.awayQuality::set,
                 afterFilm = { id -> if (settings.profile(profile.id).value.afterFilm) library?.afterFilm(id)?.asNext() else null },
+                steering = { together.steering.takeIf { together.steers } },
             ).also {
                 // Resuming goes back a few seconds when the person wants that, so the scene is remembered.
                 val rewind = settings.device.value.resumeRewindSeconds * 1000L
-                val start = if (request.startMs > 0) (request.startMs - rewind).coerceAtLeast(0) else 0
+                val own = if (request.group != 0) request.startMs else if (request.startMs > 0) (request.startMs - rewind).coerceAtLeast(0) else 0
+                // In a group: where the others are, or this title for everybody.
+                val start = together.placeIn(request.itemId) ?: own
+                if (request.main == null) {
+                    together.attach(it.stepped, request.itemId, start, request.queue) {
+                        if (request.queue.isEmpty() && settings.profile(profile.id).value.nextUp != NextUpMode.OFF) api.episodesAfter(request.itemId) else emptyList()
+                    }
+                }
                 // The answers fetched ahead during the last episode's credits, when this is that episode.
                 val prepared = app.preload?.takeIf { p -> p.itemId == request.itemId }?.handOver()
                 app.preload?.takeIf { p -> p.itemId != request.itemId }?.cancel()
@@ -224,7 +245,20 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
     var queue by remember { mutableStateOf(request.queue) }
     var afterFilm by remember { mutableStateOf(request.main?.queue.orEmpty()) }
     // Leaving during the intros returns to the film, not to an intro.
-    val leave = { app.playbackEnded(profile.id, request.main?.itemId ?: request.itemId, session.stop()) }
+    var left by remember { mutableStateOf(false) }
+    val exit = {
+        // The group may say "stop" at the same moment; Back leads one screen back, not two.
+        if (!left) {
+            left = true
+            together.detach(session.stepped)
+            app.playbackEnded(profile.id, request.main?.itemId ?: request.itemId, session.stop())
+        }
+    }
+    // Only this TV; a group watches on without it.
+    val leave = {
+        if (together.steers) together.leave()
+        exit()
+    }
     // Cinema mode: the next intro, or the film once they are over.
     fun afterIntro(skipAll: Boolean) {
         val main = request.main?.copy(queue = afterFilm) ?: return
@@ -238,6 +272,7 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
     DisposableEffect(session) {
         onDispose {
             container.nowPlaying.value = null
+            together.detach(session.stepped)
             session.stop()
         }
     }
@@ -255,7 +290,12 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
     }
 
     val state by session.state.collectAsStateWithLifecycle()
-    val extras by session.extras.collectAsStateWithLifecycle()
+    val ownExtras by session.extras.collectAsStateWithLifecycle()
+    // Together with others: the group's queue says what comes next, not this profile.
+    val group by together.group.collectAsStateWithLifecycle()
+    var inGroup by remember { mutableStateOf(together.steers) }
+    // Read live: what runs for as long as the film (the loop below) keeps the functions of the first composition.
+    val extras by remember { derivedStateOf { if (inGroup) ownExtras.copy(next = null, previous = null) else ownExtras } }
     val cues by session.cues.collectAsStateWithLifecycle()
     val firstPicture by session.firstPictureMs.collectAsStateWithLifecycle()
     val stream = (state as? PlaybackSession.State.Playing)?.stream
@@ -264,7 +304,8 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
     var keyPressed by remember { mutableStateOf(false) }
     val rules = remember {
         PlayerRules(
-            skipMode = { kind -> settings.profile(profile.id).value.skipMode(kind) },
+            // Skipping skips for everybody, so in a group nothing is skipped without a key press.
+            skipMode = { kind -> settings.profile(profile.id).value.skipMode(kind).let { if (it == SkipMode.AUTO && together.steers) SkipMode.ASK else it } },
             countdownLengthMs = { settings.profile(profile.id).value.nextCountdownSeconds * 1000L },
         )
     }
@@ -288,6 +329,10 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
     }
 
     fun advance(auto: Boolean) {
+        if (together.steers) {
+            together.next()
+            return
+        }
         val next = extras.next ?: return leave()
         if (next.suggestion != null) {
             // Never a second suggestion on its own: someone has to press a key in between.
@@ -312,6 +357,8 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
         app.playNext(profile.id, PlayRequest(next.itemId, next.name, 0, queue = rest), session.stop())
     }
 
+    fun resumed() = if (together.steers) request.copy(group = PlayRequest.REJOINS) else request
+    ResumePoint(app) { Destination.Player(profile.id, resumed().copy(startMs = session.positionMs)) }
     LaunchedEffect(state) {
         when (val current = state) {
             PlaybackSession.State.Ended -> if (!stillWatching) {
@@ -319,9 +366,17 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
                     afterIntro(skipAll = false)
                 } else if (sleep?.afterEpisode == true) {
                     leave()
+                } else if (together.steers) {
+                    // Everybody's TV asks; the server goes on once.
+                    if (!together.next()) {
+                        together.stopForAll()
+                        exit()
+                    }
                 } else if (extras.next != null && profileSettings.nextUp != NextUpMode.OFF && !rules.nextCancelled) advance(auto = true) else leave()
             }
-            is PlaybackSession.State.Expired -> app.playbackInterrupted(profile.id, request, current.positionMs)
+            is PlaybackSession.State.Expired -> app.playbackInterrupted(profile.id, resumed(), current.positionMs)
+            // Nobody waits for a TV that cannot play it.
+            is PlaybackSession.State.Failed -> if (together.steers) together.standAside()
             else -> Unit
         }
     }
@@ -340,7 +395,7 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
     // "Start delay": some TVs need a moment after switching modes before they show a picture.
     LaunchedEffect(stream != null) {
         val seconds = device.advanced.startDelaySeconds
-        if (stream == null || seconds <= 0) return@LaunchedEffect
+        if (stream == null || seconds <= 0 || together.steers) return@LaunchedEffect
         session.player.playWhenReady = false
         delay(seconds * 1000L)
         session.player.playWhenReady = true
@@ -348,7 +403,7 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
     // Speed is remembered per series.
     LaunchedEffect(stream != null, extras.seriesId) {
         val seriesId = extras.seriesId ?: return@LaunchedEffect
-        if (stream != null) profileSettings.seriesSpeed[seriesId]?.let(session::setSpeed)
+        if (stream != null && !together.steers) profileSettings.seriesSpeed[seriesId]?.let(session::setSpeed)
     }
     // The TV's refresh rate follows the film when the setting is on; back to normal afterwards.
     val frameRate = extras.frameRate ?: firstPicture?.let { session.decodedVideo()?.frameRate?.takeIf { it > 0 } }
@@ -394,7 +449,7 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
         when (key) {
             MenuShortcut.SAY_AGAIN -> if (!session.sayAgain(listOf(Languages.normalize(interfaceLanguage), "eng"))) notice = R.string.say_again_none
             // Without chapters the keys mean what they say on the remote: next and previous title.
-            MenuShortcut.NEXT_CHAPTER -> if (!session.nextChapter()) if (extras.next != null) advance(auto = false) else notice = R.string.chapter_none
+            MenuShortcut.NEXT_CHAPTER -> if (!session.nextChapter()) if (extras.next != null || (inGroup && group?.next != null)) advance(auto = false) else notice = R.string.chapter_none
             MenuShortcut.PREVIOUS_CHAPTER -> if (!session.previousChapter()) session.seekTo(0)
             else -> Unit
         }
@@ -404,6 +459,7 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
     fun step(next: Boolean) {
         val before = extras.previous
         when {
+            inGroup && (group?.items?.size ?: 0) > 1 -> if (next) together.next() else together.previous()
             extras.seriesId == null -> if (!next) session.previousChapter() else if (!session.nextChapter()) notice = R.string.chapter_last
             next -> advance(auto = false)
             before != null -> {
@@ -414,11 +470,32 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
     }
 
     var sleepDim by remember { mutableStateOf(0f) }
+    // Loaded here, and somebody else is not: said once it is more than a moment.
+    var waitedMs by remember { mutableLongStateOf(0) }
+    LaunchedEffect(session) {
+        together.events.collect { event ->
+            when (event) {
+                WatchTogether.Event.Stopped -> {
+                    val ending = session.player.duration.let { it > 0 && it - session.positionMs < ENDING_MS }
+                    exit()
+                    if (!ending) container.remote.notices.show(RemoteCommand.Message(null, resources.getString(R.string.together_stopped), null))
+                }
+                WatchTogether.Event.NotForEverybody -> if (startedInGroup) exit() else {
+                    // It played here before there was a group, so it goes on here.
+                    together.standAside()
+                    session.resume()
+                }
+                else -> Unit
+            }
+        }
+    }
     var ui by remember { mutableStateOf(snapshot(session, request.name, PlaybackExtras.NONE)) }
     var view by remember { mutableStateOf(PlayerRules.View(null, false, 0, null)) }
     LaunchedEffect(session) {
         while (true) {
             val playing = session.state.value is PlaybackSession.State.Playing
+            inGroup = together.steers
+            waitedMs = if (together.waitsForOthers && inGroup) waitedMs + TICK_MS else 0
             view = rules.tick(
                 positionMs = session.positionMs,
                 durationMs = if (playing) session.player.duration.coerceAtLeast(0) else 0,
@@ -492,7 +569,10 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
             null
         },
         stillWatching = stillWatching,
-        notice = notice?.let { stringResource(it) },
+        notice = notice?.let { stringResource(it) } ?: if (waitedMs >= WAITING_SHOWN_MS) stringResource(R.string.together_waiting) else null,
+        together = group?.takeIf { inGroup }?.let { stringResource(R.string.together_mark, it.count) },
+        // Whole again after the small differences that keep it in step.
+        speed = if (inGroup) 1f else ui.speed,
         credits = if (view.credits && profileSettings.creditsCard && request.main == null) {
             CreditsInfo(extras.cast, extras.music, extras.directors, nextEpisode?.takeIf { !view.nextVisible && profileSettings.nextUp != NextUpMode.OFF }?.let { listOfNotNull(episodeLabel, it.name).joinToString(" · ") })
                 .takeUnless { it.isEmpty }
@@ -505,12 +585,13 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
         skipIntros = request.main != null,
         steps = when {
             request.main != null -> null
+            inGroup && (group?.items?.size ?: 0) > 1 -> Steps(Steps.Kind.EPISODE, previous = group?.previous != null, next = group?.next != null)
             extras.seriesId != null -> Steps(Steps.Kind.EPISODE, previous = extras.previous != null, next = extras.next != null)
             extras.chapters.size > 1 -> Steps(Steps.Kind.CHAPTER, previous = true, next = true)
             else -> null
         },
         episodes = extras.seriesId != null && request.main == null,
-        pause = PauseInfo(
+        pause = if (waitedMs > 0) null else PauseInfo(
             title = extras.seriesName ?: extras.name ?: request.name,
             episode = if (extras.season != null && extras.episode != null) {
                 listOfNotNull(stringResource(R.string.episode_number, extras.season!!, extras.episode!!), extras.name?.takeIf { extras.seriesName != null }).joinToString(" · ")
@@ -609,7 +690,9 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
         }
 
         override fun queue(itemIds: List<String>, next: Boolean): Boolean {
-            if (request.main != null) {
+            if (together.steers) {
+                together.queue(itemIds, next)
+            } else if (request.main != null) {
                 afterFilm = if (next) itemIds + afterFilm else afterFilm + itemIds
             } else {
                 queue = if (next) itemIds + queue else queue + itemIds
@@ -621,6 +704,8 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
 
     val trickplaySheets = remember { TrickplaySheets { url -> loadSheet(context, images.loader, url) } }
     var menuStart by remember { mutableStateOf(PlayerPanel.MORE) }
+    var asksLeave by remember { mutableStateOf(false) }
+    LaunchedEffect(inGroup) { if (!inGroup) asksLeave = false }
     PlayerScreen(
         ui = shown,
         info = info,
@@ -630,16 +715,26 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
         },
         onSeekTo = {
             // Jumps near the start of an episode teach where the intro is, unless the server knows.
-            if (extras.seriesId != null && extras.segments.none { s -> s.kind == SegmentKind.INTRO }) learner.seeked(session.positionMs, it, SystemClock.elapsedRealtime())
+            if (!inGroup && extras.seriesId != null && extras.segments.none { s -> s.kind == SegmentKind.INTRO }) learner.seeked(session.positionMs, it, SystemClock.elapsedRealtime())
             session.seekTo(it)
             refresh()
         },
-        onBack = leave,
+        onBack = {
+            when {
+                !together.steers -> exit()
+                (group?.count ?: 1) > 1 -> asksLeave = true
+                else -> {
+                    together.stopForAll()
+                    exit()
+                }
+            }
+        },
+        covered = app.togetherMenu || asksLeave,
         onSkip = {
             if (request.main != null) return@PlayerScreen afterIntro(skipAll = true)
             val segment = view.askSkip ?: return@PlayerScreen
             // After a film the credits are skipped to their end, where a scene may follow, or to the suggestion.
-            if (segment.kind == SegmentKind.OUTRO && extras.next != null && extras.next?.suggestion == null) {
+            if (segment.kind == SegmentKind.OUTRO && ((extras.next != null && extras.next?.suggestion == null) || (inGroup && group?.next != null))) {
                 advance(auto = false)
             } else {
                 val suggests = extras.next?.suggestion != null && profileSettings.nextUp != NextUpMode.OFF && !rules.nextCancelled
@@ -694,6 +789,12 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
                     episode = extras.seriesId != null,
                     nowMs = SystemClock.elapsedRealtime(),
                     soundFromServer = session.soundFromServer,
+                    ownSpeed = !inGroup,
+                    together = if (request.main == null && container.mayTogether(profile) != TogetherAccess.NONE) {
+                        group?.takeIf { inGroup }?.let { stringResource(R.string.together_mark, it.count) } ?: stringResource(R.string.nav_together)
+                    } else {
+                        null
+                    },
                     audioDelayMs = audioDelay.ms,
                     audioOutput = audioOutput,
                     find = if (canFind && request.main == null) {
@@ -740,6 +841,7 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
                         session.setMaxBitrate(rate, byHand = !automatic)
                     },
                     info = { infoRequested++ },
+                    together = { app.togetherMenu = true },
                     sleep = ::setSleep,
                     soundFromServer = { on ->
                         app.soundFromServer = on
@@ -778,6 +880,27 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
             ScreensaverHost(saver, library, profileSettings.screensaverUnwatched, profileSettings.screensaverMaxAge, images, close)
         },
     )
+    if (asksLeave) {
+        LeaveQuestion(
+            onLeave = leave,
+            onStop = {
+                together.stopForAll()
+                exit()
+            },
+            onDismiss = { asksLeave = false },
+        )
+    }
+}
+
+/** While this is on screen, "Sign in once more" leads back to [destination]. */
+@Composable
+internal fun ResumePoint(app: AppViewModel, destination: () -> Destination) {
+    val current by rememberUpdatedState(destination)
+    DisposableEffect(app) {
+        val point = { current() }
+        app.resumePoint = point
+        onDispose { if (app.resumePoint === point) app.resumePoint = null }
+    }
 }
 
 /** While something plays, the TV neither starts its own screensaver nor switches itself off; paused it may. */
@@ -877,6 +1000,10 @@ private fun rememberAudioOutput(): AudioOutput {
 }
 
 private const val TICK_MS = 250L
+private const val WAITING_SHOWN_MS = 750L
+
+/** A film stopped for everybody this close to its end was simply over. */
+private const val ENDING_MS = 15_000L
 private const val PRELOAD_BEFORE_END_MS = 3 * 60_000L
 private const val INTROS_TIMEOUT_MS = 3_000L
 private const val SKIPPED_NOTICE_MS = 3_000L

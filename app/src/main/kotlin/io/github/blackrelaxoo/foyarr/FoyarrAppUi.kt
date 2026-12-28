@@ -1,5 +1,7 @@
 package io.github.blackrelaxoo.foyarr
 
+import io.github.blackrelaxoo.foyarr.together.TogetherHost
+import io.github.blackrelaxoo.foyarr.core.data.together.TogetherAccess
 import android.app.Application
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
@@ -154,6 +156,7 @@ fun FoyarrAppUi(container: AppContainer) {
             ServerStatusOverlay(container, app)
             if (device.clock.inMenus()) MenuClockOverlay(app)
             PhoneConnected(container)
+            TogetherHost(container, app)
             RemoteNoticeOverlay(container.remote.notices, phoneConnected = phone.connected)
             app.notFor?.let { name ->
                 val text = stringResource(R.string.search_not_for, name)
@@ -251,7 +254,7 @@ private fun Screens(container: AppContainer, app: AppViewModel) {
         CompositionLocalProvider(LocalWatchedMarks provides marks, LocalKids provides kids, LocalPlaylistPicker provides picker.takeIf { profile != null && !kids && !destination.fullScreen }) {
             RailHost(
                 state = rail,
-                entries = if (kids) RailEntry.KIDS else RailEntry.standard(liveTv = profileSettings?.liveTv == true, music = profileSettings?.music == true, photos = profileSettings?.photos == true, update = update.available != null),
+                entries = if (kids) RailEntry.KIDS else RailEntry.standard(liveTv = profileSettings?.liveTv == true, music = profileSettings?.music == true, photos = profileSettings?.photos == true, update = update.available != null, together = profileSettings?.together.let { it != null && it != TogetherAccess.NONE }),
                 section = app.railSection(destination),
                 available = profile != null && !destination.fullScreen && !(saverOn && saverAllowed),
                 reduceMotion = device.reduceMotion,

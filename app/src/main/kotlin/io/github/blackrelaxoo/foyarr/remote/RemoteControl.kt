@@ -17,11 +17,13 @@ import io.github.blackrelaxoo.foyarr.core.data.remote.RemoteCommand
 import io.github.blackrelaxoo.foyarr.core.data.remote.ServerConnection
 import io.github.blackrelaxoo.foyarr.core.data.remote.ServerMessage
 import io.github.blackrelaxoo.foyarr.core.data.remote.SessionCapabilities
+import io.github.blackrelaxoo.foyarr.core.data.together.GroupMessage
 import io.github.blackrelaxoo.foyarr.core.network.ServerSession
 import io.github.blackrelaxoo.foyarr.core.network.log.AppLog
 import io.github.blackrelaxoo.foyarr.details.itemDestination
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -80,6 +82,8 @@ class RemoteControl(private val container: AppContainer, private val connection:
                 .distinctUntilChanged()
                 .collectLatest { id -> container.profiles.profiles.value.firstOrNull { it.id == id }?.let { connect(it) } }
         }
+        // Nobody waits for a TV that shows something else, also while its music plays on.
+        scope.launch { container.onScreen.collect { if (!it) container.together.leave() } }
     }
 
     /** After "Sign in once more" at the proxy: no waiting for the next try. */
@@ -89,13 +93,19 @@ class RemoteControl(private val container: AppContainer, private val connection:
         val server = container.serverOf(profile) ?: return
         val token = container.profiles.token(profile.id) ?: return
         val capabilities = SessionCapabilities(container.apis, server.address, token)
+        val together = container.together
+        if (!kids(profile)) container.syncPlay(profile)?.let(together::begin)
         try {
-            connection.keep(
-                ServerSession(server.address, token, server.customHeaders),
-                register = { capabilities.report(music = !kids(profile), volume = volume.changeable) },
-                onMessage = { handle(profile, it) },
-            )
+            coroutineScope {
+                launch { connection.connected.collectLatest { if (it) together.connected() else together.disconnected() } }
+                connection.keep(
+                    ServerSession(server.address, token, server.customHeaders),
+                    register = { capabilities.report(music = !kids(profile), volume = volume.changeable) },
+                    onMessage = { handle(profile, it) },
+                )
+            }
         } finally {
+            together.end()
             // A message for one person is not for the next one.
             notices.clear()
         }
@@ -104,6 +114,7 @@ class RemoteControl(private val container: AppContainer, private val connection:
     private fun kids(profile: Profile) = container.settings.profile(profile.id).value.kids
 
     private suspend fun handle(profile: Profile, message: ServerMessage) {
+        GroupMessage.of(message)?.let { return container.together.handle(it) }
         val command = RemoteCommand.of(message) ?: return
         AppLog.i(TAG, "Command: ${command::class.simpleName}")
         try {

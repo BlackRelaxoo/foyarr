@@ -44,6 +44,7 @@ fun AppViewModel.rail(profileId: String, entry: RailEntry) {
         RailEntry.SEARCH -> if (current !is Destination.Search) section(profileId, Destination.Search(profileId))
         RailEntry.SETTINGS -> if (current !is Destination.Settings) go(Destination.Settings(profileId, current))
         RailEntry.UPDATE -> if (current !is Destination.Update) open(Destination.Update(profileId))
+        RailEntry.TOGETHER -> togetherMenu = true
         RailEntry.PROFILE -> backToProfiles(profileId)
     }
 }

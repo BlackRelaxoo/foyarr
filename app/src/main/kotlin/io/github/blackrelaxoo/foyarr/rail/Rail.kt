@@ -94,6 +94,9 @@ enum class RailEntry(@param:StringRes val label: Int, val bottom: Boolean = fals
     MY_MEDIA(R.string.panel_my_media),
     SEARCH(R.string.nav_search),
     UPDATE(R.string.nav_update, bottom = true),
+
+    /** Not a place: the menu of the group this TV watches with. */
+    TOGETHER(R.string.nav_together, bottom = true),
     SETTINGS(R.string.panel_settings, bottom = true),
     PROFILE(R.string.panel_switch_profile, bottom = true),
     ;
@@ -102,11 +105,11 @@ enum class RailEntry(@param:StringRes val label: Int, val bottom: Boolean = fals
 
     companion object {
         /** What every server has. */
-        val STANDARD = entries - setOf(LIVE_TV, MUSIC, PHOTOS, UPDATE)
+        val STANDARD = entries - setOf(LIVE_TV, MUSIC, PHOTOS, UPDATE, TOGETHER)
 
         /** With what this server has besides, and a newer Foyarr while there is one (A2). */
-        fun standard(liveTv: Boolean, music: Boolean = false, photos: Boolean = false, update: Boolean = false) =
-            entries.filter { (it != LIVE_TV || liveTv) && (it != MUSIC || music) && (it != PHOTOS || photos) && (it != UPDATE || update) }
+        fun standard(liveTv: Boolean, music: Boolean = false, photos: Boolean = false, update: Boolean = false, together: Boolean = false) =
+            entries.filter { (it != LIVE_TV || liveTv) && (it != MUSIC || music) && (it != PHOTOS || photos) && (it != UPDATE || update) && (it != TOGETHER || together) }
 
         /** A kids' profile (C4): no libraries, no settings; the profile entry asks for an adult's PIN. */
         val KIDS = listOf(HOME, FILMS, SERIES, MY_LIST, SEARCH, PROFILE)
@@ -120,6 +123,9 @@ object RailLayout {
     val Shade = 42.dp
     val Icon = 18.dp
     val Row = 34.dp
+
+    /** With everything a server can have the entries would not fit; they move together a little. */
+    fun row(entries: Int) = if (entries > 12) 31.dp else Row
     val Gap = 6.dp
     val Edge = 26.dp
     const val SLIDE_MS = 250
@@ -307,9 +313,10 @@ private fun BoxScope.Rail(
     }
     Column(Modifier.fillMaxHeight().then(sliding).padding(vertical = RailLayout.Edge).testTag(if (state.open) "rail-open" else "rail")) {
         val (bottom, top) = entries.partition { it.bottom }
-        top.forEach { RailRow(it, state, section, labels, progress, onSelect, picture) }
+        val height = RailLayout.row(entries.size)
+        top.forEach { RailRow(it, height, state, section, labels, progress, onSelect, picture) }
         Spacer(Modifier.weight(1f))
-        bottom.forEach { RailRow(it, state, section, labels, progress, onSelect, picture) }
+        bottom.forEach { RailRow(it, height, state, section, labels, progress, onSelect, picture) }
     }
     // In the margin below the entries, so it moves none of them.
     if (labels && footer != null) {
@@ -327,6 +334,7 @@ private fun BoxScope.Rail(
 @Composable
 private fun RailRow(
     entry: RailEntry,
+    height: Dp,
     state: RailState,
     section: RailEntry,
     labels: Boolean,
@@ -345,7 +353,7 @@ private fun RailRow(
     Row(
         Modifier
             .padding(vertical = RailLayout.Gap / 2)
-            .height(RailLayout.Row)
+            .height(height)
             // Where the person is: a bar at the edge, next to the white pill of the focus.
             .then(if (entry == section) Modifier.drawBehind { drawRoundRect(accent, Offset(0f, (size.height - MARK_HEIGHT.toPx()) / 2), Size(MARK_WIDTH.toPx(), MARK_HEIGHT.toPx()), CornerRadius(MARK_WIDTH.toPx() / 2)) } else Modifier)
             .padding(horizontal = PILL_INSET)

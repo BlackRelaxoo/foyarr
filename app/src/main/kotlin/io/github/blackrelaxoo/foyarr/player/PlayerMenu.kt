@@ -85,6 +85,10 @@ data class PlayerMenuState(
     val audioOutput: AudioOutput = AudioOutput.SPEAKER,
     /** "Find subtitles" (W12) is offered; null hides it. */
     val find: FindSubtitles? = null,
+    /** False in a group, where one speed counts for everybody. */
+    val ownSpeed: Boolean = true,
+    /** The line for watching together; null where Jellyfin does not allow it. */
+    val together: String? = null,
     /** Watching a channel: these lines first, and nothing that needs an end or a beginning. */
     val live: List<MenuAction>? = null,
 )
@@ -110,6 +114,7 @@ data class PlayerMenuActions(
     /** Null bitrate with automatic false means no limit. */
     val quality: (automatic: Boolean, bitsPerSecond: Int?) -> Unit = { _, _ -> },
     val info: () -> Unit = {},
+    val together: () -> Unit = {},
     val sleep: (SleepTimer?) -> Unit = {},
     /** "No sound?" (W9): true asks the server for converted sound at once, false goes back. */
     val soundFromServer: (Boolean) -> Unit = {},
@@ -203,7 +208,7 @@ fun PlayerMenu(
                     state.live?.let(::addAll)
                     // Live TV has no icons under a timeline, so the tracks are a line here.
                     if (state.live != null && stream != null) add(MenuAction(stringResource(R.string.control_tracks), "menu-tracks", keepOpen = true) { from = null; open(Page.TRACKS) })
-                    if (state.live == null) add(MenuAction(value(R.string.menu_speed, speedName(state.speed, locale)), "menu-speed", keepOpen = true) { open(Page.SPEED) })
+                    if (state.live == null && state.ownSpeed) add(MenuAction(value(R.string.menu_speed, speedName(state.speed, locale)), "menu-speed", keepOpen = true) { open(Page.SPEED) })
                     add(MenuAction(value(R.string.menu_quality, qualityName(state, locale)), "menu-quality", keepOpen = true) { open(Page.QUALITY) })
                     add(MenuAction(value(R.string.menu_zoom, zoomName(state.zoom)), "menu-zoom", keepOpen = true) { open(Page.ZOOM) })
                     if (stream != null && state.live == null) add(MenuAction(value(R.string.menu_audio_delay, delayText(state.audioDelayMs)), "menu-audio-delay", keepOpen = true) { open(Page.AUDIO_DELAY) })
@@ -217,6 +222,7 @@ fun PlayerMenu(
                     }
                     if (state.live == null) add(MenuAction(value(R.string.menu_sleep, sleepName(state)), "menu-sleep", keepOpen = true) { open(Page.SLEEP) })
                     if (state.chapters.size > 1) add(MenuAction(stringResource(R.string.menu_chapters), "menu-chapters", keepOpen = true) { open(Page.CHAPTERS) })
+                    state.together?.let { add(MenuAction(it, "menu-together", keepOpen = true, onClick = pick(actions.together))) }
                     add(MenuAction(stringResource(R.string.menu_info), "menu-info", keepOpen = true, onClick = pick(actions.info)))
                 },
                 focus = from,

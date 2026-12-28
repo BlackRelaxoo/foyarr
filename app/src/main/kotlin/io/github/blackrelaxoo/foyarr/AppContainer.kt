@@ -1,5 +1,9 @@
 package io.github.blackrelaxoo.foyarr
 
+import io.github.blackrelaxoo.foyarr.core.player.together.WatchTogether
+import io.github.blackrelaxoo.foyarr.core.data.together.TogetherAccess
+import io.github.blackrelaxoo.foyarr.core.data.together.SyncPlay
+import io.github.blackrelaxoo.foyarr.core.data.together.SdkSyncPlay
 import io.github.blackrelaxoo.foyarr.core.data.music.SdkMusicLibrary
 import io.github.blackrelaxoo.foyarr.core.player.FoyarrPlayer
 import io.github.blackrelaxoo.foyarr.core.player.music.MusicPlayer
@@ -270,6 +274,7 @@ class AppContainer(
     /** What the server has besides films and series: Live TV, music and photos, asked on visits of the home screen. */
     suspend fun checkSections(profile: Profile) {
         checkLiveTv(profile)
+        checkTogether(profile)
         val found = try {
             musicLibrary(profile)?.available()
         } catch (_: ProxyExpiredException) {
@@ -296,6 +301,26 @@ class AppContainer(
             null // the app asks to sign in once more by itself
         }
         if (found != null && found != settings.profile(profile.id).value.liveTv) settings.updateProfile(profile.id) { it.copy(liveTv = found) }
+    }
+
+    fun syncPlay(profile: Profile): SyncPlay? {
+        val address = serverOf(profile)?.address ?: return null
+        val token = profiles.token(profile.id) ?: return null
+        return SdkSyncPlay(apis, address, token)
+    }
+
+    /** What [profile] may do with groups. In a kids' profile somebody else would choose what plays, so it has none. */
+    fun mayTogether(profile: Profile): TogetherAccess = settings.profile(profile.id).value.let { if (it.kids) TogetherAccess.NONE else it.together }
+
+    private suspend fun checkTogether(profile: Profile) {
+        val found = try {
+            syncPlay(profile)?.access()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null // asked again on the next visit
+        } ?: return
+        if (found != settings.profile(profile.id).value.together) settings.updateProfile(profile.id) { it.copy(together = found) }
     }
 
     /** The start of the next episode, fetched ahead (W4); one cache for the whole app. */
@@ -449,6 +474,16 @@ class AppContainer(
     }
 
     private val volume = io.github.blackrelaxoo.foyarr.remote.TvVolume(appContext)
+
+    /** The main thread, for what goes on when the screen that began it is gone. */
+    val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + safetyNet)
+
+    /** The group this TV watches with; the connection of [remote] brings its messages. */
+    val together = WatchTogether(
+        scope = uiScope,
+        background = backgroundScope,
+        clock = android.os.SystemClock::elapsedRealtime,
+    )
 
     /** The Jellyfin dashboard and other Jellyfin apps as a remote control. */
     val remote = io.github.blackrelaxoo.foyarr.remote.RemoteControl(

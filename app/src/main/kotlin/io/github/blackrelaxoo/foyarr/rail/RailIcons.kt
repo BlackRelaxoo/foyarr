@@ -30,6 +30,7 @@ private fun RailEntry.lines(): String = when (this) {
     RailEntry.MY_MEDIA -> "M3,5.5 H9.5 L11.5,8 H21 V19 H3 Z"
     RailEntry.SEARCH -> "M16.7,10.5 A6.2,6.2 0 1,1 4.3,10.5 A6.2,6.2 0 1,1 16.7,10.5 M15.1,15.1 L20.5,20.5"
     RailEntry.UPDATE -> "M12,3.5 V15 M7,10.3 L12,15.3 L17,10.3 M4,20 H20"
+    RailEntry.TOGETHER -> "M12.4,8.2 A3.2,3.2 0 1,1 6,8.2 A3.2,3.2 0 1,1 12.4,8.2 M3,19.5 C3,15.5 5.8,13.8 9.2,13.8 C12.6,13.8 15.4,15.5 15.4,19.5 M15.2,5.2 A3.2,3.2 0 0,1 15.2,11.2 M17.6,14.3 C19.8,15 21,16.8 21,19.5"
     RailEntry.SETTINGS, RailEntry.PROFILE -> ""
 }
 

@@ -119,6 +119,8 @@ data class PlayerUi(
     val steps: Steps? = null,
     /** The control row offers the season overview. */
     val episodes: Boolean = false,
+    /** Watching together: "Together · 3", beside the clock while the controls show; null when alone. */
+    val together: String? = null,
 )
 
 /** The card during the credits: what comes next and the seconds until it starts. */
@@ -173,6 +175,8 @@ fun PlayerScreen(
     onStep: (next: Boolean) -> Unit = {},
     /** Setting "Reduce motion": panels fade instead of sliding. */
     reduceMotion: Boolean = false,
+    /** A menu or question lies over the player and has the keys; afterwards they come back here. */
+    covered: Boolean = false,
 ) {
     Loading(ui.loading && ui.failure == null)
     val focus = remember { FocusRequester() }
@@ -192,6 +196,7 @@ fun PlayerScreen(
     var seekKeys by remember { mutableIntStateOf(0) }
     val current by rememberUpdatedState(ui)
     val seekTo by rememberUpdatedState(onSeekTo)
+    val nowCovered by rememberUpdatedState(covered)
     var pauseShown by remember { mutableStateOf(false) }
     var saverShown by remember { mutableStateOf(false) }
     val saver = remember { ScreensaverState() }
@@ -246,11 +251,11 @@ fun PlayerScreen(
         } else if (!controlsVisible) {
             icon = null
             lastIcon = PlayerControl.PLAY
-            runCatching { focus.requestFocus() }
+            if (!nowCovered) runCatching { focus.requestFocus() }
         }
     }
     LaunchedEffect(menuOpen) {
-        if (menuOpen) return@LaunchedEffect
+        if (menuOpen || nowCovered) return@LaunchedEffect
         val target = openedWith?.let(requesters::get)
         if (target != null) {
             // The row comes back with the next layout.
@@ -283,7 +288,8 @@ fun PlayerScreen(
             PlayerControl.MORE -> openPanel(PlayerPanel.MORE, control)
         }
     }
-    BackHandler(enabled = !menuOpen) {
+    LaunchedEffect(covered) { if (!covered) runCatching { focus.requestFocus() } }
+    BackHandler(enabled = !menuOpen && !covered) {
         onKey()
         when {
             pauseShown -> keyPresses++
@@ -405,9 +411,12 @@ fun PlayerScreen(
             val endsAt = ui.endsAtMs?.let { DateFormat.getTimeFormat(LocalContext.current).format(Date(it)) }
             PauseScreen(ui.pause, endsAt)
         }
-        if (ui.clock && ui.failure == null) {
+        if ((ui.clock || ui.together != null) && ui.failure == null) {
             Fade((controlsVisible || pauseShown) && !infoShown && !saverShown, Modifier.align(Alignment.TopEnd)) {
-                io.github.blackrelaxoo.foyarr.common.Clock(Modifier.padding(top = 30.dp, end = FoyarrDimens.SideMargin))
+                Row(Modifier.padding(top = 30.dp, end = FoyarrDimens.SideMargin), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    ui.together?.let { Text(it, style = FoyarrType.Body, color = FoyarrColors.TextSecondary, modifier = Modifier.testTag("player-together")) }
+                    if (ui.clock) io.github.blackrelaxoo.foyarr.common.Clock()
+                }
             }
         }
         if (saverShown && screensaver != null) screensaver(saver) { saverShown = false }
