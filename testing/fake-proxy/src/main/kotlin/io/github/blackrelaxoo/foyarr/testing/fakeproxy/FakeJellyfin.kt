@@ -39,6 +39,14 @@ class FakeJellyfin(var version: String = "12.4.0") {
     /** The WebSocket: remote control from the dashboard and other apps. */
     val remote = FakeRemote()
 
+    /** SyncPlay groups. */
+    val syncPlay: FakeSyncPlay = FakeSyncPlay(
+        remote,
+        nameOf = { id -> users.firstOrNull { it.id == id }?.name ?: id },
+        visible = { user, item -> shownTo(user).any { it.id == item } },
+        lengthTicks = { id -> items.firstOrNull { it.id == id }?.runTimeTicks ?: 0 },
+    )
+
     data class User(
         val id: String,
         val name: String,
@@ -253,12 +261,13 @@ class FakeJellyfin(var version: String = "12.4.0") {
     private val asking = ThreadLocal<String?>()
 
     /** The items the asking user may see. */
-    private val shown: List<Item>
-        get() {
-            val max = users.firstOrNull { it.id == asking.get() }?.maxAge ?: return items
-            fun allowed(item: Item) = item.type == "BoxSet" || item.officialRating?.let(::ratingAge)?.let { it <= max } == true
-            return items.filter { item -> allowed(item) && (item.seriesId?.let { id -> items.firstOrNull { it.id == id } }?.let(::allowed) ?: true) }
-        }
+    private val shown: List<Item> get() = shownTo(asking.get())
+
+    private fun shownTo(userId: String?): List<Item> {
+        val max = users.firstOrNull { it.id == userId }?.maxAge ?: return items
+        fun allowed(item: Item) = item.type == "BoxSet" || item.officialRating?.let(::ratingAge)?.let { it <= max } == true
+        return items.filter { item -> allowed(item) && (item.seriesId?.let { id -> items.firstOrNull { it.id == id } }?.let(::allowed) ?: true) }
+    }
 
     fun data(userName: String, itemName: String): UserData = userData["${user(userName).id}/${item(itemName).id}"] ?: UserData()
 
@@ -432,6 +441,11 @@ class FakeJellyfin(var version: String = "12.4.0") {
             // Jellyfin shows admins every session, everyone else only their own.
             path == "/Sessions" -> json("[" + sessions.filter { users.first { user -> user.id == userId }.admin || it.first == userId }.joinToString(",") { it.second } + "]")
             path == "/socket" -> remote.upgrade(request, userId)
+            path == "/GetUtcTime" -> json(syncPlay.time())
+            path.startsWith("/SyncPlay/") -> {
+                val (code, answer) = syncPlay.handle(userId, request.method, path.removePrefix("/SyncPlay/"), if (request.method == "POST") parse(body) else JsonObject(emptyMap()))
+                if (answer == null) status(code) else json(answer)
+            }
             path == "/Sessions/Capabilities/Full" && request.method == "POST" -> {
                 if (userId == null) return status(401)
                 remote.capabilities += userId to body
@@ -1191,7 +1205,7 @@ class FakeJellyfin(var version: String = "12.4.0") {
             """"EnableAudioPlaybackTranscoding":true,"EnableVideoPlaybackTranscoding":true,"EnablePlaybackRemuxing":true,"ForceRemoteSourceTranscoding":false,""" +
             """"EnableContentDeletion":false,"EnableContentDownloading":true,"EnableSyncTranscoding":true,"EnableMediaConversion":true,"EnableAllDevices":true,""" +
             """"EnableAllChannels":true,"EnableAllFolders":true,"InvalidLoginAttemptCount":0,"LoginAttemptsBeforeLockout":-1,"MaxActiveSessions":0,""" +
-            """"EnablePublicSharing":true,"RemoteClientBitrateLimit":0,"AuthenticationProviderId":"Default","PasswordResetProviderId":"Default","SyncPlayAccess":"CreateAndJoinGroups"},""" +
+            """"EnablePublicSharing":true,"RemoteClientBitrateLimit":0,"AuthenticationProviderId":"Default","PasswordResetProviderId":"Default","SyncPlayAccess":"${syncPlay.access[user.id] ?: "CreateAndJoinGroups"}"},""" +
             """"Configuration":{"AudioLanguagePreference":"${user.audioLanguage}","SubtitleLanguagePreference":"${user.subtitleLanguage}","PlayDefaultAudioTrack":true,"DisplayMissingEpisodes":false,"GroupedFolders":[],"SubtitleMode":"${user.subtitleMode}","DisplayCollectionsView":false,""" +
             """"EnableLocalPassword":false,"OrderedViews":[],"LatestItemsExcludes":[],"MyMediaExcludes":[],"HidePlayedInLatest":true,"RememberAudioSelections":true,""" +
             """"RememberSubtitleSelections":true,"EnableNextEpisodeAutoPlay":true}}""",

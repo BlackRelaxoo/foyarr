@@ -24,9 +24,17 @@ import okhttp3.internal.ws.RealWebSocket
  * lead to.
  */
 class FakeRemote {
+    /** Called when a user's last connection is gone; Jellyfin ends the session then. */
+    @Volatile internal var onGone: (userId: String) -> Unit = {}
+
     /** One open connection. */
-    class Connection(val userId: String, val request: RecordedRequest) {
+    inner class Connection(val userId: String, val request: RecordedRequest) {
         @Volatile internal var socket: WebSocket? = null
+            set(value) {
+                val before = field
+                field = value
+                if (before != null && value == null && open(userId) == null) onGone(userId)
+            }
 
         /** Everything the app sent, as text. */
         val received = CopyOnWriteArrayList<String>()
