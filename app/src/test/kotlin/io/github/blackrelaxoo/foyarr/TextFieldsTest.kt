@@ -19,6 +19,8 @@ import io.github.blackrelaxoo.foyarr.core.data.ServerConfig
 import io.github.blackrelaxoo.foyarr.profiles.PinResetResult
 import io.github.blackrelaxoo.foyarr.core.data.profiles.Profile
 import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrCheck
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrConfig
+import io.github.blackrelaxoo.foyarr.core.network.CustomHeader
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrTheme
 import io.github.blackrelaxoo.foyarr.core.designsystem.PhoneText
 import io.github.blackrelaxoo.foyarr.core.network.ServerAddress
@@ -65,6 +67,10 @@ private val advanced: @Composable (MutableList<String>) -> Unit = { events -> Ad
 private val seerr: @Composable (MutableList<String>) -> Unit = { events ->
     SeerrScreen(null, check = { SeerrCheck.OK }, onSave = { events += "save" }, onBack = { events += "back" })
 }
+private val seerrBehindProxy: @Composable (MutableList<String>) -> Unit = { events ->
+    val config = SeerrConfig(ServerAddress.parse("https://seerr.example.com")!!, "key", listOf(CustomHeader("Token-Id", "a"), CustomHeader("Token", "b")))
+    SeerrScreen(config, check = { SeerrCheck.OK }, onSave = { events += "save" }, onBack = { events += "back" })
+}
 
 /** Every text field of the app but the search, which has [SearchFieldTest]. */
 private val FIELDS = listOf(
@@ -83,7 +89,11 @@ private val FIELDS = listOf(
     FieldCase("wake-mac", "wake-mac-save") { events -> WakeMacScreen("Home", null, onSave = { events += "save $it" }, onBack = { events += "back" }) },
     FieldCase("playlist-name", "playlist-create", does = listOf("save 7a")) { events -> NewPlaylistScreen("", onSave = { events += "save $it" }, onBack = { events += "back" }) },
     FieldCase("seerr-address", "seerr-key", nextIsField = true, screen = seerr),
-    FieldCase("seerr-key", "seerr-save", screen = seerr),
+    FieldCase("seerr-key", "preset-none", screen = seerr),
+    FieldCase("seerr-header-1-name", "seerr-header-1-value", nextIsField = true, screen = seerrBehindProxy),
+    FieldCase("seerr-header-1-value", "seerr-header-2-name", nextIsField = true, screen = seerrBehindProxy),
+    FieldCase("seerr-header-2-name", "seerr-header-2-value", nextIsField = true, screen = seerrBehindProxy),
+    FieldCase("seerr-header-2-value", "seerr-save", screen = seerrBehindProxy),
 )
 
 /** Every text field, with each kind of keyboard, on the Android of the owner's Fire TV Stick and on a new one. */
@@ -240,7 +250,7 @@ class TextFieldsTest {
         val here = sources.filter { "FoyarrTextField(" in it.readText() && it.name != "TextField.kt" }
             .flatMap { file -> file.readText().split("FoyarrTextField(").drop(1).map { Regex("testTag\\(\"([^\"]+)\"\\)").find(it)!!.groupValues[1] } }
         // A new field belongs into FIELDS above.
-        val known = FIELDS.map { it.tag.replace(Regex("^header-[12]"), Regex.escapeReplacement("\$tag")) } + "search-field"
+        val known = FIELDS.map { it.tag.replace(Regex("^(seerr-)?header-[12]"), Regex.escapeReplacement("\$tag")) } + "search-field"
         assertEquals(known.toSet(), here.toSet())
     }
 }

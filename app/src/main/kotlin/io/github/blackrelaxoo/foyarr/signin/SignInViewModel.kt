@@ -10,14 +10,14 @@ import io.github.blackrelaxoo.foyarr.core.auth.pairing.PhoneAction
 import io.github.blackrelaxoo.foyarr.core.auth.pairing.PhoneBridge
 import io.github.blackrelaxoo.foyarr.core.auth.pairing.PhonePageEndpoint
 import io.github.blackrelaxoo.foyarr.core.auth.proxylogin.LoginScripts
+import io.github.blackrelaxoo.foyarr.core.auth.signin.Problem
 import io.github.blackrelaxoo.foyarr.core.auth.signin.SignInFlow
 import io.github.blackrelaxoo.foyarr.core.auth.signin.SignInState
-import io.github.blackrelaxoo.foyarr.core.auth.signin.Problem
 import io.github.blackrelaxoo.foyarr.core.data.ServerConfig
 import io.github.blackrelaxoo.foyarr.core.data.profiles.ProfileSignIn
 import io.github.blackrelaxoo.foyarr.core.network.DiscoveredServer
+import io.github.blackrelaxoo.foyarr.core.network.MutableServerSession
 import io.github.blackrelaxoo.foyarr.core.network.ServerAddress
-import io.github.blackrelaxoo.foyarr.core.network.ServerDiscovery
 import io.github.blackrelaxoo.foyarr.core.network.ServerInfo
 import io.github.blackrelaxoo.foyarr.core.network.log.AppLog
 import kotlinx.coroutines.CoroutineScope
@@ -64,6 +64,8 @@ class SignInViewModel(
     private val container: AppContainer,
     private val knownAddress: ServerAddress?,
     private val addsProfile: Boolean,
+    /** The proxy in front of the Seerr at [knownAddress]; the Jellyfin server in use stays the one in use. */
+    private val seerr: Boolean = false,
 ) : AndroidViewModel(application) {
 
     private val mutableState = MutableStateFlow(SignInUiState())
@@ -146,9 +148,9 @@ class SignInViewModel(
         }
         val created = SignInFlow(
             scope = viewModelScope,
-            session = container.session,
+            session = if (seerr) MutableServerSession() else container.session,
             cookieJar = container.cookieJar,
-            probe = container.probe,
+            probe = if (seerr) container.seerrProbe else container.probe,
             browserFactory = {
                 mutableBrowser.value?.destroy()
                 mutableBrowser.value = null
@@ -156,8 +158,9 @@ class SignInViewModel(
             },
             knownAddress = knownAddress,
             customHeaders = { address -> container.servers.servers.value.firstOrNull { it.address == address }?.customHeaders.orEmpty() },
-            onServerReady = ::serverReady,
+            onServerReady = if (seerr) { _, _ -> } else ::serverReady,
             afterProxy = profile,
+            seerr = seerr,
         )
         flowWatcher?.cancel()
         flowWatcher = viewModelScope.launch { created.state.collect { flowState -> mutableState.update { it.copy(flow = flowState, enteringAddress = it.enteringAddress && flowState.phase == SignInState.Phase.WAITING_FOR_PHONE) } } }

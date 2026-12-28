@@ -1,95 +1,119 @@
 package io.github.blackrelaxoo.foyarr.core.data.seerr
 
 import io.github.blackrelaxoo.foyarr.core.auth.storage.SecretStore
+import io.github.blackrelaxoo.foyarr.core.network.CustomHeader
 import io.github.blackrelaxoo.foyarr.core.network.ServerAddress
 import io.github.blackrelaxoo.foyarr.core.network.log.AppLog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
-/** A title someone asked for on this TV; [arrived] until they looked at it. */
+/** Something a profile asked for that arrived, or that an admin declined. Kept until the person has seen it. */
 @Serializable
-data class AskedFor(val kind: SeerrKind, val id: Int, val name: String, val askedAt: Long, val arrived: Boolean = false, val declined: Boolean = false)
+data class SeerrNews(
+    val key: String,
+    val kind: SeerrKind,
+    val id: Int,
+    val name: String,
+    val atMs: Long,
+    val declined: Boolean = false,
+    /** The title in the library; null for a while if Seerr was faster than Jellyfin's scan. */
+    val itemId: String? = null,
+    val seasons: List<Int> = emptyList(),
+    /** False: only the first episodes. */
+    val complete: Boolean = true,
+)
 
-/** Jellyseerr per saved Jellyfin server, and what each profile asked for. Encrypted like every other secret. */
+/** What is known about one profile's requests, so that every piece of news is told once. */
+@Serializable
+data class SeerrMemory(
+    val mark: String? = null,
+    /** Keys of arrivals told lately. */
+    val told: List<String> = emptyList(),
+    /** Declined requests and when this TV first saw that; Seerr keeps no date. Null: never asked. */
+    val declined: Map<Int, Long>? = null,
+    val news: List<SeerrNews> = emptyList(),
+)
+
+/**
+ * Per saved Jellyfin server: whether it has the plugin, and the Seerr connected directly; per
+ * profile: what is known about its requests. Encrypted like every other secret.
+ */
 class SeerrStore(private val secrets: SecretStore) {
     @Serializable
-    private data class Stored(val address: String, val apiKey: String)
+    private data class Header(val name: String, val value: String)
 
     @Serializable
-    private data class Data(val servers: Map<String, Stored> = emptyMap(), val asked: Map<String, List<AskedFor>> = emptyMap())
+    private data class Stored(val address: String, val apiKey: String, val headers: List<Header> = emptyList())
 
-    private var data: Data = secrets.getString(NAME)?.let { runCatching { json.decodeFromString(Data.serializer(), it) }.getOrNull() } ?: Data()
+    @Serializable
+    private data class Data(
+        val servers: Map<String, Stored> = emptyMap(),
+        val plugins: Map<String, SeerrPlugin> = emptyMap(),
+        val profiles: Map<String, SeerrMemory> = emptyMap(),
+    )
+
+    private var data: Data = secrets.getString(NAME)?.let { runCatching { seerrJson.decodeFromString(Data.serializer(), it) }.getOrNull() } ?: Data()
     private val mutableConfigs = MutableStateFlow(read())
 
     /** By the key of the Jellyfin server. */
     val configs: StateFlow<Map<String, SeerrConfig>> = mutableConfigs.asStateFlow()
-    private val mutableAsked = MutableStateFlow(data.asked)
+    private val mutablePlugins = MutableStateFlow(data.plugins)
+
+    /** The plugin as each Jellyfin server described it last, by the server's key; servers without it are missing. */
+    val plugins: StateFlow<Map<String, SeerrPlugin>> = mutablePlugins.asStateFlow()
+    private val mutableProfiles = MutableStateFlow(data.profiles)
 
     /** By profile id. */
-    val asked: StateFlow<Map<String, List<AskedFor>>> = mutableAsked.asStateFlow()
+    val profiles: StateFlow<Map<String, SeerrMemory>> = mutableProfiles.asStateFlow()
 
     @Synchronized
     fun save(serverKey: String, config: SeerrConfig?) = change {
-        it.copy(servers = if (config == null) it.servers - serverKey else it.servers + (serverKey to Stored(config.address.toString(), config.apiKey)))
+        it.copy(servers = if (config == null) it.servers - serverKey else it.servers + (serverKey to Stored(config.address.toString(), config.apiKey, config.headers.map { header -> Header(header.name, header.value) })))
     }
 
     @Synchronized
-    fun updateAsked(profileId: String, change: (List<AskedFor>) -> List<AskedFor>) = change { data ->
-        val list = change(data.asked[profileId].orEmpty())
-        data.copy(asked = if (list.isEmpty()) data.asked - profileId else data.asked + (profileId to list))
+    fun savePlugin(serverKey: String, plugin: SeerrPlugin?) = change {
+        it.copy(plugins = if (plugin == null) it.plugins - serverKey else it.plugins + (serverKey to plugin))
     }
 
-    fun removeProfile(profileId: String) = updateAsked(profileId) { emptyList() }
+    @Synchronized
+    fun update(profileId: String, change: (SeerrMemory) -> SeerrMemory) = change { data ->
+        data.copy(profiles = data.profiles + (profileId to change(data.profiles[profileId] ?: SeerrMemory())))
+    }
+
+    /** The person has seen this piece of news. */
+    fun seen(profileId: String, news: SeerrNews) = update(profileId) { memory -> memory.copy(news = memory.news.filterNot { it.key == news.key }) }
+
+    @Synchronized
+    fun removeProfile(profileId: String) = change { it.copy(profiles = it.profiles - profileId) }
+
+    /** The Jellyfin server is gone. */
+    fun removeServer(serverKey: String) {
+        save(serverKey, null)
+        savePlugin(serverKey, null)
+    }
 
     private fun change(edit: (Data) -> Data) {
         val next = edit(data)
         if (next == data) return
         data = next
-        secrets.putString(NAME, json.encodeToString(Data.serializer(), next))
+        secrets.putString(NAME, seerrJson.encodeToString(Data.serializer(), next))
         mutableConfigs.value = read()
-        mutableAsked.value = next.asked
+        mutablePlugins.value = next.plugins
+        mutableProfiles.value = next.profiles
     }
 
     private fun read(): Map<String, SeerrConfig> = data.servers.mapNotNull { (key, stored) ->
         val address = ServerAddress.parse(stored.address) ?: return@mapNotNull null
         AppLog.registerSecret(stored.apiKey)
         AppLog.registerSecret(address.host)
-        key to SeerrConfig(address, stored.apiKey)
+        stored.headers.forEach { AppLog.registerSecret(it.value) }
+        key to SeerrConfig(address, stored.apiKey, stored.headers.map { CustomHeader(it.name, it.value) })
     }.toMap()
 
     private companion object {
         const val NAME = "seerr"
-        val json = Json { ignoreUnknownKeys = true }
-    }
-}
-
-/**
- * Asks Jellyseerr what became of the titles a profile asked for. Those that arrived or were
- * declined stay in the list, marked, until the person has seen the note about them.
- */
-class SeerrArrivals(private val store: SeerrStore, private val profileId: String, private val client: SeerrClient, private val clock: () -> Long = System::currentTimeMillis) {
-    suspend fun check() {
-        store.asked.value[profileId].orEmpty().filter { !it.arrived && !it.declined }.forEach { asked ->
-            val progress = client.progress(asked.kind, asked.id)
-            store.updateAsked(profileId) { list ->
-                list.mapNotNull {
-                    when {
-                        it.id != asked.id || it.kind != asked.kind -> it
-                        progress == SeerrProgress.ARRIVED -> it.copy(arrived = true)
-                        progress == SeerrProgress.DECLINED -> it.copy(declined = true)
-                        clock() - it.askedAt > FORGET_MS -> null
-                        else -> it
-                    }
-                }
-            }
-        }
-    }
-
-    private companion object {
-        /** Half a year without an answer: no longer asked about. */
-        const val FORGET_MS = 182L * 24 * 60 * 60 * 1000
     }
 }

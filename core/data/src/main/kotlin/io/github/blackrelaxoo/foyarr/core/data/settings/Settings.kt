@@ -1,7 +1,7 @@
 package io.github.blackrelaxoo.foyarr.core.data.settings
 
-import io.github.blackrelaxoo.foyarr.core.data.together.TogetherAccess
 import io.github.blackrelaxoo.foyarr.core.auth.storage.SecretStore
+import io.github.blackrelaxoo.foyarr.core.data.together.TogetherAccess
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -196,7 +196,7 @@ data class LearnedIntro(val startMs: Long, val endMs: Long)
 data class TrackChoice(val audioLanguage: String?, val subtitleLanguage: String?, val subtitlesOff: Boolean)
 
 /** The sections of the home screen; [CURATED] stands for all mixed rows together. */
-enum class HomeSection { CONTINUE, NEXT_UP, NEW_EPISODES, RECENT_FILMS, RECENT_SERIES, SEASON_PREMIERES, LIVE_TV, CURATED }
+enum class HomeSection { CONTINUE, NEXT_UP, REQUESTS, NEW_EPISODES, RECENT_FILMS, RECENT_SERIES, SEASON_PREMIERES, LIVE_TV, CURATED }
 
 /** Order of the home sections and the ones switched off (PARITY "Choose and order home sections"). */
 @Serializable

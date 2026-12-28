@@ -34,10 +34,10 @@ import androidx.media3.exoplayer.ExoPlayer
 import io.github.blackrelaxoo.foyarr.AppContainer
 import io.github.blackrelaxoo.foyarr.core.data.library.ItemKind
 import io.github.blackrelaxoo.foyarr.core.data.library.MediaItem
+import io.github.blackrelaxoo.foyarr.core.data.library.ProxyExpiredException
 import io.github.blackrelaxoo.foyarr.core.data.profiles.Profile
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrMotion
 import io.github.blackrelaxoo.foyarr.core.network.log.AppLog
-import io.github.blackrelaxoo.foyarr.core.data.library.ProxyExpiredException
 import io.github.blackrelaxoo.foyarr.core.player.Delivery
 import io.github.blackrelaxoo.foyarr.core.player.DeviceProfiles
 import io.github.blackrelaxoo.foyarr.core.player.FoyarrPlayer
@@ -66,6 +66,7 @@ fun silentTrailer(container: AppContainer, profile: Profile): (@Composable (Medi
 /** Finds trailers that cost the server no work: files on the server this TV plays as they are. */
 class SilentTrailers(private val container: AppContainer, private val profile: Profile) {
     suspend fun find(item: MediaItem): PlaybackStream? = withContext(Dispatchers.IO) {
+        if (item.outside != null) return@withContext null
         val title = if (item.kind == ItemKind.EPISODE) item.seriesId ?: return@withContext null else item.id
         try {
             val trailer = container.library(profile)?.localTrailer(title) ?: return@withContext null

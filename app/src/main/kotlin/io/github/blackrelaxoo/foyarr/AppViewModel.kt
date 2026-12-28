@@ -1,42 +1,43 @@
 package io.github.blackrelaxoo.foyarr
 
-import io.github.blackrelaxoo.foyarr.profiles.NEW_PROFILE
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import io.github.blackrelaxoo.foyarr.core.data.profiles.PinCheck
-import io.github.blackrelaxoo.foyarr.core.data.library.ParentalRating
-import io.github.blackrelaxoo.foyarr.core.data.library.ItemKind
-import io.github.blackrelaxoo.foyarr.core.data.library.ProxyExpiredException
-import io.github.blackrelaxoo.foyarr.details.itemDestination
-import io.github.blackrelaxoo.foyarr.search.SystemRequest
-import io.github.blackrelaxoo.foyarr.search.SystemSearch
-import kotlinx.coroutines.flow.filterNotNull
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.blackrelaxoo.foyarr.core.data.ServerConfig
-import io.github.blackrelaxoo.foyarr.core.data.jellyfin.AccountResult
 import io.github.blackrelaxoo.foyarr.core.data.home.PageScope
+import io.github.blackrelaxoo.foyarr.core.data.jellyfin.AccountResult
+import io.github.blackrelaxoo.foyarr.core.data.library.ItemKind
 import io.github.blackrelaxoo.foyarr.core.data.library.MediaItem
+import io.github.blackrelaxoo.foyarr.core.data.library.ParentalRating
+import io.github.blackrelaxoo.foyarr.core.data.library.ProxyExpiredException
+import io.github.blackrelaxoo.foyarr.core.data.profiles.PinCheck
 import io.github.blackrelaxoo.foyarr.core.data.profiles.Profile
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrKind
 import io.github.blackrelaxoo.foyarr.core.data.settings.StartScreen
 import io.github.blackrelaxoo.foyarr.core.network.ServerSession
+import io.github.blackrelaxoo.foyarr.core.network.WakeOnLan
 import io.github.blackrelaxoo.foyarr.core.network.log.AppLog
-import io.github.blackrelaxoo.foyarr.profiles.PinResetResult
-import kotlinx.coroutines.Dispatchers
-import io.github.blackrelaxoo.foyarr.player.SleepTimer
 import io.github.blackrelaxoo.foyarr.core.player.NextPreload
+import io.github.blackrelaxoo.foyarr.details.itemDestination
+import io.github.blackrelaxoo.foyarr.home.railEntry
+import io.github.blackrelaxoo.foyarr.player.SleepTimer
+import io.github.blackrelaxoo.foyarr.profiles.NEW_PROFILE
+import io.github.blackrelaxoo.foyarr.profiles.PinResetResult
+import io.github.blackrelaxoo.foyarr.rail.RailEntry
+import io.github.blackrelaxoo.foyarr.search.SystemRequest
+import io.github.blackrelaxoo.foyarr.search.SystemSearch
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import io.github.blackrelaxoo.foyarr.home.railEntry
-import io.github.blackrelaxoo.foyarr.rail.RailEntry
-import io.github.blackrelaxoo.foyarr.core.network.WakeOnLan
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
@@ -97,9 +98,9 @@ sealed interface Destination {
     @Serializable
     data class Home(override val profileId: String, val focusId: String? = null) : ProfileScreen
 
-    /** Settings of this TV and of the profile; Back returns to [returnTo]. */
+    /** Settings of this TV and of the profile; Back returns to [returnTo]. [seerr]: on the page of the connection to Seerr, after its sign-in. */
     @Serializable
-    data class Settings(override val profileId: String, val returnTo: Destination) : ProfileScreen
+    data class Settings(override val profileId: String, val returnTo: Destination, val seerr: Boolean = false) : ProfileScreen
 
     /** A newer Foyarr: what is new, and its installation (A2). */
     @Serializable
@@ -128,6 +129,18 @@ sealed interface Destination {
     /** Details of a film, episode, series or collection; [preview] is shown until the details arrive. */
     @Serializable
     data class Details(override val profileId: String, val itemId: String, val preview: MediaItem? = null) : ProfileScreen
+
+    /** Titles the server does not have yet, through Seerr (S5). */
+    @Serializable
+    data class Discover(override val profileId: String) : ProfileScreen
+
+    /** One title of Seerr's, by TMDB's number: what it is, what became of it, and "Request"; [preview] is shown until the rest arrives. */
+    @Serializable
+    data class Outside(override val profileId: String, val kind: SeerrKind, val id: Int, val preview: MediaItem? = null) : ProfileScreen
+
+    /** The sign-in at the proxy in front of a Seerr connected directly; afterwards the app returns to [returnTo]. */
+    @Serializable
+    data class SeerrSignIn(val profileId: String, val returnTo: Destination) : Destination
 
     @Serializable
     data class Person(override val profileId: String, val personId: String, val name: String) : ProfileScreen
@@ -387,6 +400,8 @@ class AppViewModel(private val container: AppContainer, saved: SavedStateHandle?
         // Channels, songs and photos carry no age rating the server could check.
         is Destination.Music, is Destination.MusicLists, is Destination.MusicItem, is Destination.NowPlaying, is Destination.Photos, is Destination.Slideshow -> false
         is Destination.LiveTv, is Destination.Guide, is Destination.Recordings, is Destination.LivePlayer -> false
+        // Seerr knows every film there is, whatever its age rating.
+        is Destination.Discover, is Destination.Outside -> false
         is ProfileScreen -> next.profileId == kid.id
         is Destination.Profiles -> reopened
         is Destination.Pin -> when (next.purpose) {
@@ -1000,10 +1015,10 @@ class AppViewModel(private val container: AppContainer, saved: SavedStateHandle?
             if (server != null) {
                 // Another saved server on the same host shares the cookies; they stay then.
                 if (others.none { it.address.host.equals(server.address.host, ignoreCase = true) }) container.cookieJar.clear(server.address.host)
-                container.seerrStore.configs.value[server.key]?.let { seerr ->
-                    container.seerrStore.save(server.key, null)
-                    container.cookieJar.clear(seerr.address.host)
-                }
+                val seerr = container.seerrStore.configs.value[server.key]
+                container.seerrStore.removeServer(server.key)
+                // Unless it lies on the host of another saved server, which keeps its cookies.
+                if (seerr != null && others.none { it.address.host.equals(seerr.address.host, ignoreCase = true) }) container.cookieJar.clear(seerr.address.host)
                 container.servers.remove(server.key)
             }
             container.forgetServerTraces()

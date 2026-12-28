@@ -80,7 +80,7 @@ class UpdatesTest {
 
             ## What's new
 
-            - **Top 10 from real trends.** With Jellyseerr set up the row shows what the world
+            - **Top 10 from real trends.** With Seerr set up the row shows what the world
               watches.
             - A guide that
               is longer than one line

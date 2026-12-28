@@ -117,7 +117,7 @@ enum class TimeSlot {
 /** Which rows may not follow each other: two rows of the same kind never stand together. */
 enum class RowKind {
     FIXED, BECAUSE, PERSON, GENRE, DECADE, SHORT, TOP_RATED, FORGOTTEN, WATCH_AGAIN, COLLECTIONS, SEASONAL, FINISHED,
-    MOOD, TIME, FAMILY, TOGETHER, TOP_TEN, GEMS, NEW_EPISODES, DATE, COUNTRY, AWARDS, SERIES_NEXT,
+    MOOD, TIME, FAMILY, TOGETHER, TOP_TEN, GEMS, NEW_EPISODES, DATE, COUNTRY, AWARDS, SERIES_NEXT, OUTSIDE,
 }
 
 /** What a curated page shows: everything (home), films or series. */
@@ -175,6 +175,35 @@ sealed interface RowSpec {
         override val kind = RowKind.FIXED
         override val playsOnOk = true
         override val wide = true
+    }
+
+    /** "Your requests" (IDEAS S1): what this profile asked for through Seerr and what became of it. */
+    @Serializable @SerialName("requests")
+    data object Requests : RowSpec {
+        override val key = "requests"
+        override val kind = RowKind.FIXED
+        override val wide = true
+    }
+
+    /** "Trending but not here yet" (S5). Like the next two only on the Discover page, from Seerr. */
+    @Serializable @SerialName("outside-trending")
+    data object TrendingOutside : RowSpec {
+        override val key = "outside-trending"
+        override val kind = RowKind.OUTSIDE
+    }
+
+    /** "Coming soon": films or new series that are not out yet. */
+    @Serializable @SerialName("outside-coming")
+    data class ComingSoon(val films: Boolean) : RowSpec {
+        override val key = if (films) "outside-coming-films" else "outside-coming-series"
+        override val kind = RowKind.OUTSIDE
+    }
+
+    /** "Popular on {name}", a streaming service. */
+    @Serializable @SerialName("outside-service")
+    data class PopularOn(val service: Int, val name: String) : RowSpec {
+        override val key = "outside-service-$service"
+        override val kind = RowKind.OUTSIDE
     }
 
     @Serializable @SerialName("recent-films")
@@ -439,6 +468,7 @@ sealed interface RowSpec {
 fun HomeSection.spec(): RowSpec? = when (this) {
     HomeSection.CONTINUE -> RowSpec.ContinueWatching
     HomeSection.NEXT_UP -> RowSpec.NextUp
+    HomeSection.REQUESTS -> RowSpec.Requests
     HomeSection.NEW_EPISODES -> RowSpec.NewForYou
     HomeSection.RECENT_FILMS -> RowSpec.RecentFilms
     HomeSection.RECENT_SERIES -> RowSpec.RecentSeries

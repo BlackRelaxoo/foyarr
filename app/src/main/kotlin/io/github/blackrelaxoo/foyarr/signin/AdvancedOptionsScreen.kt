@@ -119,12 +119,12 @@ private fun Label(text: String) {
 }
 
 @Composable
-private fun HeaderRow(name: String, onName: (String) -> Unit, value: String, onValue: (String) -> Unit, tag: String) {
+internal fun HeaderRow(name: String, onName: (String) -> Unit, value: String, onValue: (String) -> Unit, tag: String, hint: String = stringResource(R.string.advanced_header_value)) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         FoyarrTextField(name, onName, placeholder = stringResource(R.string.advanced_header_name), modifier = Modifier.width(230.dp).testTag("$tag-name"))
         FoyarrTextField(
             value, onValue,
-            placeholder = stringResource(R.string.advanced_header_value),
+            placeholder = hint,
             keyboardType = KeyboardType.Password,
             imeAction = ImeAction.Next,
             modifier = Modifier.width(330.dp).testTag("$tag-value"),

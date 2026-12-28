@@ -17,13 +17,13 @@ import io.github.blackrelaxoo.foyarr.core.data.settings.HomeSections
  * or hide it, move it up or down. The curated rows are one section, moved and switched as a whole.
  */
 @Composable
-fun HomeSectionsScreen(sections: HomeSections, change: ((HomeSections) -> HomeSections) -> Unit, liveTv: Boolean = false, onBack: () -> Unit) {
+fun HomeSectionsScreen(sections: HomeSections, change: ((HomeSections) -> HomeSections) -> Unit, liveTv: Boolean = false, requests: Boolean = false, onBack: () -> Unit) {
     var open by remember { mutableStateOf<HomeSection?>(null) }
     var focus by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val shown = stringResource(R.string.setting_on)
     val hidden = stringResource(R.string.setting_off)
     val all = sections.ordered()
-    val order = all.filter { it != HomeSection.LIVE_TV || liveTv }
+    val order = all.filter { (it != HomeSection.LIVE_TV || liveTv) && (it != HomeSection.REQUESTS || requests) }
     SettingsList(
         title = stringResource(R.string.setting_home_sections),
         groups = listOf(
@@ -68,6 +68,7 @@ private fun sectionName(section: HomeSection): String = stringResource(
     when (section) {
         HomeSection.CONTINUE -> R.string.row_continue
         HomeSection.NEXT_UP -> R.string.row_next_up
+        HomeSection.REQUESTS -> R.string.row_requests
         HomeSection.NEW_EPISODES -> R.string.row_new_episodes_for_you
         HomeSection.RECENT_FILMS -> R.string.row_recent_films
         HomeSection.RECENT_SERIES -> R.string.row_recent_series

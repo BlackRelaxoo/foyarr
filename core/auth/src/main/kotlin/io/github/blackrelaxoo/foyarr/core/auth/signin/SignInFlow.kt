@@ -1,5 +1,6 @@
 package io.github.blackrelaxoo.foyarr.core.auth.signin
 
+import io.github.blackrelaxoo.foyarr.core.auth.invite.InvitationLink
 import io.github.blackrelaxoo.foyarr.core.auth.pairing.PhoneAction
 import io.github.blackrelaxoo.foyarr.core.auth.pairing.PhoneBridge
 import io.github.blackrelaxoo.foyarr.core.auth.pairing.PhoneScreen
@@ -19,6 +20,7 @@ import io.github.blackrelaxoo.foyarr.core.network.ServerProbe
 import io.github.blackrelaxoo.foyarr.core.network.ServerSession
 import io.github.blackrelaxoo.foyarr.core.network.UnreachableReason
 import io.github.blackrelaxoo.foyarr.core.network.log.AppLog
+import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -27,8 +29,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import io.github.blackrelaxoo.foyarr.core.auth.invite.InvitationLink
-import java.time.LocalDate
 
 /** What the TV's sign-in screen shows. */
 data class SignInState(
@@ -50,6 +50,9 @@ sealed interface Problem {
     data class Unreachable(val reason: UnreachableReason) : Problem
     data class OldServer(val version: String) : Problem
     data class NotJellyfin(val httpCode: Int) : Problem
+
+    /** Something answered at the address of a Seerr, but it is not one. */
+    data object NotSeerr : Problem
     data class Unsupported(val reason: UnsupportedReason) : Problem
     data object ProxyStillBlocking : Problem
     data object InvalidAddress : Problem
@@ -63,6 +66,7 @@ sealed interface Problem {
             is Unreachable -> "unreachable_${reason.name.lowercase()}"
             is OldServer -> "old_server:$version"
             is NotJellyfin -> "not_jellyfin"
+            NotSeerr -> "not_seerr"
             is Unsupported -> "unsupported_${reason.code}"
             ProxyStillBlocking -> "proxy_still_blocking"
             InvalidAddress -> "invalid_address"
@@ -88,6 +92,8 @@ class SignInFlow(
     /** What the phone shows after the proxy step, for example the Jellyfin login (phase 2). */
     private val afterProxy: PhoneBridge? = null,
     private val today: () -> LocalDate = LocalDate::now,
+    /** Only through the proxy in front of a Seerr at [knownAddress]; the phone cannot name another address then. */
+    private val seerr: Boolean = false,
 ) : PhoneBridge {
 
     private val mutableState = MutableStateFlow(SignInState())
@@ -126,6 +132,10 @@ class SignInFlow(
      * carries it. False if it is neither, or the invitation expired.
      */
     fun enterAddress(value: String): Boolean {
+        if (seerr) {
+            address?.takeIf { state.value.phase == SignInState.Phase.PROBLEM }?.let(::check)
+            return true
+        }
         val invitation = InvitationLink.parse(value)
         if (invitation != null && invitation.expired(today())) {
             val problem = Problem.InvitationExpired(invitation.expires!!)
@@ -253,7 +263,7 @@ class SignInFlow(
         phoneScreen = PhoneScreen.Done()
         proxyDone = true
         mutableState.update { it.copy(phase = SignInState.Phase.SIGNED_IN, showBrowser = false, server = info, problem = null) }
-        AppLog.i(TAG, "Server ready, Jellyfin ${info.version}")
+        AppLog.i(TAG, "Server ready, ${if (seerr) "Seerr" else "Jellyfin"} ${info.version}")
         onServerReady(target, info)
     }
 
@@ -269,7 +279,7 @@ class SignInFlow(
     private fun problemFor(result: ProbeResult): Problem = when (result) {
         is ProbeResult.Unreachable -> Problem.Unreachable(result.reason)
         is ProbeResult.UnsupportedVersion -> Problem.OldServer(result.version)
-        is ProbeResult.NotJellyfin -> Problem.NotJellyfin(result.httpCode)
+        is ProbeResult.NotJellyfin -> if (seerr) Problem.NotSeerr else Problem.NotJellyfin(result.httpCode)
         is ProbeResult.ProxySignInRequired -> Problem.ProxyStillBlocking
         is ProbeResult.Jellyfin -> error("not a problem")
     }

@@ -4,12 +4,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewmodel.compose.saveable
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.saveable
 import io.github.blackrelaxoo.foyarr.core.data.home.HomeFeed
 import io.github.blackrelaxoo.foyarr.core.data.home.HomeState
 import io.github.blackrelaxoo.foyarr.core.data.home.PageScope
@@ -93,6 +93,9 @@ class HomeViewModel(
 
     /** "Try again" after nothing could be loaded. */
     fun retry() = feed?.retry()
+
+    /** Only the row "Your requests" again (S1). */
+    fun refreshRequests() = feed?.refreshRequests()
 
     fun setPlayed(item: MediaItem, played: Boolean) = act(item.copy(played = played, positionTicks = if (played) 0 else item.positionTicks)) {
         it.setPlayed(item.id, played)

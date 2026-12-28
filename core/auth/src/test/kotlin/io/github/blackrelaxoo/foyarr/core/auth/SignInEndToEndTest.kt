@@ -23,8 +23,10 @@ import io.github.blackrelaxoo.foyarr.core.network.ProxyChallengeException
 import io.github.blackrelaxoo.foyarr.core.network.ProxySessionMonitor
 import io.github.blackrelaxoo.foyarr.core.network.ServerAddress
 import io.github.blackrelaxoo.foyarr.core.network.ServerProbe
+import io.github.blackrelaxoo.foyarr.core.network.ServerSession
 import io.github.blackrelaxoo.foyarr.core.network.UnreachableReason
 import io.github.blackrelaxoo.foyarr.testing.fakeproxy.FakeProxy
+import io.github.blackrelaxoo.foyarr.testing.fakeproxy.FakeSeerr
 import io.github.blackrelaxoo.foyarr.testing.fakeproxy.TestTls
 import java.net.InetAddress
 import java.net.Proxy
@@ -179,6 +181,46 @@ class SignInEndToEndTest(private val engine: String) {
         assertTrue(storage.load("localhost").any { it.name == FakeProxy.SESSION_COOKIE })
         assertTrue(probe.probeBlocking(ServerAddress.of(proxy.appUrl)) is ProbeResult.Jellyfin)
         assertTrue(apiCallWorks())
+    }
+
+    /** A Seerr connected directly may stand behind a proxy of its own (IDEAS, "The connection without the plugin"). */
+    private fun startAtSeerr(session: MutableServerSession = MutableServerSession(), upstream: ((FakeSeerr) -> (mockwebserver3.RecordedRequest) -> mockwebserver3.MockResponse) = { it::handle }): FakeSeerr {
+        val seerr = FakeSeerr()
+        proxy.upstream = upstream(seerr)
+        val address = ServerAddress.of(proxy.appUrl)
+        // As in the app: Jellyfin is the server in use, Seerr is only allowed to keep cookies.
+        this.session.set(ServerSession(ServerAddress.parse("https://jellyfin.example.com")!!, "jellyfin-token"))
+        this.session.setSaved(listOf(ServerSession(address)))
+        browser = if (engine == "jsoup") JsoupBrowser() else ChromiumLoginBrowser(engine).also { browsers += it }
+        flow = SignInFlow(scope, session, cookieJar, ServerProbe.ofSeerr(client), { browser }, address, seerr = true)
+        pairing = PairingSession()
+        server = PairingHttpServer(InetAddress.getByName("127.0.0.1"), PhonePageEndpoint(pairing, flow, AssetSource { null }), firstPort = 18300)
+        server.start()
+        phone = TestPhone("http://127.0.0.1:${server.port}/".toHttpUrl())
+        flow.start()
+        return seerr
+    }
+
+    @Test
+    fun `Seerr behind a proxy of its own - signed in, and Jellyfin stays the server in use`() {
+        proxy.mode = FakeProxy.Mode.CLOUDFLARE_ACCESS
+        val seerr = startAtSeerr()
+        phone.connect(pairing.code)
+        answer(awaitScreen { it is PhoneScreen.Form } as PhoneScreen.Form, "person@example.com")
+        answer(awaitScreen { it is PhoneScreen.Form && it.purpose == "email_code" } as PhoneScreen.Form, proxy.sentCodes.getValue("person@example.com"))
+        awaitScreen { it is PhoneScreen.Done }
+        assertEquals("Seerr", awaitTv { it.phase == SignInState.Phase.SIGNED_IN }.server!!.name)
+        assertEquals("jellyfin.example.com", session.current()!!.address.host)
+        assertTrue(ServerProbe.ofSeerr(client).probeBlocking(ServerAddress.of(proxy.appUrl)) is ProbeResult.Jellyfin)
+        assertTrue("nothing of Jellyfin's goes to Seerr", seerr.received.none { it.headers["Authorization"] != null })
+    }
+
+    @Test
+    fun `Seerr's address answers with something else - both screens say so`() {
+        startAtSeerr(upstream = { proxy.jellyfin::handle })
+        phone.connect(pairing.code)
+        awaitTv { it.problem == Problem.NotSeerr }
+        assertEquals("not_seerr", Problem.NotSeerr.code)
     }
 
     @Test

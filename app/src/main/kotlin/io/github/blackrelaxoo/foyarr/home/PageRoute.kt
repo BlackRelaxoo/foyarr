@@ -1,9 +1,6 @@
 package io.github.blackrelaxoo.foyarr.home
 
-import androidx.lifecycle.createSavedStateHandle
 import androidx.compose.runtime.Composable
-import io.github.blackrelaxoo.foyarr.rail.RailEntry
-import io.github.blackrelaxoo.foyarr.common.OnServerBack
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -21,12 +19,14 @@ import io.github.blackrelaxoo.foyarr.R
 import io.github.blackrelaxoo.foyarr.common.ItemMenu
 import io.github.blackrelaxoo.foyarr.common.LoadViewModel
 import io.github.blackrelaxoo.foyarr.common.MenuAction
+import io.github.blackrelaxoo.foyarr.common.OnServerBack
 import io.github.blackrelaxoo.foyarr.common.genreName
 import io.github.blackrelaxoo.foyarr.core.data.home.Category
 import io.github.blackrelaxoo.foyarr.core.data.home.HomeFeed
 import io.github.blackrelaxoo.foyarr.core.data.home.PageScope
 import io.github.blackrelaxoo.foyarr.core.data.library.MediaItem
 import io.github.blackrelaxoo.foyarr.core.data.profiles.Profile
+import io.github.blackrelaxoo.foyarr.rail.RailEntry
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Where a rail entry leads, from every screen. Back from there leads home. */
@@ -67,6 +67,7 @@ fun Destination.railEntry(): RailEntry? = when (this) {
     is Destination.MyList -> RailEntry.MY_LIST
     is Destination.MyMedia -> RailEntry.MY_MEDIA
     is Destination.Search -> RailEntry.SEARCH
+    is Destination.Discover -> RailEntry.HOME
     is Destination.Settings -> RailEntry.SETTINGS
     is Destination.Update -> RailEntry.UPDATE
     else -> null

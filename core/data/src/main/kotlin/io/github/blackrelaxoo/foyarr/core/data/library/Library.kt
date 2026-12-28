@@ -1,21 +1,16 @@
 package io.github.blackrelaxoo.foyarr.core.data.library
 
-import org.jellyfin.sdk.api.client.extensions.liveTvApi
-import io.github.blackrelaxoo.foyarr.core.data.livetv.asChannelItem
-import io.github.blackrelaxoo.foyarr.core.data.livetv.toProgram
-import org.jellyfin.sdk.model.api.HardwareAccelerationType
-import org.jellyfin.sdk.model.api.PlayMethod
-import org.jellyfin.sdk.model.api.MediaStreamType
-import org.jellyfin.sdk.api.client.extensions.sessionApi
 import io.github.blackrelaxoo.foyarr.core.data.home.Category
 import io.github.blackrelaxoo.foyarr.core.data.home.Genre
 import io.github.blackrelaxoo.foyarr.core.data.home.HomePlanner
-import io.github.blackrelaxoo.foyarr.core.data.home.TimeSlot
 import io.github.blackrelaxoo.foyarr.core.data.home.HomeSignals
 import io.github.blackrelaxoo.foyarr.core.data.home.PageScope
 import io.github.blackrelaxoo.foyarr.core.data.home.RowSpec
+import io.github.blackrelaxoo.foyarr.core.data.home.TimeSlot
 import io.github.blackrelaxoo.foyarr.core.data.jellyfin.JellyfinApiFactory
 import io.github.blackrelaxoo.foyarr.core.data.jellyfin.proxyChallenge
+import io.github.blackrelaxoo.foyarr.core.data.livetv.asChannelItem
+import io.github.blackrelaxoo.foyarr.core.data.livetv.toProgram
 import io.github.blackrelaxoo.foyarr.core.network.ServerAddress
 import io.github.blackrelaxoo.foyarr.core.network.log.AppLog
 import java.time.Instant
@@ -27,37 +22,42 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import okhttp3.HttpUrl
-import org.jellyfin.sdk.model.api.CreatePlaylistDto
-import org.jellyfin.sdk.api.client.extensions.playlistApi
 import org.jellyfin.sdk.api.client.exception.InvalidStatusException
 import org.jellyfin.sdk.api.client.extensions.filterApi
-import org.jellyfin.sdk.api.client.extensions.get
 import org.jellyfin.sdk.api.client.extensions.genreApi
+import org.jellyfin.sdk.api.client.extensions.get
 import org.jellyfin.sdk.api.client.extensions.libraryApi
-import org.jellyfin.sdk.api.client.extensions.userApi
+import org.jellyfin.sdk.api.client.extensions.liveTvApi
 import org.jellyfin.sdk.api.client.extensions.personApi
+import org.jellyfin.sdk.api.client.extensions.playlistApi
+import org.jellyfin.sdk.api.client.extensions.sessionApi
 import org.jellyfin.sdk.api.client.extensions.showApi
+import org.jellyfin.sdk.api.client.extensions.userApi
 import org.jellyfin.sdk.api.client.extensions.userDataApi
 import org.jellyfin.sdk.api.client.extensions.userViewApi
 import org.jellyfin.sdk.api.client.extensions.videoApi
-import org.jellyfin.sdk.model.api.SeriesStatus
-import org.jellyfin.sdk.model.api.request.GetEpisodesRequest
-import org.jellyfin.sdk.model.api.request.GetPersonsRequest
-import org.jellyfin.sdk.model.api.request.GetSeasonsRequest
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.CreatePlaylistDto
+import org.jellyfin.sdk.model.api.HardwareAccelerationType
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.ItemFilter
 import org.jellyfin.sdk.model.api.ItemSortBy
+import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.MediaType
+import org.jellyfin.sdk.model.api.PlayMethod
+import org.jellyfin.sdk.model.api.SeriesStatus
 import org.jellyfin.sdk.model.api.SortOrder
 import org.jellyfin.sdk.model.api.UpdateUserItemDataDto
+import org.jellyfin.sdk.model.api.request.GetEpisodesRequest
 import org.jellyfin.sdk.model.api.request.GetGenresRequest
 import org.jellyfin.sdk.model.api.request.GetItemsRequest
 import org.jellyfin.sdk.model.api.request.GetLatestMediaRequest
 import org.jellyfin.sdk.model.api.request.GetNextUpRequest
+import org.jellyfin.sdk.model.api.request.GetPersonsRequest
 import org.jellyfin.sdk.model.api.request.GetResumeItemsRequest
+import org.jellyfin.sdk.model.api.request.GetSeasonsRequest
 import org.jellyfin.sdk.model.serializer.toUUID
 
 /** What a profile watched last, for the profile picker's background. */
@@ -384,6 +384,8 @@ class SdkLibraryRepository(
                     .filter { (it.unplayedCount ?: 0) > 0 && (lastPlayed[it.id] ?: 0) < before }
             }
             RowSpec.NewForYou -> newForYou(scope)
+            // Not from the library: their feeds ask Seerr.
+            RowSpec.Requests, RowSpec.TrendingOutside, is RowSpec.ComingSoon, is RowSpec.PopularOn -> emptyList()
             RowSpec.SeasonPremieres -> if (scope.category == Category.FILMS) emptyList() else {
                 val since = LocalDateTime.ofInstant(clock().minusSeconds(TimeUnit.DAYS.toSeconds(PREMIERE_DAYS)), ZoneId.systemDefault())
                 query(
@@ -646,7 +648,7 @@ class SdkLibraryRepository(
                 ),
             ).content.items
             page.forEach { dto ->
-                val id = dto.providerIds?.entries?.firstOrNull { it.key.equals("Tmdb", ignoreCase = true) }?.value?.toIntOrNull() ?: return@forEach
+                val id = dto.tmdbId() ?: return@forEach
                 (if (dto.type == BaseItemKind.SERIES) series else films).putIfAbsent(id, dto.id.hex())
             }
             start += page.size
@@ -848,6 +850,7 @@ class SdkLibraryRepository(
                 onlineTrailers = dto.remoteTrailers.orEmpty().mapNotNull { trailer ->
                     trailer.url?.takeIf { it.startsWith("https://") || it.startsWith("http://") }?.let { OnlineTrailer(trailer.name.orEmpty(), it) }
                 },
+                tmdbId = dto.tmdbId(),
             )
         }
     }
@@ -1197,3 +1200,5 @@ data class NextUpOptions(val days: Int = 365, val rewatching: Boolean = false) {
     fun cutoff(now: Instant): java.time.LocalDateTime? =
         if (days <= 0) null else java.time.LocalDateTime.ofInstant(now.minus(days.toLong(), java.time.temporal.ChronoUnit.DAYS), java.time.ZoneOffset.UTC)
 }
+
+private fun BaseItemDto.tmdbId(): Int? = providerIds?.entries?.firstOrNull { it.key.equals("Tmdb", ignoreCase = true) }?.value?.toIntOrNull()

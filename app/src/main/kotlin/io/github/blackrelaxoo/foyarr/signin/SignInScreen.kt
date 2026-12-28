@@ -1,8 +1,5 @@
 package io.github.blackrelaxoo.foyarr.signin
 
-import io.github.blackrelaxoo.foyarr.core.designsystem.rememberFocusMemory
-import io.github.blackrelaxoo.foyarr.core.designsystem.InitialFocus
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,8 +18,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
@@ -30,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -41,16 +41,16 @@ import io.github.blackrelaxoo.foyarr.core.auth.signin.Problem
 import io.github.blackrelaxoo.foyarr.core.auth.signin.SignInState.Phase
 import io.github.blackrelaxoo.foyarr.core.data.profiles.ProfileSignIn
 import io.github.blackrelaxoo.foyarr.core.designsystem.FocusFrameHost
-import androidx.compose.ui.draw.clip
-import io.github.blackrelaxoo.foyarr.core.designsystem.remoteClickable
-import io.github.blackrelaxoo.foyarr.core.designsystem.focusFrame
-import androidx.compose.ui.text.style.TextOverflow
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrButton
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrColors
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrDimens
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrType
+import io.github.blackrelaxoo.foyarr.core.designsystem.InitialFocus
 import io.github.blackrelaxoo.foyarr.core.designsystem.LocalAccent
 import io.github.blackrelaxoo.foyarr.core.designsystem.Wordmark
+import io.github.blackrelaxoo.foyarr.core.designsystem.focusFrame
+import io.github.blackrelaxoo.foyarr.core.designsystem.rememberFocusMemory
+import io.github.blackrelaxoo.foyarr.core.designsystem.remoteClickable
 import io.github.blackrelaxoo.foyarr.core.network.DiscoveredServer
 import io.github.blackrelaxoo.foyarr.core.network.UnreachableReason
 
@@ -90,6 +90,8 @@ fun SignInScreen(
     addingServer: Boolean = false,
     /** "I have an invitation": the address entry, which also takes the invitation link. */
     onInvitation: () -> Unit = {},
+    /** The proxy in front of a Seerr: laid out like [expired], in its own words. */
+    seerr: Boolean = false,
 ) {
     val screens = rememberSaveableStateHolder()
     when {
@@ -103,7 +105,7 @@ fun SignInScreen(
         )
         state.enteringLogin -> JellyfinLoginScreen(state.profile, onSignIn, onQuickConnect, onBack = onCloseLogin)
         // Kept while the address or the sign-in is typed: Back returns to the button it was opened with.
-        expired -> screens.SaveableStateProvider("expired") { ExpiredLayout(state, resume, onUseRemote, onRestart, onLater, modifier) }
+        expired -> screens.SaveableStateProvider("expired") { ExpiredLayout(state, resume, onUseRemote, onRestart, onLater, modifier, seerr) }
         else -> screens.SaveableStateProvider("setup") { SetupLayout(state, addingProfile, addingServer, onUseRemote, onRestart, onAdvanced, onLater, onFound, onInvitation, modifier) }
     }
 }
@@ -197,7 +199,7 @@ private fun SetupLayout(
 }
 
 @Composable
-private fun ExpiredLayout(state: SignInUiState, resume: ResumeHint?, onUseRemote: () -> Unit, onRestart: () -> Unit, onLater: () -> Unit, modifier: Modifier) {
+private fun ExpiredLayout(state: SignInUiState, resume: ResumeHint?, onUseRemote: () -> Unit, onRestart: () -> Unit, onLater: () -> Unit, modifier: Modifier, seerr: Boolean) {
     val first = remember { FocusRequester() }
     val memory = rememberFocusMemory()
     FocusFrameHost(modifier.fillMaxSize().background(FoyarrColors.Background), memory = memory) {
@@ -207,9 +209,9 @@ private fun ExpiredLayout(state: SignInUiState, resume: ResumeHint?, onUseRemote
         ) {
             // Positions from docs/design/03-expired.png: title top 365 px, QR card centred.
             Column(Modifier.weight(1f).padding(end = 40.dp).align(Alignment.Top).padding(top = 180.dp)) {
-                Text(stringResource(R.string.expired_title), style = FoyarrType.ScreenTitle, color = FoyarrColors.Text)
+                Text(stringResource(if (seerr) R.string.seerr_sign_in_title else R.string.expired_title), style = FoyarrType.ScreenTitle, color = FoyarrColors.Text)
                 Spacer(Modifier.height(12.dp))
-                val text = resume?.let { stringResource(R.string.expired_text, it.title, it.position) } ?: stringResource(R.string.expired_text_plain)
+                val text = resume?.let { stringResource(R.string.expired_text, it.title, it.position) } ?: stringResource(if (seerr) R.string.seerr_sign_in_text else R.string.expired_text_plain)
                 Text(text, style = FoyarrType.Step, color = FoyarrColors.TextSecondary, modifier = Modifier.widthIn(max = 420.dp))
                 Spacer(Modifier.height(30.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -360,6 +362,7 @@ fun problemText(problem: Problem): String = when (problem) {
         },
     )
     is Problem.NotJellyfin -> stringResource(R.string.problem_not_jellyfin)
+    Problem.NotSeerr -> stringResource(R.string.seerr_not_seerr)
     is Problem.OldServer -> stringResource(R.string.problem_old_server, problem.version)
     Problem.ProxyStillBlocking -> stringResource(R.string.problem_still_blocking)
     is Problem.InvitationExpired -> stringResource(

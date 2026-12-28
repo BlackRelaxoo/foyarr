@@ -3,7 +3,11 @@ package io.github.blackrelaxoo.foyarr.core.data.home
 import io.github.blackrelaxoo.foyarr.core.auth.storage.SecretStore
 import io.github.blackrelaxoo.foyarr.core.data.jellyfin.JellyfinApiFactory
 import io.github.blackrelaxoo.foyarr.core.data.library.ItemKind
+import io.github.blackrelaxoo.foyarr.core.data.library.MediaItem
 import io.github.blackrelaxoo.foyarr.core.data.library.SdkLibraryRepository
+import io.github.blackrelaxoo.foyarr.core.data.seerr.Outside
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrKind
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrState
 import io.github.blackrelaxoo.foyarr.core.data.settings.HomeSection
 import io.github.blackrelaxoo.foyarr.core.data.settings.HomeSections
 import io.github.blackrelaxoo.foyarr.core.network.ClientIdentity
@@ -257,9 +261,64 @@ class HomeFeedTest {
     fun `home sections - a section added in a later version comes at its default place`() {
         val old = HomeSections(order = listOf(HomeSection.NEXT_UP, HomeSection.CONTINUE, HomeSection.CURATED))
         assertEquals(
-            listOf(HomeSection.NEXT_UP, HomeSection.NEW_EPISODES, HomeSection.RECENT_FILMS, HomeSection.RECENT_SERIES, HomeSection.SEASON_PREMIERES, HomeSection.LIVE_TV, HomeSection.CONTINUE, HomeSection.CURATED),
+            listOf(HomeSection.NEXT_UP, HomeSection.REQUESTS, HomeSection.NEW_EPISODES, HomeSection.RECENT_FILMS, HomeSection.RECENT_SERIES, HomeSection.SEASON_PREMIERES, HomeSection.LIVE_TV, HomeSection.CONTINUE, HomeSection.CURATED),
             old.ordered(),
         )
+    }
+
+    /** IDEAS S1: the row "Your requests" never holds up the page and never moves what has the focus. */
+    @Test
+    fun `your requests - after Next up, late answers follow, gone without Seerr`() = runBlocking {
+        bigLibrary()
+        fun asked(id: Int, state: SeerrState) = MediaItem("seerr-movie-$id-$id", "Film $id", ItemKind.MOVIE, outside = Outside(SeerrKind.FILM, id, state = state))
+        var on = true
+        var answer: List<MediaItem>? = listOf(asked(1, SeerrState.WAITING))
+        var wait = 0L
+        fun feed() = HomeFeed(library("alex"), HomeCache(store), jellyfin.user("alex").id, scope, today = { LocalDate.of(2026, 12, 16) }, io = dispatcher, requests = HomeRequests({ on }) {
+            delay(wait)
+            answer
+        })
+        suspend fun HomeFeed.until(check: (List<HomeRow>) -> Boolean) = withTimeout(20_000) { state.first { !it.placeholder && check(it.rows) } }.rows
+        fun List<HomeRow>.requests() = firstOrNull { it.spec == RowSpec.Requests }
+
+        val first = feed().also { it.start() }
+        val rows = first.until { it.requests() != null }
+        val before = rows.takeWhile { it.spec != RowSpec.Requests }.map { it.spec }
+        assertTrue("after what was begun", before.isNotEmpty() && before.all { it == RowSpec.ContinueWatching || it == RowSpec.NextUp })
+        assertEquals(RowSpec.NewForYou.key, HomeSections().shown().let { it[it.indexOf(HomeSection.REQUESTS) + 1].spec()!!.key })
+
+        // Every minute while something downloads: the tiles change, the order with the focus in it does not.
+        val place = rows.indexOfFirst { it.spec == RowSpec.Requests }
+        first.focusRow(place)
+        answer = listOf(asked(2, SeerrState.WAITING), asked(1, SeerrState.DOWNLOADING))
+        first.refreshRequests()
+        val changed = first.until { it.requests()!!.items.size == 2 }.requests()!!
+        assertEquals(listOf("Film 1", "Film 2"), changed.items.map { it.name })
+        assertEquals(SeerrState.DOWNLOADING, changed.items.first().outside!!.state)
+        first.focusRow(0)
+        first.refreshRequests()
+        first.until { it.requests()!!.items.first().name == "Film 2" }
+        answer = null
+        first.refreshRequests()
+        delay(100)
+        assertEquals("no answer changes nothing", 2, first.state.value.rows.requests()!!.items.size)
+
+        // A slow Seerr: the page is there before its row.
+        store.values.clear()
+        answer = listOf(asked(3, SeerrState.WAITING))
+        wait = 3_000
+        val slow = feed().also { it.start() }
+        assertEquals(null, slow.until { true }.requests())
+        assertEquals("Film 3", slow.until { it.requests() != null }.requests()!!.items.single().name)
+
+        // A kids' profile now, or Seerr is gone: not even from the cache.
+        on = false
+        wait = 0
+        val kids = feed().also { it.start() }
+        assertEquals(null, kids.until { true }.requests())
+        slow.start()
+        slow.until { it.requests() == null }
+        Unit
     }
 
     @Test
@@ -334,7 +393,7 @@ class HomeFeedTest {
     }
 
     private class MemoryStore : SecretStore {
-        private val values = ConcurrentHashMap<String, ByteArray>()
+        val values = ConcurrentHashMap<String, ByteArray>()
         override fun get(name: String): ByteArray? = values[name]
         override fun put(name: String, value: ByteArray) {
             values[name] = value

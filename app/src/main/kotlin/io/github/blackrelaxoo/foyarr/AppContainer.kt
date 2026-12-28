@@ -1,94 +1,99 @@
 package io.github.blackrelaxoo.foyarr
 
-import io.github.blackrelaxoo.foyarr.core.player.together.WatchTogether
-import io.github.blackrelaxoo.foyarr.core.data.together.TogetherAccess
-import io.github.blackrelaxoo.foyarr.core.data.together.SyncPlay
-import io.github.blackrelaxoo.foyarr.core.data.together.SdkSyncPlay
-import io.github.blackrelaxoo.foyarr.core.data.music.SdkMusicLibrary
-import io.github.blackrelaxoo.foyarr.core.player.FoyarrPlayer
-import io.github.blackrelaxoo.foyarr.core.player.music.MusicPlayer
-import io.github.blackrelaxoo.foyarr.core.player.music.MusicSource
-import io.github.blackrelaxoo.foyarr.core.player.music.MusicStreams
-import io.github.blackrelaxoo.foyarr.music.MusicService
-import io.github.blackrelaxoo.foyarr.core.data.livetv.SdkLiveTv
-import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrStore
-import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrConfig
-import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrClient
-import io.github.blackrelaxoo.foyarr.signin.WebViewLoginBrowser
-import io.github.blackrelaxoo.foyarr.core.auth.proxylogin.SilentSignIn
-import io.github.blackrelaxoo.foyarr.core.auth.proxylogin.BrowserGoneException
-import io.github.blackrelaxoo.foyarr.core.auth.proxylogin.LoginScripts
-import okhttp3.HttpUrl
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.flow.combine
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import io.github.blackrelaxoo.foyarr.core.auth.pairing.AssetSource
+import io.github.blackrelaxoo.foyarr.core.auth.proxylogin.BrowserGoneException
+import io.github.blackrelaxoo.foyarr.core.auth.proxylogin.LoginScripts
+import io.github.blackrelaxoo.foyarr.core.auth.proxylogin.SilentSignIn
 import io.github.blackrelaxoo.foyarr.core.auth.storage.AndroidKeystoreKey
 import io.github.blackrelaxoo.foyarr.core.auth.storage.EncryptedCookieStorage
 import io.github.blackrelaxoo.foyarr.core.auth.storage.EncryptedSecretStore
 import io.github.blackrelaxoo.foyarr.core.auth.storage.FileBlobStore
 import io.github.blackrelaxoo.foyarr.core.auth.storage.SecretStore
+import io.github.blackrelaxoo.foyarr.core.data.CrashReports
 import io.github.blackrelaxoo.foyarr.core.data.SecretServerRepository
 import io.github.blackrelaxoo.foyarr.core.data.ServerConfig
 import io.github.blackrelaxoo.foyarr.core.data.ServerRepository
+import io.github.blackrelaxoo.foyarr.core.data.home.HomeCache
 import io.github.blackrelaxoo.foyarr.core.data.jellyfin.JellyfinApiFactory
 import io.github.blackrelaxoo.foyarr.core.data.jellyfin.SdkJellyfinAccounts
-import io.github.blackrelaxoo.foyarr.core.data.home.HomeCache
 import io.github.blackrelaxoo.foyarr.core.data.library.ImageUrls
+import io.github.blackrelaxoo.foyarr.core.data.library.NextUpOptions
 import io.github.blackrelaxoo.foyarr.core.data.library.PendingPositions
 import io.github.blackrelaxoo.foyarr.core.data.library.PositionSync
 import io.github.blackrelaxoo.foyarr.core.data.library.ProxyExpiredException
-import io.github.blackrelaxoo.foyarr.core.data.library.NextUpOptions
 import io.github.blackrelaxoo.foyarr.core.data.library.SdkLibraryRepository
 import io.github.blackrelaxoo.foyarr.core.data.library.StoredPendingPositions
-import io.github.blackrelaxoo.foyarr.core.data.profiles.Profile
+import io.github.blackrelaxoo.foyarr.core.data.livetv.SdkLiveTv
+import io.github.blackrelaxoo.foyarr.core.data.music.SdkMusicLibrary
 import io.github.blackrelaxoo.foyarr.core.data.profiles.Moment
+import io.github.blackrelaxoo.foyarr.core.data.profiles.Profile
 import io.github.blackrelaxoo.foyarr.core.data.profiles.ProfileRepository
 import io.github.blackrelaxoo.foyarr.core.data.profiles.SecretProfileRepository
+import io.github.blackrelaxoo.foyarr.core.data.remote.ServerConnection
+import io.github.blackrelaxoo.foyarr.core.data.seerr.CompanionAnswer
+import io.github.blackrelaxoo.foyarr.core.data.seerr.CompanionSeerr
+import io.github.blackrelaxoo.foyarr.core.data.seerr.DirectSeerr
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrConfig
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrSource
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrStore
+import io.github.blackrelaxoo.foyarr.core.data.settings.DeviceSettings
 import io.github.blackrelaxoo.foyarr.core.data.settings.SettingsRepository
-import io.github.blackrelaxoo.foyarr.home.SpeedMeter
+import io.github.blackrelaxoo.foyarr.core.data.together.SdkSyncPlay
+import io.github.blackrelaxoo.foyarr.core.data.together.SyncPlay
+import io.github.blackrelaxoo.foyarr.core.data.together.TogetherAccess
 import io.github.blackrelaxoo.foyarr.core.data.update.Updates
-import io.github.blackrelaxoo.foyarr.update.AppUpdates
-import io.github.blackrelaxoo.foyarr.update.REPOSITORY_IS_PUBLIC
-import io.github.blackrelaxoo.foyarr.update.SystemInstaller
-import io.github.blackrelaxoo.foyarr.core.network.ServerAddress
 import io.github.blackrelaxoo.foyarr.core.network.ClientIdentity
+import io.github.blackrelaxoo.foyarr.core.network.ClientLogUploader
 import io.github.blackrelaxoo.foyarr.core.network.FoyarrHttpClient
 import io.github.blackrelaxoo.foyarr.core.network.HostBoundCookieJar
+import io.github.blackrelaxoo.foyarr.core.network.JellyfinAuthorization
 import io.github.blackrelaxoo.foyarr.core.network.MutableServerSession
 import io.github.blackrelaxoo.foyarr.core.network.ProxySessionMonitor
+import io.github.blackrelaxoo.foyarr.core.network.ServerAddress
 import io.github.blackrelaxoo.foyarr.core.network.ServerDiscovery
 import io.github.blackrelaxoo.foyarr.core.network.ServerProbe
 import io.github.blackrelaxoo.foyarr.core.network.ServerReachability
 import io.github.blackrelaxoo.foyarr.core.network.ServerSession
 import io.github.blackrelaxoo.foyarr.core.network.ServerSocket
-import io.github.blackrelaxoo.foyarr.core.data.remote.ServerConnection
 import io.github.blackrelaxoo.foyarr.core.network.log.AppLog
 import io.github.blackrelaxoo.foyarr.core.player.AndroidDeviceCapabilities
-import io.github.blackrelaxoo.foyarr.core.data.settings.DeviceSettings
 import io.github.blackrelaxoo.foyarr.core.player.AwayQuality
 import io.github.blackrelaxoo.foyarr.core.player.BitrateLimits
 import io.github.blackrelaxoo.foyarr.core.player.DeviceCapabilities
-import io.github.blackrelaxoo.foyarr.core.player.JellyfinPlayback
-import java.io.File
-import io.github.blackrelaxoo.foyarr.core.data.CrashReports
-import io.github.blackrelaxoo.foyarr.core.network.ClientLogUploader
 import io.github.blackrelaxoo.foyarr.core.player.DeviceProfiles
+import io.github.blackrelaxoo.foyarr.core.player.FoyarrPlayer
+import io.github.blackrelaxoo.foyarr.core.player.JellyfinPlayback
 import io.github.blackrelaxoo.foyarr.core.player.PlaybackReport
+import io.github.blackrelaxoo.foyarr.core.player.music.MusicPlayer
+import io.github.blackrelaxoo.foyarr.core.player.music.MusicSource
+import io.github.blackrelaxoo.foyarr.core.player.music.MusicStreams
+import io.github.blackrelaxoo.foyarr.core.player.together.WatchTogether
+import io.github.blackrelaxoo.foyarr.home.SpeedMeter
+import io.github.blackrelaxoo.foyarr.music.MusicService
+import io.github.blackrelaxoo.foyarr.signin.WebViewLoginBrowser
+import io.github.blackrelaxoo.foyarr.update.AppUpdates
+import io.github.blackrelaxoo.foyarr.update.REPOSITORY_IS_PUBLIC
+import io.github.blackrelaxoo.foyarr.update.SystemInstaller
+import java.io.File
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.flow.StateFlow
+import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 
 /**
@@ -349,18 +354,80 @@ class AppContainer(
         (appContext.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).clearApplicationUserData()
     }
 
-    /** Jellyseerr per server (IDEAS C5). */
+    /** Per server: the plugin, or the Seerr connected directly; per profile: news about its requests (IDEAS C5, S1 to S6). */
     val seerrStore = SeerrStore(secrets)
 
-    /** Jellyseerr for [profile]; null when none is set up for its server. */
-    fun seerr(profile: Profile): SeerrClient? {
+    /** Checks a Seerr behind a proxy of its own during the phone sign-in for it. */
+    val seerrProbe = ServerProbe.ofSeerr(httpClient)
+
+    private class SeerrWay(val of: List<Any?>, val source: SeerrSource?)
+
+    private val seerrWays = java.util.concurrent.ConcurrentHashMap<String, SeerrWay>()
+    private val pluginAsked = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /**
+     * The way to Seerr for [profile]: the plugin on its server first, then a Seerr connected directly.
+     * Null without either, and always for a kids' profile. The same one until something about it changes.
+     */
+    fun seerr(profile: Profile): SeerrSource? {
+        if (settings.profile(profile.id).value.kids) return null
         val server = serverOf(profile) ?: return null
-        val config = seerrStore.configs.value[server.key] ?: return null
-        return seerr(config, profile)
+        val plugin = seerrStore.plugins.value[server.key]?.can.orEmpty()
+        val config = seerrStore.configs.value[server.key]
+        val token = profiles.token(profile.id)
+        val of = listOf(server.address, plugin, config, token)
+        return seerrWays.compute(profile.id) { _, known ->
+            known?.takeIf { it.of == of } ?: SeerrWay(
+                of,
+                when {
+                    plugin.isNotEmpty() && token != null -> CompanionSeerr(
+                        client = httpClient,
+                        address = server.address,
+                        authorization = JellyfinAuthorization.headerValue(identity, token),
+                        can = plugin,
+                        language = listOf(locale().language, locale().country).filter { it.isNotEmpty() }.joinToString("-"),
+                        region = locale().country.ifEmpty { null },
+                        onTrouble = { askPluginAgain(profile) },
+                    )
+                    config != null -> directSeerr(config, profile)
+                    else -> null
+                },
+            )
+        }?.source
     }
 
-    fun seerr(config: SeerrConfig, profile: Profile): SeerrClient =
-        SeerrClient(httpClient, config, profile.id, appContext.resources.configuration.locales[0].language, signIn = { silentSignIn(it) })
+    fun directSeerr(config: SeerrConfig, profile: Profile) = DirectSeerr(
+        client = httpClient,
+        config = config,
+        jellyfinUserId = profile.id,
+        language = locale().language,
+        region = locale().country.ifEmpty { null },
+        library = library(profile),
+        signIn = { silentSignIn(it) },
+    )
+
+    private fun locale() = appContext.resources.configuration.locales[0]
+
+    /** Asks [profile]'s server for the plugin Foyarr Companion. Without an answer, what was known stays. */
+    suspend fun checkPlugin(profile: Profile) {
+        if (settings.profile(profile.id).value.kids) return
+        val server = serverOf(profile) ?: return
+        val token = profiles.token(profile.id) ?: return
+        pluginAsked[server.key] = SystemClock.elapsedRealtime()
+        when (val answer = CompanionSeerr.find(httpClient, server.address, JellyfinAuthorization.headerValue(identity, token))) {
+            is CompanionAnswer.There -> seerrStore.savePlugin(server.key, answer.plugin)
+            CompanionAnswer.NotThere -> seerrStore.savePlugin(server.key, null)
+            CompanionAnswer.Unknown -> Unit
+        }
+    }
+
+    /** The plugin could not do something: maybe it can do less now. Not more than twice a minute. */
+    private fun askPluginAgain(profile: Profile) {
+        val key = serverOf(profile)?.key ?: return
+        val last = pluginAsked[key]
+        if (last != null && SystemClock.elapsedRealtime() - last < PLUGIN_AGAIN_MS) return
+        backgroundScope.launch { checkPlugin(profile) }
+    }
 
     /** Signs a second host in with the session the proxy already knows from the TV's sign-in; tests replace it. */
     var silentSignIn: suspend (HttpUrl) -> Boolean = { url ->
@@ -406,9 +473,9 @@ class AppContainer(
 
     private val trends = io.github.blackrelaxoo.foyarr.core.data.home.TrendsSource(secrets, backgroundScope)
 
-    /** The Top 10 from real trends (S6), only with Jellyseerr. A kids' profile never asks it and keeps the server's own. */
+    /** The Top 10 from real trends (S6), only with Seerr. A kids' profile never asks it and keeps the server's own. */
     suspend fun trends(profile: Profile, library: SdkLibraryRepository, category: io.github.blackrelaxoo.foyarr.core.data.home.Category): List<String> {
-        val seerr = seerr(profile)?.takeUnless { settings.profile(profile.id).value.kids } ?: return emptyList()
+        val seerr = seerr(profile) ?: return emptyList()
         return trends.of(profile.id, category, seerr, library)
     }
 
@@ -512,8 +579,8 @@ class AppContainer(
         backgroundScope.launch(Dispatchers.Unconfined, start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
             combine(servers.servers, seerrStore.configs) { list, seerr ->
                 list.map { ServerSession(it.address, customHeaders = it.customHeaders) } + list.mapNotNull { server ->
-                    // Jellyseerr behind the same proxy: the proxy's headers too, but only on the same domain.
-                    seerr[server.key]?.let { ServerSession(it.address, customHeaders = server.customHeaders.takeIf { _ -> sameDomain(it.address, server.address) }.orEmpty()) }
+                    // Seerr's own proxy headers; without any, behind the same proxy, Jellyfin's, but only on the same domain.
+                    seerr[server.key]?.let { ServerSession(it.address, customHeaders = it.headers.ifEmpty { server.customHeaders.takeIf { _ -> sameDomain(it.address, server.address) }.orEmpty() }) }
                 }
             }.collect(session::setSaved)
         }
@@ -559,5 +626,6 @@ class AppContainer(
 
     private companion object {
         const val DEVICE_ID = "device_id"
+        const val PLUGIN_AGAIN_MS = 30_000L
     }
 }

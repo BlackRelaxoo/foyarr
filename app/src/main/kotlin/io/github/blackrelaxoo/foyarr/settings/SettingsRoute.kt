@@ -1,42 +1,26 @@
 package io.github.blackrelaxoo.foyarr.settings
 
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import io.github.blackrelaxoo.foyarr.BuildConfig
-import io.github.blackrelaxoo.foyarr.core.data.update.Updates
-import io.github.blackrelaxoo.foyarr.update.UpdateRoute
-import io.github.blackrelaxoo.foyarr.core.data.library.ProxyExpiredException
-import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrCheck
-import io.github.blackrelaxoo.foyarr.remote.PhoneRemoteScreen
-import io.github.blackrelaxoo.foyarr.core.player.AudioOutput
-import io.github.blackrelaxoo.foyarr.player.outputName
-import io.github.blackrelaxoo.foyarr.player.delayText
-import io.github.blackrelaxoo.foyarr.common.SCREENSAVER_AGES
-import io.github.blackrelaxoo.foyarr.common.SCREENSAVER_MINUTES
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.focus.focusRequester
-import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrType
-import io.github.blackrelaxoo.foyarr.core.network.WakeOnLan
-import io.github.blackrelaxoo.foyarr.core.network.ClientLogUploader
-import io.github.blackrelaxoo.foyarr.core.player.AndroidSoundCheck
-import kotlinx.coroutines.launch
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -47,8 +31,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.blackrelaxoo.foyarr.AppContainer
+import io.github.blackrelaxoo.foyarr.BuildConfig
 import io.github.blackrelaxoo.foyarr.R
+import io.github.blackrelaxoo.foyarr.common.SCREENSAVER_AGES
+import io.github.blackrelaxoo.foyarr.common.SCREENSAVER_MINUTES
+import io.github.blackrelaxoo.foyarr.core.data.library.ProxyExpiredException
 import io.github.blackrelaxoo.foyarr.core.data.profiles.Profile
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrCheck
 import io.github.blackrelaxoo.foyarr.core.data.settings.Accent
 import io.github.blackrelaxoo.foyarr.core.data.settings.AdvancedPlayback
 import io.github.blackrelaxoo.foyarr.core.data.settings.BackdropDim
@@ -61,12 +50,24 @@ import io.github.blackrelaxoo.foyarr.core.data.settings.SegmentKind
 import io.github.blackrelaxoo.foyarr.core.data.settings.SkipMode
 import io.github.blackrelaxoo.foyarr.core.data.settings.SubtitleStyle
 import io.github.blackrelaxoo.foyarr.core.data.settings.WatchedMarks
+import io.github.blackrelaxoo.foyarr.core.data.update.Updates
+import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrType
+import io.github.blackrelaxoo.foyarr.core.network.ClientLogUploader
+import io.github.blackrelaxoo.foyarr.core.network.WakeOnLan
+import io.github.blackrelaxoo.foyarr.core.player.AndroidSoundCheck
+import io.github.blackrelaxoo.foyarr.core.player.AudioOutput
 import io.github.blackrelaxoo.foyarr.player.BITRATES
 import io.github.blackrelaxoo.foyarr.player.MenuShortcut
 import io.github.blackrelaxoo.foyarr.player.SubtitleSample
 import io.github.blackrelaxoo.foyarr.player.bitrateName
+import io.github.blackrelaxoo.foyarr.player.delayText
+import io.github.blackrelaxoo.foyarr.player.outputName
 import io.github.blackrelaxoo.foyarr.player.segmentName
 import io.github.blackrelaxoo.foyarr.player.styleActions
+import io.github.blackrelaxoo.foyarr.remote.PhoneRemoteScreen
+import io.github.blackrelaxoo.foyarr.requests.rememberSeerr
+import io.github.blackrelaxoo.foyarr.update.UpdateRoute
+import kotlinx.coroutines.launch
 
 /** Settings: this TV's, then the profile's own. */
 @Composable
@@ -77,6 +78,9 @@ fun SettingsRoute(
     onWake: suspend () -> Boolean = { false },
     onRemoveServer: (String) -> Unit = {},
     onDiagnostics: () -> Unit = {},
+    /** Back from the sign-in at Seerr's proxy: its page, which checks again by itself. */
+    openSeerr: Boolean = false,
+    onSeerrSignIn: () -> Unit = {},
 ) {
     val device by container.settings.device.collectAsStateWithLifecycle()
     val own by container.settings.profile(profile.id).collectAsStateWithLifecycle()
@@ -91,7 +95,7 @@ fun SettingsRoute(
             false // The app asks to sign in once more.
         }
     }
-    var editingSeerr by remember { mutableStateOf(false) }
+    var editingSeerr by remember { mutableStateOf(openSeerr) }
     var editingMac by remember { mutableStateOf(false) }
     var inviting by remember { mutableStateOf(false) }
     // "Remove server" asks for a second OK on the same line.
@@ -160,7 +164,7 @@ fun SettingsRoute(
         return
     }
     if (sections) {
-        HomeSectionsScreen(own.homeSections, change = { change -> container.settings.updateProfile(profile.id) { it.copy(homeSections = change(it.homeSections)) } }, liveTv = own.liveTv, onBack = { sections = false })
+        HomeSectionsScreen(own.homeSections, change = { change -> container.settings.updateProfile(profile.id) { it.copy(homeSections = change(it.homeSections)) } }, liveTv = own.liveTv, requests = rememberSeerr(container, profile) != null, onBack = { sections = false })
         return
     }
     if (inviting && server != null) {
@@ -168,14 +172,31 @@ fun SettingsRoute(
         return
     }
     val seerr by container.seerrStore.configs.collectAsStateWithLifecycle()
+    val plugins by container.seerrStore.plugins.collectAsStateWithLifecycle()
+    val plugin = server?.let { plugins[it.key] }
+    if (editingSeerr && server != null && plugin != null) {
+        SeerrPluginScreen(
+            plugin = plugin,
+            directly = seerr[server.key] != null,
+            check = { container.checkPlugin(profile) },
+            onRemove = { container.seerrStore.save(server.key, null) },
+            onBack = { editingSeerr = false },
+        )
+        return
+    }
     if (editingSeerr && server != null) {
         SeerrScreen(
             current = seerr[server.key],
+            checkAtOnce = openSeerr,
+            onSignIn = { config ->
+                container.seerrStore.save(server.key, config)
+                onSeerrSignIn()
+            },
             check = { config ->
                 // Known to the network layer before the first request, so the proxy's cookies reach it.
                 val before = seerr[server.key]
                 container.seerrStore.save(server.key, config)
-                container.seerr(config, profile).check().also { if (it != SeerrCheck.OK) container.seerrStore.save(server.key, before) }
+                container.directSeerr(config, profile).check().also { if (it != SeerrCheck.OK) container.seerrStore.save(server.key, before) }
             },
             onSave = { config ->
                 container.seerrStore.save(server.key, config)
@@ -230,7 +251,7 @@ fun SettingsRoute(
                     add(
                         SettingLine(
                             label = stringResource(R.string.setting_seerr),
-                            value = seerr[server.key]?.address?.host ?: stringResource(R.string.setting_seerr_none),
+                            value = plugin?.let { stringResource(R.string.seerr_plugin, it.version) } ?: seerr[server.key]?.address?.host ?: stringResource(R.string.setting_seerr_none),
                             tag = "setting-seerr",
                             description = stringResource(R.string.setting_seerr_text),
                         ) { editingSeerr = true },

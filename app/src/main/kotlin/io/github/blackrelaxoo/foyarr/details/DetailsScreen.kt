@@ -1,21 +1,10 @@
 package io.github.blackrelaxoo.foyarr.details
 
-import io.github.blackrelaxoo.foyarr.core.designsystem.pageTop
-import io.github.blackrelaxoo.foyarr.core.designsystem.rememberFocusMemory
-import io.github.blackrelaxoo.foyarr.core.designsystem.InitialFocus
-import io.github.blackrelaxoo.foyarr.common.LocalKids
-import io.github.blackrelaxoo.foyarr.common.subtitleNames
-import io.github.blackrelaxoo.foyarr.common.audioNames
-import io.github.blackrelaxoo.foyarr.common.languageName
-import io.github.blackrelaxoo.foyarr.common.BackdropScrims
-import io.github.blackrelaxoo.foyarr.common.LocalLook
-import io.github.blackrelaxoo.foyarr.common.backdropStyle
 import android.text.format.DateFormat
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,7 +27,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import io.github.blackrelaxoo.foyarr.rail.railRow
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -72,35 +60,51 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import io.github.blackrelaxoo.foyarr.R
+import io.github.blackrelaxoo.foyarr.common.BackdropScrims
 import io.github.blackrelaxoo.foyarr.common.Images
 import io.github.blackrelaxoo.foyarr.common.ItemMenu
-import io.github.blackrelaxoo.foyarr.common.playlistAction
+import io.github.blackrelaxoo.foyarr.common.LocalKids
+import io.github.blackrelaxoo.foyarr.common.LocalLook
 import io.github.blackrelaxoo.foyarr.common.MenuAction
-import io.github.blackrelaxoo.foyarr.common.ratingActions
 import io.github.blackrelaxoo.foyarr.common.PersonTile
 import io.github.blackrelaxoo.foyarr.common.PosterTile
 import io.github.blackrelaxoo.foyarr.common.TileRow
 import io.github.blackrelaxoo.foyarr.common.Tiles
 import io.github.blackrelaxoo.foyarr.common.WideTile
+import io.github.blackrelaxoo.foyarr.common.audioNames
+import io.github.blackrelaxoo.foyarr.common.backdropStyle
 import io.github.blackrelaxoo.foyarr.common.genreName
+import io.github.blackrelaxoo.foyarr.common.languageName
 import io.github.blackrelaxoo.foyarr.common.length
+import io.github.blackrelaxoo.foyarr.common.playlistAction
+import io.github.blackrelaxoo.foyarr.common.ratingActions
+import io.github.blackrelaxoo.foyarr.common.subtitleNames
 import io.github.blackrelaxoo.foyarr.common.timeLeft
 import io.github.blackrelaxoo.foyarr.core.data.library.Credit
 import io.github.blackrelaxoo.foyarr.core.data.library.ItemDetails
 import io.github.blackrelaxoo.foyarr.core.data.library.ItemKind
-import io.github.blackrelaxoo.foyarr.core.data.library.OnlineTrailer
 import io.github.blackrelaxoo.foyarr.core.data.library.MediaItem
+import io.github.blackrelaxoo.foyarr.core.data.library.OnlineTrailer
 import io.github.blackrelaxoo.foyarr.core.data.library.VideoRange
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrState
 import io.github.blackrelaxoo.foyarr.core.designsystem.AlbertSans
 import io.github.blackrelaxoo.foyarr.core.designsystem.FocusFrameHost
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrButton
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrColors
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrMotion
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrType
+import io.github.blackrelaxoo.foyarr.core.designsystem.InitialFocus
 import io.github.blackrelaxoo.foyarr.core.designsystem.Loading
 import io.github.blackrelaxoo.foyarr.core.designsystem.focusFrame
+import io.github.blackrelaxoo.foyarr.core.designsystem.pageTop
 import io.github.blackrelaxoo.foyarr.core.designsystem.rememberAnimationsEnabled
+import io.github.blackrelaxoo.foyarr.core.designsystem.rememberFocusMemory
 import io.github.blackrelaxoo.foyarr.core.designsystem.remoteClickable
+import io.github.blackrelaxoo.foyarr.rail.railRow
+import io.github.blackrelaxoo.foyarr.requests.OutsideState
+import io.github.blackrelaxoo.foyarr.requests.SeasonMenu
+import io.github.blackrelaxoo.foyarr.requests.outcomeText
+import io.github.blackrelaxoo.foyarr.requests.seasonsSentence
 import java.util.Date
 import java.util.Locale
 
@@ -129,6 +133,8 @@ class DetailsActions(
     val openTrailer: (OnlineTrailer, onFailed: () -> Unit) -> Unit = { _, _ -> },
     /** Deletes the title from the server; [onFailed] when the server says no. */
     val delete: (onFailed: () -> Unit) -> Unit = {},
+    /** Asks Seerr for seasons that are not here; null: all of them (S4). */
+    val requestSeasons: (List<Int>?) -> Unit = {},
 )
 
 private const val TITLE_GROWTH = 1.16f
@@ -144,7 +150,7 @@ private const val TABS_BEFORE = 3
  * then (scrolling down) episodes, chapters, cast and crew, extras and similar titles.
  */
 @Composable
-fun DetailsScreen(state: DetailsState, images: Images, hideSpoilers: Boolean, actions: DetailsActions, showMissing: Boolean = true) {
+fun DetailsScreen(state: DetailsState, images: Images, hideSpoilers: Boolean, actions: DetailsActions, showMissing: Boolean = true, outside: OutsideState? = null, seerr: Boolean = outside != null) {
     val item = state.item
     val details = state.details
     val animate = rememberAnimationsEnabled()
@@ -234,7 +240,17 @@ fun DetailsScreen(state: DetailsState, images: Images, hideSpoilers: Boolean, ac
                 }
 
                 if (series && details != null) {
-                    Spacer(Modifier.height(24.dp))
+                    // Its room is kept from the start: nothing jumps when Seerr answers.
+                    Box(Modifier.height(if (seerr) 46.dp else 24.dp).padding(start = Tiles.Margin), contentAlignment = Alignment.CenterStart) {
+                        val seasons = outside?.details?.seasons.orEmpty()
+                        val sentence = if (seasons.any { it.number > 0 && it.state != SeerrState.HERE }) seasonsSentence(seasons) else null
+                        if (sentence != null) {
+                            Text(
+                                sentence, style = FoyarrType.Body.copy(fontSize = 14.sp), color = FoyarrColors.TextSecondary,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 800.dp).testTag("details-outside"),
+                            )
+                        }
+                    }
                     Seasons(state, images, hideSpoilers, showMissing, primary, actions, onFocusEpisode = { focusedEpisode = it }, onMenu = { menu = it })
                 }
                 if (collection && details != null && details.members.isNotEmpty()) {
@@ -249,7 +265,7 @@ fun DetailsScreen(state: DetailsState, images: Images, hideSpoilers: Boolean, ac
         }
     }
 
-    menu?.let { current -> DetailsMenuView(current, state, hideSpoilers, actions, onMenu = { menu = it }) { menu = null } }
+    menu?.let { current -> DetailsMenuView(current, state, outside, hideSpoilers, actions, onMenu = { menu = it }) { menu = null } }
 
     val seasonHere = !series || state.seasonId == null || state.seasonId in state.episodes
     InitialFocus(primary, state.details != null, memory = memory, complete = state.failed || (details != null && seasonHere))
@@ -611,12 +627,13 @@ sealed interface DetailsMenu {
     data object SUBTITLES : DetailsMenu
     data object TRAILERS : DetailsMenu
     data object DELETE : DetailsMenu
+    data object SEASONS : DetailsMenu
     data class Notice(val text: Int) : DetailsMenu
     data class Episode(val episode: MediaItem) : DetailsMenu
 }
 
 @Composable
-private fun DetailsMenuView(menu: DetailsMenu, state: DetailsState, hideSpoilers: Boolean, actions: DetailsActions, onMenu: (DetailsMenu) -> Unit, onDismiss: () -> Unit) {
+private fun DetailsMenuView(menu: DetailsMenu, state: DetailsState, outside: OutsideState?, hideSpoilers: Boolean, actions: DetailsActions, onMenu: (DetailsMenu) -> Unit, onDismiss: () -> Unit) {
     val item = state.item ?: return onDismiss()
     val version = state.chosenVersion
     val kids = LocalKids.current
@@ -629,6 +646,15 @@ private fun DetailsMenuView(menu: DetailsMenu, state: DetailsState, hideSpoilers
                         add(MenuAction(stringResource(R.string.details_play_all), "more-play-all") { actions.playSeries(true) })
                         add(MenuAction(stringResource(R.string.details_shuffle), "more-shuffle") { actions.shuffle() })
                         add(MenuAction(stringResource(R.string.setting_hide_spoilers), "more-spoilers", ticked = hideSpoilers) { actions.hideSpoilers(!hideSpoilers) })
+                        if (outside?.details?.requestable == true && !outside.sending) {
+                            // One season missing, or only the whole series can be asked for: nothing to choose.
+                            val chooses = outside.refusal != null || outside.choice.size > 1
+                            add(
+                                MenuAction(stringResource(R.string.request_seasons), "more-seasons", keepOpen = chooses) {
+                                    if (chooses) onMenu(DetailsMenu.SEASONS) else actions.requestSeasons(outside.choice.singleOrNull()?.let { listOf(it.number) })
+                                },
+                            )
+                        }
                     }
                     ItemKind.BOX_SET, ItemKind.PLAYLIST -> add(MenuAction(stringResource(R.string.details_shuffle), "more-shuffle") { actions.shuffle() })
                     else -> Unit
@@ -646,6 +672,14 @@ private fun DetailsMenuView(menu: DetailsMenu, state: DetailsState, hideSpoilers
             },
             onDismiss = onDismiss,
         )
+        DetailsMenu.SEASONS -> {
+            val refusal = outside?.refusal
+            when {
+                outside == null -> onDismiss()
+                refusal != null -> ItemMenu(title = outcomeText(refusal), actions = listOf(MenuAction(stringResource(R.string.request_ok), "notice-ok") {}), wide = true, onDismiss = onDismiss)
+                else -> SeasonMenu(outside, onRequest = actions.requestSeasons, onDismiss = onDismiss)
+            }
+        }
         DetailsMenu.VERSIONS -> ItemMenu(
             title = stringResource(R.string.details_choose_version),
             actions = state.details?.versions.orEmpty().mapIndexed { index, v ->

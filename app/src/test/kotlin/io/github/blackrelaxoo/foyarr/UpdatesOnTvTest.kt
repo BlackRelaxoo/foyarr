@@ -63,7 +63,7 @@ class UpdatesOnTvTest : FocusOnTv() {
 
         - **Every season can be reached.** The tabs of a series scroll now, however many
           seasons there are.
-        - **Top 10 from real trends.** With Jellyseerr set up.
+        - **Top 10 from real trends.** With Seerr set up.
 
         ## Fixed
 

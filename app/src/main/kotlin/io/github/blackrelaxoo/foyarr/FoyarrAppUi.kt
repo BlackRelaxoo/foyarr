@@ -1,7 +1,5 @@
 package io.github.blackrelaxoo.foyarr
 
-import io.github.blackrelaxoo.foyarr.together.TogetherHost
-import io.github.blackrelaxoo.foyarr.core.data.together.TogetherAccess
 import android.app.Application
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
@@ -9,7 +7,6 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -55,11 +52,12 @@ import io.github.blackrelaxoo.foyarr.common.rememberPlaylistPicker
 import io.github.blackrelaxoo.foyarr.common.rememberScreenReader
 import io.github.blackrelaxoo.foyarr.common.screensaverKey
 import io.github.blackrelaxoo.foyarr.core.auth.signin.SignInState
-import io.github.blackrelaxoo.foyarr.core.data.remote.RemoteCommand
 import io.github.blackrelaxoo.foyarr.core.data.profiles.Profile
 import io.github.blackrelaxoo.foyarr.core.data.profiles.ProfileSignIn
+import io.github.blackrelaxoo.foyarr.core.data.remote.RemoteCommand
 import io.github.blackrelaxoo.foyarr.core.data.settings.DeviceSettings
 import io.github.blackrelaxoo.foyarr.core.data.settings.WatchedMarks
+import io.github.blackrelaxoo.foyarr.core.data.together.TogetherAccess
 import io.github.blackrelaxoo.foyarr.core.designsystem.FocusOverlays
 import io.github.blackrelaxoo.foyarr.core.designsystem.LoadingLine
 import io.github.blackrelaxoo.foyarr.core.designsystem.LoadingState
@@ -109,14 +107,18 @@ import io.github.blackrelaxoo.foyarr.rail.RailHost
 import io.github.blackrelaxoo.foyarr.rail.RailState
 import io.github.blackrelaxoo.foyarr.remote.PhoneConnected
 import io.github.blackrelaxoo.foyarr.remote.RemoteNoticeOverlay
+import io.github.blackrelaxoo.foyarr.requests.DiscoverRoute
+import io.github.blackrelaxoo.foyarr.requests.OutsideRoute
+import io.github.blackrelaxoo.foyarr.requests.SeerrHost
 import io.github.blackrelaxoo.foyarr.search.SearchRoute
 import io.github.blackrelaxoo.foyarr.search.SystemRequest
 import io.github.blackrelaxoo.foyarr.settings.SettingsRoute
-import io.github.blackrelaxoo.foyarr.update.UpdateRoute
 import io.github.blackrelaxoo.foyarr.signin.AdvancedOptionsScreen
 import io.github.blackrelaxoo.foyarr.signin.ResumeHint
 import io.github.blackrelaxoo.foyarr.signin.SignInScreen
 import io.github.blackrelaxoo.foyarr.signin.SignInViewModel
+import io.github.blackrelaxoo.foyarr.together.TogetherHost
+import io.github.blackrelaxoo.foyarr.update.UpdateRoute
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -157,6 +159,7 @@ fun FoyarrAppUi(container: AppContainer) {
             if (device.clock.inMenus()) MenuClockOverlay(app)
             PhoneConnected(container)
             TogetherHost(container, app)
+            SeerrHost(container, app)
             RemoteNoticeOverlay(container.remote.notices, phoneConnected = phone.connected)
             app.notFor?.let { name ->
                 val text = stringResource(R.string.search_not_for, name)
@@ -455,6 +458,12 @@ private fun Destinations(
             val profile = profile(current.profileId) ?: return Gone(app)
             key(current.itemId) { DetailsRoute(container, app, profile, current) }
         }
+        is Destination.Discover -> DiscoverRoute(container, app, profile(current.profileId) ?: return Gone(app), targets(app, current.profileId))
+        is Destination.Outside -> {
+            val profile = profile(current.profileId) ?: return Gone(app)
+            key(current.kind, current.id) { OutsideRoute(container, app, profile, current) }
+        }
+        is Destination.SeerrSignIn -> SeerrSignInRoute(container, app, profile(current.profileId) ?: return Gone(app), current.returnTo)
         is Destination.Person -> {
             val profile = profile(current.profileId) ?: return Gone(app)
             key(current.personId) { PersonRoute(container, app, profile, current) }
@@ -474,7 +483,7 @@ private fun Destinations(
         is Destination.Update -> UpdateRoute(container.updates, BuildConfig.VERSION_NAME, onBack = { app.back(current.profileId) })
         is Destination.Settings -> {
             val profile = profile(current.profileId) ?: return Gone(app)
-            SettingsRoute(container, profile, onBack = { app.go(current.returnTo) }, onWake = app::wakeServer, onRemoveServer = app::removeServer, onDiagnostics = { app.go(Destination.Diagnostics(current)) })
+            SettingsRoute(container, profile, onBack = { app.go(current.returnTo) }, onWake = app::wakeServer, onRemoveServer = app::removeServer, onDiagnostics = { app.go(Destination.Diagnostics(current)) }, openSeerr = current.seerr, onSeerrSignIn = { app.go(Destination.SeerrSignIn(profile.id, current.copy(seerr = true))) })
         }
         is Destination.Music -> MusicRoute(container, app, profile(current.profileId) ?: return Gone(app))
         is Destination.MusicLists -> MusicListRoute(container, app, profile(current.profileId) ?: return Gone(app), current.list)
@@ -516,6 +525,32 @@ private fun Gone(app: AppViewModel) {
 }
 
 enum class SignInMode { SETUP, ADD_PROFILE, ADD_SERVER, EXPIRED }
+
+/** The phone signs in at the proxy in front of a Seerr connected directly (IDEAS, connection without the plugin). */
+@Composable
+private fun SeerrSignInRoute(container: AppContainer, app: AppViewModel, profile: Profile, returnTo: Destination) {
+    val application = LocalContext.current.applicationContext as Application
+    val configs by container.seerrStore.configs.collectAsStateWithLifecycle()
+    val address = container.serverOf(profile)?.let { configs[it.key]?.address }
+    if (address == null) return LaunchedEffect(Unit) { app.go(returnTo) }
+    val model: SignInViewModel = viewModel(
+        key = "seerr-sign-in-${app.signInGeneration}",
+        factory = viewModelFactory { initializer { SignInViewModel(application, container, address, addsProfile = false, seerr = true) } },
+    )
+    val state by model.state.collectAsStateWithLifecycle()
+    val browser by model.browser.collectAsStateWithLifecycle()
+    LaunchedEffect(state.flow.phase) {
+        if (state.flow.phase == SignInState.Phase.SIGNED_IN) {
+            delay(1_200)
+            app.go(returnTo)
+        }
+    }
+    BackHandler(enabled = !state.flow.showBrowser) { app.go(returnTo) }
+    SignInScreen(
+        state = state, browser = browser, expired = true, resume = null, seerr = true,
+        onUseRemote = model::useRemote, onAddress = {}, onRestart = model::restart, onAdvanced = {}, onLater = { app.go(returnTo) },
+    )
+}
 
 @Composable
 private fun SignInRoute(container: AppContainer, app: AppViewModel, mode: SignInMode, address: ServerAddress?, returnTo: Destination? = null) {

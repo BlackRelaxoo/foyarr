@@ -16,7 +16,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
@@ -245,6 +244,9 @@ class FakeJellyfin(var version: String = "12.4.0") {
     /** Answers 503 to everything except images (a server that went away). */
     @Volatile var unreachable: Boolean = false
 
+    /** The plugin Foyarr Companion, if it is installed. */
+    @Volatile var companion: FakeCompanion? = null
+
     /** Paths that answer 500 (one kind of request broken on the server). */
     @Volatile var failingPaths: Set<String> = emptySet()
 
@@ -253,6 +255,10 @@ class FakeJellyfin(var version: String = "12.4.0") {
 
     fun user(name: String) = users.first { it.name == name }
     fun item(name: String) = items.first { it.name == name }
+
+    /** Only where they are asked for in a list; always for a single item. */
+    private fun providerIds(item: Item): Map<String, JsonObject> =
+        if (item.tmdb == null) emptyMap() else mapOf("ProviderIds" to buildJsonObject { put("Imdb", "tt${item.tmdb}"); put("Tmdb", item.tmdb.toString()) })
     fun itemById(id: String) = shown.firstOrNull { it.id == id.replace("-", "") }
 
     private val musicAnswer = ThreadLocal<MockResponse>()
@@ -437,6 +443,8 @@ class FakeJellyfin(var version: String = "12.4.0") {
                 quickConnect.remove(secret)
                 json(authResult(users.first { it.id == approved }))
             }
+            // The plugin Foyarr Companion; without it Jellyfin has nothing there.
+            path.startsWith("/FoyarrCompanion/") -> companion?.handle(request, userId) ?: status(404)
             userId == null -> status(401)
             // Jellyfin shows admins every session, everyone else only their own.
             path == "/Sessions" -> json("[" + sessions.filter { users.first { user -> user.id == userId }.admin || it.first == userId }.joinToString(",") { it.second } + "]")
@@ -604,7 +612,7 @@ class FakeJellyfin(var version: String = "12.4.0") {
                     val person = items.flatMap { it.people }.firstOrNull { it.personId == id } ?: return status(404)
                     return json(personItemJson(person, details = true).toString())
                 }
-                json(itemJson(item, userId, details = true).toString())
+                json(JsonObject(itemJson(item, userId, details = true) + providerIds(item)).toString())
             }
             path.matches(Regex("/UserItems/[^/]+/UserData")) -> {
                 val item = itemById(path.split('/')[2]) ?: return status(404)
@@ -792,7 +800,7 @@ class FakeJellyfin(var version: String = "12.4.0") {
         val page = list.drop(start).take(limit)
         // Like Jellyfin, which only tells them to who asks.
         val providers = "ProviderIds" in q.list("fields")
-        return result(page.map { item -> itemJson(item, userId).let { json -> if (providers && item.tmdb != null) JsonObject(json + ("ProviderIds" to buildJsonObject { put("Imdb", "tt${item.tmdb}"); put("Tmdb", item.tmdb.toString()) })) else json } }, start, list.size)
+        return result(page.map { item -> itemJson(item, userId).let { json -> if (providers) JsonObject(json + providerIds(item)) else json } }, start, list.size)
     }
 
     private fun ratingAge(rating: String): Int? = Regex("\\d+").find(rating)?.value?.toIntOrNull()

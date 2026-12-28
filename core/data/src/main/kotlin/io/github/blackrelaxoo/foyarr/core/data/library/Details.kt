@@ -70,6 +70,8 @@ data class ItemDetails(
     val members: List<MediaItem> = emptyList(),
     /** Trailers on the web (YouTube and the like), opened in another app. */
     val onlineTrailers: List<OnlineTrailer> = emptyList(),
+    /** TheMovieDB's number, by which Seerr knows the title. */
+    val tmdbId: Int? = null,
 )
 
 /** A trailer on the web: Jellyfin's RemoteTrailers. */

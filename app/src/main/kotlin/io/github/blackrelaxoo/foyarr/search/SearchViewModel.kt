@@ -1,22 +1,22 @@
 package io.github.blackrelaxoo.foyarr.search
 
-import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrTitle
-import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrStatus
-import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrRequest
-import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrClient
 import android.os.Bundle
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import io.github.blackrelaxoo.foyarr.core.data.music.MusicLibrary
-import io.github.blackrelaxoo.foyarr.core.data.music.MusicResults
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import androidx.lifecycle.viewModelScope
 import io.github.blackrelaxoo.foyarr.core.data.library.LibraryRepository
 import io.github.blackrelaxoo.foyarr.core.data.library.MediaItem
 import io.github.blackrelaxoo.foyarr.core.data.library.ProxyExpiredException
 import io.github.blackrelaxoo.foyarr.core.data.library.SearchResults
+import io.github.blackrelaxoo.foyarr.core.data.music.MusicLibrary
+import io.github.blackrelaxoo.foyarr.core.data.music.MusicResults
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrAnswer
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrProblem
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrSource
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrTitle
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,15 +33,13 @@ data class SearchState(
     val music: MusicResults = MusicResults(),
     val searching: Boolean = false,
     val failed: Boolean = false,
-    /** Jellyseerr is set up: titles that are missing can be asked for (IDEAS C5). */
+    /** There is a way to Seerr: titles that are missing can be asked for (IDEAS C5). */
     val canRequest: Boolean = false,
-    /** What Jellyseerr found for [searched]; null before it was asked. */
+    /** What Seerr found for [searched]; null before it was asked. */
     val requestable: List<SeerrTitle>? = null,
-    /** Jellyseerr is being asked, or did not answer. */
     val requestSearching: Boolean = false,
-    val requestFailed: Boolean = false,
-    /** What came of the last request. */
-    val requestAnswer: SeerrRequest? = null,
+    /** Why Seerr has no answer. */
+    val requestProblem: SeerrProblem? = null,
 ) {
     /** What is on screen belongs to [text], and nothing more is on its way. */
     val settled: Boolean get() = !searching && !requestSearching && (failed || text.trim().let { it == searched || it.length < SearchViewModel.MIN_LENGTH })
@@ -51,12 +49,12 @@ data class SearchState(
 class SearchViewModel(
     private val library: LibraryRepository?,
     private val pauseMs: Long = PAUSE_MS,
-    private val seerr: SeerrClient? = null,
-    private val onRequested: (SeerrTitle) -> Unit = {},
+    /** The way to Seerr now; the plugin can be found while somebody searches. */
+    private val seerr: () -> SeerrSource? = { null },
     private val music: MusicLibrary? = null,
     saved: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(SearchState(canRequest = seerr != null))
+    private val mutableState = MutableStateFlow(SearchState(canRequest = seerr() != null))
     val state: StateFlow<SearchState> = mutableState.asStateFlow()
     private var job: Job? = null
 
@@ -72,7 +70,7 @@ class SearchViewModel(
         job?.cancel()
         val term = text.trim()
         if (term.length < MIN_LENGTH) {
-            mutableState.update { it.copy(results = null, music = MusicResults(), searched = "", searching = false, failed = false, requestable = null, requestSearching = false, requestFailed = false, requestAnswer = null) }
+            mutableState.update { it.copy(results = null, music = MusicResults(), searched = "", searching = false, failed = false, requestable = null, requestSearching = false, requestProblem = null) }
             return
         }
         job = viewModelScope.launch {
@@ -97,7 +95,7 @@ class SearchViewModel(
             quietly { library.search(term) } to songs.await()
         }
         mutableState.update {
-            if (results == null) it.copy(searching = false, failed = true) else it.copy(results = results, music = songs, searched = term, searching = false, failed = false, requestable = null, requestSearching = false, requestFailed = false, requestAnswer = null)
+            if (results == null) it.copy(searching = false, failed = true) else it.copy(results = results, music = songs, searched = term, searching = false, failed = false, canRequest = seerr() != null, requestable = null, requestSearching = false, requestProblem = null)
         }
         // Nothing in the library: what could be asked for shows without another key press.
         if (results?.isEmpty == true && songs.isEmpty) findRequestable(term)
@@ -119,25 +117,22 @@ class SearchViewModel(
     }
 
     private suspend fun findRequestable(term: String) {
-        val seerr = seerr ?: return
-        mutableState.update { it.copy(requestSearching = true, requestFailed = false) }
-        val found = seerr.search(term)
-        mutableState.update { it.copy(requestSearching = false, requestable = found, requestFailed = found == null) }
+        val seerr = seerr() ?: return
+        mutableState.update { it.copy(requestSearching = true, requestProblem = null) }
+        val answer = seerr.search(term)
+        mutableState.update { it.copy(requestSearching = false, requestable = answer.orNull, requestProblem = (answer as? SeerrAnswer.No)?.problem) }
     }
 
-    fun request(title: SeerrTitle) {
-        val seerr = seerr ?: return
+    /** Back from the page of a title that may have been asked for there: its tile says so, without a flicker. */
+    fun comeBack() {
+        val seerr = seerr() ?: return
+        val term = state.value.searched
+        if (state.value.requestable == null || term.isEmpty()) return
         viewModelScope.launch {
-            val answer = seerr.request(title)
-            if (answer == SeerrRequest.SENT || answer == SeerrRequest.ALREADY) onRequested(title)
-            mutableState.update { state ->
-                val asked = answer == SeerrRequest.SENT || answer == SeerrRequest.ALREADY
-                state.copy(requestAnswer = answer, requestable = state.requestable?.map { if (it.key == title.key && asked && it.status == SeerrStatus.NONE) it.copy(status = SeerrStatus.REQUESTED) else it })
-            }
+            val titles = seerr.search(term).orNull ?: return@launch
+            mutableState.update { if (it.searched == term && it.requestable != null) it.copy(requestable = titles) else it }
         }
     }
-
-    fun answerSeen() = mutableState.update { it.copy(requestAnswer = null) }
 
     /** Watched or on My list, changed from a result's menu. */
     fun update(item: MediaItem) = mutableState.update { state ->

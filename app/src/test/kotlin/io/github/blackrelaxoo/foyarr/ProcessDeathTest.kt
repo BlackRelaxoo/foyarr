@@ -1,5 +1,6 @@
 package io.github.blackrelaxoo.foyarr
 
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrKind
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -46,6 +47,9 @@ class ProcessDeathTest : FocusOnTv() {
         Destination.Page(profile.id, PageScope.FILMS),
         Destination.ComingSoon(profile.id),
         Destination.MyList(profile.id),
+        Destination.Discover(profile.id),
+        Destination.Outside(profile.id, SeerrKind.FILM, 603),
+        Destination.SeerrSignIn(profile.id, Destination.Settings(profile.id, Destination.Home(profile.id), seerr = true)),
         Destination.Search(profile.id, "Xanten"),
         Destination.Details(profile.id, film().id),
         Destination.Details(profile.id, jellyfin.item("Xanten").id),
@@ -93,7 +97,12 @@ class ProcessDeathTest : FocusOnTv() {
                 assertEquals("after $screen", Destination.Profiles(profile.id), restored.destination.value)
                 // The place of someone who was in: nobody is on the picker and in its sign-in screens.
                 restored.choose(profile)
-                val inside = if (screen is ProfileScreen) screen else (screen as? Destination.Diagnostics) ?: Destination.Home(profile.id)
+                val inside = when (screen) {
+                    is ProfileScreen, is Destination.Diagnostics -> screen
+                    // Its phone is gone: back on the page it was opened from.
+                    is Destination.SeerrSignIn -> screen.returnTo
+                    else -> Destination.Home(profile.id)
+                }
                 assertEquals("the same profile again", inside, restored.destination.value)
                 org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
                 again.pause().stop().destroy()

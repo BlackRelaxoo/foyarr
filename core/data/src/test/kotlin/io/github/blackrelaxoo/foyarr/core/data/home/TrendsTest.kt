@@ -3,16 +3,20 @@ package io.github.blackrelaxoo.foyarr.core.data.home
 import io.github.blackrelaxoo.foyarr.core.auth.storage.SecretStore
 import io.github.blackrelaxoo.foyarr.core.data.jellyfin.JellyfinApiFactory
 import io.github.blackrelaxoo.foyarr.core.data.library.SdkLibraryRepository
-import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrClient
+import io.github.blackrelaxoo.foyarr.core.data.seerr.CompanionSeerr
+import io.github.blackrelaxoo.foyarr.core.data.seerr.DirectSeerr
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrAbility
 import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrConfig
 import io.github.blackrelaxoo.foyarr.core.network.ClientIdentity
 import io.github.blackrelaxoo.foyarr.core.network.FoyarrHttpClient
 import io.github.blackrelaxoo.foyarr.core.network.HostBoundCookieJar
 import io.github.blackrelaxoo.foyarr.core.network.InMemoryCookieStorage
+import io.github.blackrelaxoo.foyarr.core.network.JellyfinAuthorization
 import io.github.blackrelaxoo.foyarr.core.network.MutableServerSession
 import io.github.blackrelaxoo.foyarr.core.network.ProxySessionMonitor
 import io.github.blackrelaxoo.foyarr.core.network.ServerAddress
 import io.github.blackrelaxoo.foyarr.core.network.ServerSession
+import io.github.blackrelaxoo.foyarr.testing.fakeproxy.FakeCompanion
 import io.github.blackrelaxoo.foyarr.testing.fakeproxy.FakeJellyfin
 import io.github.blackrelaxoo.foyarr.testing.fakeproxy.FakeProxy
 import io.github.blackrelaxoo.foyarr.testing.fakeproxy.FakeSeerr
@@ -35,7 +39,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** IDEAS S6: the Top 10 from the trends Jellyseerr knows, against the fake Jellyfin and a fake Jellyseerr. */
+/** IDEAS S6: the Top 10 from the trends Seerr knows, against the fake Jellyfin and a fake Seerr, or the plugin. */
 class TrendsTest {
     private val proxy = FakeProxy()
     private val jellyfin get() = proxy.jellyfin
@@ -62,7 +66,7 @@ class TrendsTest {
     }
 
     private fun source() = TrendsSource(store, scope, { today }, { clock })
-    private fun seerrClient() = SeerrClient(client, SeerrConfig(ServerAddress.parse(seerrHost.appUrl.toString())!!, seerr.apiKey), null)
+    private fun seerrClient() = DirectSeerr(client, SeerrConfig(ServerAddress.parse(seerrHost.appUrl.toString())!!, seerr.apiKey), null)
     private suspend fun TrendsSource.names(category: Category) = of("alex", category, seerrClient(), alex).map { jellyfin.itemById(it)!!.name }
 
     private fun film(number: Int, tmdb: Int? = number) = add("Film $number", "Movie", FakeJellyfin.FILMS_LIBRARY, tmdb)
@@ -125,6 +129,21 @@ class TrendsTest {
         assertTrue(seerr.received.isEmpty())
         clock += TimeUnit.MINUTES.toMillis(16)
         assertEquals(listOf("Film 2"), source.names(Category.FILMS))
+    }
+
+    @Test
+    fun `through the plugin, which knows by itself what is here`() = runBlocking {
+        listOf(4, 2).forEach { film(it) }
+        listOf(3, 1).forEach { series(it) }
+        val companion = FakeCompanion(jellyfin).also { jellyfin.companion = it }
+        companion.trends += (1..60).map { (if (it % 2 == 0) "movie" else "series") to it }
+        val plugin = CompanionSeerr(client, address, JellyfinAuthorization.headerValue(identity, jellyfin.issueToken("alex")), setOf(SeerrAbility.TRENDS))
+        val source = source()
+        suspend fun names(category: Category) = source.of("alex", category, plugin, alex).map { jellyfin.itemById(it)!!.name }
+        assertEquals(listOf("Film 2", "Film 4"), names(Category.FILMS))
+        assertEquals(listOf("Series 1", "Series 3"), names(Category.SERIES))
+        assertEquals(listOf("Series 1", "Film 2", "Series 3", "Film 4"), names(Category.ALL))
+        assertEquals("films, series and both, once a day", 3, companion.received.size)
     }
 
     private suspend fun topTen(page: PageScope): HomeRow? {

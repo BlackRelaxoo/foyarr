@@ -1,17 +1,5 @@
 package io.github.blackrelaxoo.foyarr.search
 
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.lifecycle.createSavedStateHandle
-import io.github.blackrelaxoo.foyarr.core.designsystem.pageTop
-import io.github.blackrelaxoo.foyarr.core.designsystem.rememberFocusMemory
-import io.github.blackrelaxoo.foyarr.core.designsystem.InitialFocus
-import io.github.blackrelaxoo.foyarr.common.OutsideTile
-import io.github.blackrelaxoo.foyarr.common.MenuAction
-import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrTitle
-import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrStatus
-import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrRequest
-import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrKind
-import io.github.blackrelaxoo.foyarr.core.data.seerr.AskedFor
 import android.app.Activity
 import android.content.Intent
 import android.speech.RecognizerIntent
@@ -31,17 +19,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import io.github.blackrelaxoo.foyarr.rail.railRow
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -55,15 +44,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.tv.material3.Text
 import io.github.blackrelaxoo.foyarr.AppContainer
 import io.github.blackrelaxoo.foyarr.AppViewModel
+import io.github.blackrelaxoo.foyarr.Destination
 import io.github.blackrelaxoo.foyarr.R
 import io.github.blackrelaxoo.foyarr.common.Images
 import io.github.blackrelaxoo.foyarr.common.ItemMenu
+import io.github.blackrelaxoo.foyarr.common.OutsideTile
 import io.github.blackrelaxoo.foyarr.common.PersonTile
 import io.github.blackrelaxoo.foyarr.common.PosterTile
 import io.github.blackrelaxoo.foyarr.common.TileRow
@@ -72,22 +64,32 @@ import io.github.blackrelaxoo.foyarr.common.WideTile
 import io.github.blackrelaxoo.foyarr.common.episodeNumber
 import io.github.blackrelaxoo.foyarr.common.itemMenuActions
 import io.github.blackrelaxoo.foyarr.core.data.library.MediaItem
+import io.github.blackrelaxoo.foyarr.core.data.music.Song
 import io.github.blackrelaxoo.foyarr.core.data.profiles.Profile
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrAbility
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrKind
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrProblem
+import io.github.blackrelaxoo.foyarr.core.data.seerr.toMediaItem
 import io.github.blackrelaxoo.foyarr.core.designsystem.FocusFrameHost
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrButton
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrColors
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrTextField
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrType
+import io.github.blackrelaxoo.foyarr.core.designsystem.InitialFocus
+import io.github.blackrelaxoo.foyarr.core.designsystem.Loading
+import io.github.blackrelaxoo.foyarr.core.designsystem.pageTop
+import io.github.blackrelaxoo.foyarr.core.designsystem.rememberFocusMemory
 import io.github.blackrelaxoo.foyarr.details.openItem
+import io.github.blackrelaxoo.foyarr.details.rememberImages
 import io.github.blackrelaxoo.foyarr.music.CoverTile
+import io.github.blackrelaxoo.foyarr.music.musicItemActions
 import io.github.blackrelaxoo.foyarr.music.musicModel
 import io.github.blackrelaxoo.foyarr.music.musicTargets
-import io.github.blackrelaxoo.foyarr.music.musicItemActions
 import io.github.blackrelaxoo.foyarr.music.songActions
-import io.github.blackrelaxoo.foyarr.core.data.music.Song
-import androidx.compose.foundation.lazy.itemsIndexed
-import io.github.blackrelaxoo.foyarr.core.designsystem.Loading
-import io.github.blackrelaxoo.foyarr.details.rememberImages
+import io.github.blackrelaxoo.foyarr.rail.railRow
+import io.github.blackrelaxoo.foyarr.requests.problemText
+import io.github.blackrelaxoo.foyarr.requests.rememberSeerr
+import io.github.blackrelaxoo.foyarr.requests.statusText
 import io.github.blackrelaxoo.foyarr.signin.QrCode
 
 /** What the search screen asks the app to do. */
@@ -102,11 +104,10 @@ class SearchActions(
     /** Null where the TV has no speech recognition. */
     val voice: (() -> Unit)? = null,
     val phone: (Boolean) -> Unit = {},
-    /** Jellyseerr (IDEAS C5). */
+    /** Seerr (IDEAS C5). */
     val showRequestable: () -> Unit = {},
-    val request: (SeerrTitle) -> Unit = {},
-    val poster: (SeerrTitle) -> String? = { null },
-    val answerSeen: () -> Unit = {},
+    /** The page "Discover" (S5); null without Seerr. */
+    val discover: (() -> Unit)? = null,
     /** Plays the songs found, from this one. */
     val playSong: (Int) -> Unit = {},
     val songMenu: (Song) -> Unit = {},
@@ -115,17 +116,19 @@ class SearchActions(
 
 @Composable
 fun SearchRoute(container: AppContainer, app: AppViewModel, profile: Profile, query: String? = null) {
-    // Never in a kids' profile: Jellyseerr knows every film there is, whatever its age rating.
-    val seerr = remember(profile.id) { container.seerr(profile).takeUnless { container.settings.profile(profile.id).value.kids } }
+    // Never in a kids' profile: Seerr knows every film there is, whatever its age rating.
+    val seerr = rememberSeerr(container, profile)
     val withMusic = remember(profile.id) { container.settings.profile(profile.id).value.let { it.music && !it.kids } }
     val model: SearchViewModel = viewModel(
-        key = "search-${profile.id}-${seerr != null}-${withMusic}",
+        key = "search-${profile.id}-${withMusic}",
         factory = viewModelFactory {
             initializer {
-                SearchViewModel(container.library(profile), seerr = seerr, music = if (withMusic) container.musicLibrary(profile) else null, onRequested = { title ->
-                    val asked = AskedFor(title.kind, title.id, title.name, System.currentTimeMillis())
-                    container.seerrStore.updateAsked(profile.id) { list -> if (list.any { it.kind == asked.kind && it.id == asked.id }) list else list + asked }
-                }, saved = createSavedStateHandle())
+                SearchViewModel(
+                    container.library(profile),
+                    seerr = { container.seerr(profile)?.takeIf { SeerrAbility.SEARCH in it.can } },
+                    music = if (withMusic) container.musicLibrary(profile) else null,
+                    saved = createSavedStateHandle(),
+                )
             }
         },
     )
@@ -159,8 +162,9 @@ fun SearchRoute(container: AppContainer, app: AppViewModel, profile: Profile, qu
     val targets = musicTargets(app, profile)
     var songMenu by remember { mutableStateOf<Song?>(null) }
     var musicMenu by remember { mutableStateOf<MediaItem?>(null) }
+    LaunchedEffect(Unit) { model.comeBack() }
     SearchScreen(
-        state = state,
+        state = state.copy(canRequest = SeerrAbility.SEARCH in seerr?.can.orEmpty()),
         images = rememberImages(container, profile),
         phone = phoneState.takeIf { phoneOpen },
         actions = SearchActions(
@@ -172,9 +176,7 @@ fun SearchRoute(container: AppContainer, app: AppViewModel, profile: Profile, qu
             setFavorite = model::setFavorite,
             setLikes = model::setLikes,
             showRequestable = model::showRequestable,
-            request = model::request,
-            poster = { seerr?.poster(it) },
-            answerSeen = model::answerSeen,
+            discover = ({ app.open(Destination.Discover(profile.id)) }).takeIf { SeerrAbility.DISCOVER in seerr?.can.orEmpty() },
             playSong = { songs.play(state.music.songs, it, started = targets.nowPlaying) },
             songMenu = { songMenu = it },
             musicMenu = { musicMenu = it },
@@ -207,7 +209,6 @@ fun SearchScreen(state: SearchState, images: Images, phone: PhoneTypingState?, a
     val memory = rememberFocusMemory()
     val scroll = rememberScrollState()
     var menu by remember { mutableStateOf<MediaItem?>(null) }
-    var asking by remember { mutableStateOf<SeerrTitle?>(null) }
     // The keyboard's search button: the focus goes to the first result as soon as it is there.
     val found = remember { FocusRequester() }
     var toResults by remember { mutableStateOf(false) }
@@ -252,24 +253,13 @@ fun SearchScreen(state: SearchState, images: Images, phone: PhoneTypingState?, a
                     )
                 }
                 Box(Modifier.focusRequester(found)) {
-                    Results(state, images, actions, onMenu = { menu = it }, onRequest = { asking = it })
+                    Results(state, images, actions, onMenu = { menu = it })
                 }
             }
             if (phone != null) PhonePanel(phone)
         }
     }
     InitialFocus(field, memory = memory, complete = state.results != null || state.failed || state.text.isBlank())
-    asking?.let { title -> RequestMenu(title, actions, onDismiss = { asking = null }) }
-    state.requestAnswer?.let { answer ->
-        val text = when (answer) {
-            SeerrRequest.SENT -> R.string.request_sent
-            SeerrRequest.ALREADY -> R.string.request_already
-            SeerrRequest.NOT_ALLOWED -> R.string.request_not_allowed
-            SeerrRequest.NO_USER -> R.string.request_no_user
-            SeerrRequest.FAILED -> R.string.request_failed
-        }
-        ItemMenu(title = stringResource(text), actions = listOf(MenuAction(stringResource(R.string.request_ok), "request-ok") {}), wide = true, onDismiss = actions.answerSeen)
-    }
     menu?.let { item ->
         ItemMenu(
             title = item.name,
@@ -280,17 +270,20 @@ fun SearchScreen(state: SearchState, images: Images, phone: PhoneTypingState?, a
 }
 
 @Composable
-private fun Results(state: SearchState, images: Images, actions: SearchActions, onMenu: (MediaItem) -> Unit, onRequest: (SeerrTitle) -> Unit) {
+private fun Results(state: SearchState, images: Images, actions: SearchActions, onMenu: (MediaItem) -> Unit) {
     val results = state.results
     val term = state.text.trim()
     Loading(results == null && !state.failed && term.length >= SearchViewModel.MIN_LENGTH)
     when {
-        term.length < SearchViewModel.MIN_LENGTH -> Hint(stringResource(R.string.search_start))
+        term.length < SearchViewModel.MIN_LENGTH -> Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Hint(stringResource(R.string.search_start))
+            actions.discover?.let { FoyarrButton(stringResource(R.string.discover), it, Modifier.padding(start = Tiles.Margin).testTag("search-discover"), primary = false) }
+        }
         state.failed && results == null -> Hint(stringResource(R.string.details_failed))
         results == null -> Hint(stringResource(R.string.search_searching))
         results.isEmpty && state.music.isEmpty -> Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Hint(stringResource(R.string.search_nothing, state.searched))
-            if (state.canRequest) Requestable(state, images, actions, onRequest)
+            if (state.canRequest) Requestable(state, images, actions)
         }
         else -> Column(verticalArrangement = Arrangement.spacedBy(20.dp), modifier = Modifier.testTag("search-results")) {
             if (results.films.isNotEmpty()) PosterRow(stringResource(R.string.search_films), "results-films", results.films, images, actions, onMenu)
@@ -328,8 +321,8 @@ private fun Results(state: SearchState, images: Images, actions: SearchActions, 
             if (music.artists.isNotEmpty()) MusicRow(stringResource(R.string.music_artists), "results-artists", music.artists, images, actions)
             if (results.other.isNotEmpty()) PosterRow(stringResource(R.string.search_other), "results-other", results.other, images, actions, onMenu)
             if (state.canRequest) {
-                if (state.requestable != null || state.requestSearching || state.requestFailed) {
-                    Requestable(state, images, actions, onRequest)
+                if (state.requestable != null || state.requestSearching || state.requestProblem != null) {
+                    Requestable(state, images, actions)
                 } else {
                     FoyarrButton(stringResource(R.string.request_other), actions.showRequestable, Modifier.padding(start = Tiles.Margin).testTag("request-other"), primary = false)
                 }
@@ -341,43 +334,22 @@ private fun Results(state: SearchState, images: Images, actions: SearchActions, 
 
 /** What is not in the library but could be asked for. */
 @Composable
-private fun Requestable(state: SearchState, images: Images, actions: SearchActions, onRequest: (SeerrTitle) -> Unit) {
+private fun Requestable(state: SearchState, images: Images, actions: SearchActions) {
     val titles = state.requestable
     when {
         state.requestSearching -> Hint(stringResource(R.string.request_searching))
-        state.requestFailed -> Hint(stringResource(R.string.request_no_answer))
+        state.requestProblem != null -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Hint(problemText(state.requestProblem, SeerrKind.FILM))
+            if (state.requestProblem == SeerrProblem.NOT_ANSWERING) FoyarrButton(stringResource(R.string.home_retry), actions.showRequestable, Modifier.padding(start = Tiles.Margin).testTag("request-retry"), primary = false)
+        }
         titles.isNullOrEmpty() -> Hint(stringResource(R.string.request_nothing))
         else -> TileRow(stringResource(R.string.request_title), "results-requestable") {
             items(titles, key = { it.key }) { title ->
-                OutsideTile(title.name, requestLine(title), actions.poster(title), "request-${title.key}", images, onClick = { onRequest(title) })
+                // "Request" is the first button of the title's page.
+                OutsideTile(title.name, statusText(title.status) ?: title.year?.toString(), title.poster, "request-${title.key}", images, onClick = { actions.open(title.toMediaItem()) })
             }
         }
     }
-}
-
-/** The year, or how far the request is. */
-@Composable
-private fun requestLine(title: SeerrTitle): String? = when (title.status) {
-    SeerrStatus.NONE -> title.year?.toString()
-    SeerrStatus.REQUESTED -> stringResource(R.string.request_state_requested)
-    SeerrStatus.PARTLY_HERE -> stringResource(R.string.request_state_partly)
-    SeerrStatus.HERE -> stringResource(R.string.request_state_here)
-    SeerrStatus.BLOCKED -> stringResource(R.string.request_state_blocked)
-}
-
-@Composable
-private fun RequestMenu(title: SeerrTitle, actions: SearchActions, onDismiss: () -> Unit) {
-    val open = title.status == SeerrStatus.NONE || title.status == SeerrStatus.PARTLY_HERE
-    val name = listOfNotNull(title.name, title.year?.toString()).joinToString(" · ")
-    ItemMenu(
-        title = if (open) name else name + "\n" + requestLine(title).orEmpty(),
-        actions = buildList {
-            if (open) add(MenuAction(stringResource(if (title.kind == SeerrKind.SERIES) R.string.request_series else R.string.request_film), "request-send") { actions.request(title) })
-            add(MenuAction(stringResource(R.string.menu_cancel), "request-cancel") {})
-        },
-        wide = true,
-        onDismiss = onDismiss,
-    )
 }
 
 @Composable

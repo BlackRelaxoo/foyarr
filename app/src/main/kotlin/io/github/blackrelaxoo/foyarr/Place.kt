@@ -47,6 +47,8 @@ internal data class Place(
 private fun Destination.slim(): Destination = when (this) {
     is Destination.Details -> copy(preview = null)
     is Destination.MusicItem -> copy(preview = null)
+    is Destination.Outside -> copy(preview = null)
+    is Destination.SeerrSignIn -> copy(returnTo = returnTo.slim())
     is Destination.Settings -> copy(returnTo = returnTo.slim())
     is Destination.Diagnostics -> copy(returnTo = returnTo.slim())
     else -> this

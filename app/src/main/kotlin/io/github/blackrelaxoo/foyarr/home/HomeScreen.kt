@@ -1,13 +1,5 @@
 package io.github.blackrelaxoo.foyarr.home
 
-import io.github.blackrelaxoo.foyarr.common.TRACK
-import io.github.blackrelaxoo.foyarr.common.LocalKids
-import io.github.blackrelaxoo.foyarr.common.LocalScreenReader
-import io.github.blackrelaxoo.foyarr.common.SeenOnly
-import io.github.blackrelaxoo.foyarr.common.rememberNoticed
-import io.github.blackrelaxoo.foyarr.common.BackdropScrims
-import io.github.blackrelaxoo.foyarr.common.LocalLook
-import io.github.blackrelaxoo.foyarr.common.backdropStyle
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
@@ -31,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,12 +49,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
@@ -100,12 +89,20 @@ import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import io.github.blackrelaxoo.foyarr.R
+import io.github.blackrelaxoo.foyarr.common.BackdropScrims
 import io.github.blackrelaxoo.foyarr.common.ItemMenu
+import io.github.blackrelaxoo.foyarr.common.LocalKids
+import io.github.blackrelaxoo.foyarr.common.LocalLook
 import io.github.blackrelaxoo.foyarr.common.LocalPlaylistPicker
-import io.github.blackrelaxoo.foyarr.common.playlistAction
+import io.github.blackrelaxoo.foyarr.common.LocalScreenReader
 import io.github.blackrelaxoo.foyarr.common.MenuAction
-import io.github.blackrelaxoo.foyarr.common.ratingActions
+import io.github.blackrelaxoo.foyarr.common.SeenOnly
+import io.github.blackrelaxoo.foyarr.common.TRACK
+import io.github.blackrelaxoo.foyarr.common.backdropStyle
 import io.github.blackrelaxoo.foyarr.common.facts
+import io.github.blackrelaxoo.foyarr.common.playlistAction
+import io.github.blackrelaxoo.foyarr.common.ratingActions
+import io.github.blackrelaxoo.foyarr.common.rememberNoticed
 import io.github.blackrelaxoo.foyarr.common.rowTitle
 import io.github.blackrelaxoo.foyarr.common.timeLeft
 import io.github.blackrelaxoo.foyarr.core.data.home.HomeRow
@@ -115,23 +112,30 @@ import io.github.blackrelaxoo.foyarr.core.data.home.RowSpec
 import io.github.blackrelaxoo.foyarr.core.data.library.ImageRef
 import io.github.blackrelaxoo.foyarr.core.data.library.ItemKind
 import io.github.blackrelaxoo.foyarr.core.data.library.MediaItem
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrDownload
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrKind
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrState
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrStatus
 import io.github.blackrelaxoo.foyarr.core.designsystem.AlbertSans
+import io.github.blackrelaxoo.foyarr.core.designsystem.FocusFrameHost
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrButton
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrColors
-import io.github.blackrelaxoo.foyarr.core.designsystem.LocalAccent
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrDimens
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrMotion
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrType
-import io.github.blackrelaxoo.foyarr.core.designsystem.FocusFrameHost
 import io.github.blackrelaxoo.foyarr.core.designsystem.Loading
+import io.github.blackrelaxoo.foyarr.core.designsystem.LocalAccent
+import io.github.blackrelaxoo.foyarr.core.designsystem.LocalFocusAway
 import io.github.blackrelaxoo.foyarr.core.designsystem.rememberAnimationsEnabled
+import io.github.blackrelaxoo.foyarr.rail.BlockRail
+import io.github.blackrelaxoo.foyarr.rail.LocalRail
+import io.github.blackrelaxoo.foyarr.requests.outsideName
+import io.github.blackrelaxoo.foyarr.requests.outsideStatus
+import io.github.blackrelaxoo.foyarr.requests.statusText
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
-import io.github.blackrelaxoo.foyarr.core.designsystem.LocalFocusAway
-import io.github.blackrelaxoo.foyarr.rail.BlockRail
-import io.github.blackrelaxoo.foyarr.rail.LocalRail
 import kotlinx.coroutines.launch
 
 /** Values of designs 07 and 08 (pixels on 1920×1080), halved to dp. */
@@ -242,6 +246,8 @@ class HomeActions(
     val retry: () -> Unit = {},
     /** The first rows with content are on screen (for the speed values in Diagnostics). */
     val shown: () -> Unit = {},
+    /** Asks Seerr for a film that is not here yet, from its menu; null where there are none. */
+    val request: ((MediaItem) -> Unit)? = null,
     /** Frames drawn while a direction key was held: all, and those that took too long. */
     val frames: (Int, Int) -> Unit = { _, _ -> },
 )
@@ -285,8 +291,11 @@ fun HomeScreen(
     scope: PageScope = PageScope.HOME,
     pageButtons: List<PageButton> = emptyList(),
     emptyText: String? = null,
+    /** Why nothing could be loaded, where it is not Jellyfin. */
+    failedText: String? = null,
     /** The page's name, said by a screen reader when it opens; not shown. */
     title: String? = null,
+    tag: String = if (scope.isHome) "home" else "page-${scope.key}",
 ) {
     val rows = state.rows
     val layout = HomeLayout.current
@@ -316,7 +325,7 @@ fun HomeScreen(
             .background(FoyarrColors.Background)
             .onGloballyPositioned { origin = it.positionInRoot() }
             .then(if (title != null) Modifier.semantics { paneTitle = title } else Modifier)
-            .testTag(if (scope.isHome) "home" else "page-${scope.key}"),
+            .testTag(tag),
     ) {
         val width = maxWidth
         val density = LocalDensity.current
@@ -449,7 +458,7 @@ fun HomeScreen(
 
         if (rows.isEmpty() && !state.placeholder) {
             Text(
-                if (state.failed) stringResource(R.string.home_failed) else emptyText ?: stringResource(R.string.home_empty),
+                if (state.failed) failedText ?: stringResource(R.string.home_failed) else emptyText ?: stringResource(R.string.home_empty),
                 style = FoyarrType.Body,
                 color = FoyarrColors.TextSecondary,
                 // The failure note sits right under its "Try again" button.
@@ -549,7 +558,7 @@ fun HomeScreen(
     BackHandler(enabled = lowPowerNote) { onLowPower(true) }
 
     menuFor?.let { (spec, item) ->
-        ItemMenu(title = item.name, actions = menuActions(spec, item, actions), onDismiss = { menuFor = null })
+        ItemMenu(title = item.shownTitle, actions = menuActions(spec, item, actions), onDismiss = { menuFor = null })
     }
 
     // Focus back on the surface whenever no overlay holds it.
@@ -867,12 +876,16 @@ private fun Modifier.shifted(by: Density.() -> Int): Modifier = layout { measura
 }
 
 /** The title on a tile: an episode goes by its series. */
-private val MediaItem.shownTitle: String get() = if (kind == ItemKind.EPISODE) seriesName ?: name else name
+private val MediaItem.shownTitle: String @Composable get() = if (kind == ItemKind.EPISODE) seriesName ?: name else if (outside != null) outsideName(this) else name
+
+/** The line under a wide tile: what became of a request, or what is left of a film. */
+@Composable
+private fun secondLine(item: MediaItem): String = item.outside?.let { outsideStatus(it) } ?: timeLeft(item)
 
 /** What a screen reader says: what a person sees of the title, then the row and the place in it. */
 @Composable
 private fun spoken(row: HomeRow, item: MediaItem, index: Int, scope: PageScope, timeline: String?): String {
-    val about = if (row.spec.wide) listOf(timeLeft(item)) else facts(item)
+    val about = if (row.spec.wide) listOf(secondLine(item)) else facts(item)
     val place = stringResource(R.string.tile_position, rowTitle(row.spec, scope), index + 1, row.items.size)
     return (listOf(item.shownTitle) + about + listOfNotNull(timeline ?: newEpisodes(row.spec, item), place)).joinToString(", ")
 }
@@ -933,12 +946,13 @@ private fun Tile(
     }
     Column(place.width(size.width)) {
         Box(Modifier.size(size).clip(shape).background(FoyarrColors.PinKey)) {
-            if (url != null) {
-                AsyncImage(url, contentDescription = null, imageLoader = imageLoader, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            var broken by remember(url) { mutableStateOf(false) }
+            if (url != null && !broken) {
+                AsyncImage(url, contentDescription = null, imageLoader = imageLoader, contentScale = ContentScale.Crop, onError = { broken = item?.outside != null }, modifier = Modifier.fillMaxSize())
             } else if (item != null) {
                 // No artwork: the title on the dark tile, so nothing is blank.
                 Text(
-                    item.name,
+                    item.shownTitle,
                     style = FoyarrType.Small.copy(hyphens = Hyphens.Auto),
                     color = FoyarrColors.TextSecondary,
                     maxLines = 4,
@@ -947,32 +961,36 @@ private fun Tile(
                 )
             }
             // The timeline's group on the first poster of each group (N7), or the count of new episodes (N10).
-            val badge = timeline ?: newEpisodes(spec, item)
+            // On a poster from Seerr, whether it is here or was asked for (S5).
+            val status = item?.outside?.takeIf { !spec.wide }?.let { statusText(it.status) }
+            val badge = timeline ?: newEpisodes(spec, item) ?: status
+            val quiet = timeline != null || status != null
             if (badge != null) {
                 Text(
                     badge,
                     style = FoyarrType.Small.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
-                    color = if (timeline != null) FoyarrColors.Text else FoyarrColors.OnAccent,
+                    color = if (quiet) FoyarrColors.Text else FoyarrColors.OnAccent,
                     maxLines = 1,
                     modifier = Modifier
                         .then(SeenOnly)
                         .align(Alignment.BottomStart)
                         .padding(6.dp)
-                        .background(if (timeline != null) Color.Black.copy(alpha = 0.72f) else LocalAccent.current, RoundedCornerShape(3.dp))
+                        .background(if (quiet) Color.Black.copy(alpha = 0.72f) else LocalAccent.current, RoundedCornerShape(3.dp))
                         .padding(horizontal = 6.dp, vertical = 2.dp)
-                        .testTag(if (timeline != null) "timeline-label" else "new-episodes-badge"),
+                        .testTag(if (timeline != null) "timeline-label" else if (status != null) "outside-badge" else "new-episodes-badge"),
                 )
             }
-            if (item != null && spec.wide && item.positionTicks > 0) {
+            val progress = item?.let { downloaded(it) ?: it.progress.takeIf { _ -> item.positionTicks > 0 } }
+            if (progress != null && spec.wide) {
                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(layout.Progress).background(TRACK)) {
-                    Box(Modifier.fillMaxHeight().fillMaxWidth(item.progress).background(LocalAccent.current).testTag("progress"))
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(progress).background(LocalAccent.current).testTag("progress"))
                 }
             }
         }
         if (spec.wide && item != null) {
             Spacer(Modifier.height(8.dp))
             Text(item.shownTitle, style = FoyarrType.Body.copy(fontSize = 12.sp), color = FoyarrColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = SeenOnly)
-            Text(timeLeft(item), style = FoyarrType.Small.copy(fontSize = 10.5.sp), color = FoyarrColors.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = SeenOnly)
+            Text(secondLine(item), style = FoyarrType.Small.copy(fontSize = 10.5.sp), color = FoyarrColors.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = SeenOnly)
         }
     }
 }
@@ -1042,8 +1060,19 @@ private fun LowPowerNote(onAnswer: (Boolean) -> Unit) {
     }
 }
 
+/** How far the download of a request is, for the bar on its tile (S1). */
+private fun downloaded(item: MediaItem): Float? =
+    item.outside?.takeIf { it.state == SeerrState.DOWNLOADING }?.download?.takeIf { it.status != SeerrDownload.Status.QUEUED }?.let { it.percent / 100f }
+
 @Composable
 private fun menuActions(spec: RowSpec, item: MediaItem, actions: HomeActions): List<MenuAction> = buildList {
+    item.outside?.let { outside ->
+        // A series is asked for on its page, where its seasons are.
+        val request = actions.request
+        if (request != null && outside.kind == SeerrKind.FILM && outside.status == SeerrStatus.NONE) add(MenuAction(stringResource(R.string.request_action), "menu-request") { request(item) })
+        add(MenuAction(stringResource(R.string.action_details), "menu-details") { actions.details(item) })
+        return@buildList
+    }
     if (item.kind == ItemKind.CHANNEL) {
         add(MenuAction(stringResource(R.string.live_watch_channel), "menu-details") { actions.details(item) })
         return@buildList

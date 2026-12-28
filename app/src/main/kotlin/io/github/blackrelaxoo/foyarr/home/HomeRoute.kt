@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -26,8 +27,6 @@ import io.github.blackrelaxoo.foyarr.AppContainer
 import io.github.blackrelaxoo.foyarr.AppViewModel
 import io.github.blackrelaxoo.foyarr.Destination
 import io.github.blackrelaxoo.foyarr.R
-import io.github.blackrelaxoo.foyarr.common.ItemMenu
-import io.github.blackrelaxoo.foyarr.common.MenuAction
 import io.github.blackrelaxoo.foyarr.common.OnServerBack
 import io.github.blackrelaxoo.foyarr.common.StartScreen
 import io.github.blackrelaxoo.foyarr.core.data.home.Category
@@ -35,11 +34,18 @@ import io.github.blackrelaxoo.foyarr.core.data.home.HomeFeed
 import io.github.blackrelaxoo.foyarr.core.data.home.PageScope
 import io.github.blackrelaxoo.foyarr.core.data.library.MediaItem
 import io.github.blackrelaxoo.foyarr.core.data.profiles.Profile
-import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrArrivals
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrAbility
+import io.github.blackrelaxoo.foyarr.core.data.seerr.SeerrKind
 import io.github.blackrelaxoo.foyarr.rail.LocalRail
+import io.github.blackrelaxoo.foyarr.requests.KeepRequestsFresh
+import io.github.blackrelaxoo.foyarr.requests.homeRequests
+import io.github.blackrelaxoo.foyarr.requests.newsText
+import io.github.blackrelaxoo.foyarr.requests.playFromLibrary
+import io.github.blackrelaxoo.foyarr.requests.rememberSeerr
 import io.github.blackrelaxoo.foyarr.update.UpdateNotice
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** What the tiles of the curated pages lead to. */
@@ -57,7 +63,7 @@ fun HomeRoute(container: AppContainer, app: AppViewModel, profile: Profile, focu
                 val library = container.library(profile)
                 HomeViewModel(
                     createFeed = { scope ->
-                        library?.let { HomeFeed(it, container.homeCache, profile.id, scope, kept = { container.pendingPositions.all(profile.id) }, household = { container.household.of(profile, it) }, trends = { container.trends(profile, it, Category.ALL) }, sections = { container.settings.profile(profile.id).value.homeSections }) }
+                        library?.let { HomeFeed(it, container.homeCache, profile.id, scope, kept = { container.pendingPositions.all(profile.id) }, household = { container.household.of(profile, it) }, trends = { container.trends(profile, it, Category.ALL) }, sections = { container.settings.profile(profile.id).value.homeSections }, requests = container.homeRequests(profile)) }
                     },
                     library = library,
                     saved = createSavedStateHandle(),
@@ -89,10 +95,18 @@ fun HomeRoute(container: AppContainer, app: AppViewModel, profile: Profile, focu
         if (container.hasLiveTv(profile) != before) model.visit()
     }
     OnServerBack(container.serverBack) { model.visit() }
-    // Titles asked for through Jellyseerr that arrived since (IDEAS C5); asked quietly on every visit.
-    LaunchedEffect(Unit) { container.seerr(profile)?.let { SeerrArrivals(container.seerrStore, profile.id, it).check() } }
-    val asked by container.seerrStore.asked.collectAsStateWithLifecycle()
-    val news = asked[profile.id].orEmpty().firstOrNull { it.arrived || it.declined }.takeUnless { settings.kids }
+    // Requests through Seerr (S1): their row comes as soon as there is a way to it, and what arrived waits as a button (S3).
+    val seerr = rememberSeerr(container, profile)
+    val knownWay = remember { arrayOf(seerr) }
+    LaunchedEffect(seerr) {
+        if (knownWay[0] !== seerr) model.refreshRequests()
+        knownWay[0] = seerr
+    }
+    KeepRequestsFresh(state.rows, model.navigation) { model.refreshRequests() }
+    val memories by container.seerrStore.profiles.collectAsStateWithLifecycle()
+    val news = memories[profile.id]?.news.orEmpty().lastOrNull().takeIf { seerr != null }
+    LaunchedEffect(news?.key) { if (news != null) model.refreshRequests() }
+    val pageScope = rememberCoroutineScope()
 
     // The notice about a newer version comes once the remote rests, never under a press meant for something else.
     val rail = LocalRail.current
@@ -141,10 +155,17 @@ fun HomeRoute(container: AppContainer, app: AppViewModel, profile: Profile, focu
             title = stringResource(R.string.nav_home),
             pageButtons = listOfNotNull(
                 PageButton(stringResource(R.string.surprise_me), "button-surprise") { surprise = true },
+                PageButton(stringResource(R.string.discover), "button-discover") { app.open(Destination.Discover(profile.id)) }.takeIf { SeerrAbility.DISCOVER in seerr?.can.orEmpty() },
                 news?.let { title ->
-                    PageButton(stringResource(if (title.arrived) R.string.request_arrived else R.string.request_declined, title.name), "button-arrived") {
-                        container.seerrStore.updateAsked(profile.id) { list -> list.filterNot { it.kind == title.kind && it.id == title.id } }
-                        if (title.arrived) app.section(profile.id, Destination.Search(profile.id, title.name))
+                    val itemId = title.itemId
+                    val plays = itemId != null && title.kind == SeerrKind.FILM && !title.declined
+                    PageButton(if (plays) stringResource(R.string.request_arrived_play, title.name) else newsText(title), "button-arrived") {
+                        container.seerrStore.seen(profile.id, title)
+                        when {
+                            plays -> pageScope.launch { app.playFromLibrary(container, profile, itemId) }
+                            itemId != null && !title.declined -> app.open(Destination.Details(profile.id, itemId))
+                            else -> app.open(Destination.Outside(profile.id, title.kind, title.id))
+                        }
                     }
                 },
             ),

@@ -17,6 +17,7 @@ import io.github.blackrelaxoo.foyarr.testing.fakeproxy.FakeJellyfin
 import io.github.blackrelaxoo.foyarr.testing.fakeproxy.FakeSeerr
 import java.net.InetAddress
 import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import org.junit.After
@@ -28,7 +29,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** IDEAS C5 from the settings to the note on the home screen, against a fake Jellyseerr. */
+/** IDEAS C5 from the settings to the note on the home screen, against a fake Seerr connected directly. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w960dp-h540dp-land-television-xhdpi", application = android.app.Application::class)
@@ -36,9 +37,11 @@ class SeerrScreensTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val seerr = FakeSeerr()
+    @Volatile private var blocked: (RecordedRequest) -> Boolean = { false }
     private val web = MockWebServer().apply {
         dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest) = seerr.handle(request)
+            override fun dispatch(request: RecordedRequest) =
+                if (blocked(request)) MockResponse.Builder().code(302).addHeader("Location", "https://team.cloudflareaccess.com/cdn-cgi/access/login/seerr").build() else seerr.handle(request)
         }
         start(InetAddress.getByName("127.0.0.1"), 0)
     }
@@ -77,6 +80,45 @@ class SeerrScreensTest {
     }
 
     @Test
+    fun `a proxy of its own in front of Seerr - a service token, or signing in with the phone`() {
+        // What Cloudflare Access answers to somebody it does not know, unless the headers are right.
+        blocked = { request -> request.headers["CF-Access-Client-Secret"] != "s3" }
+        fake.container.silentSignIn = { false }
+        fake.show()
+        go(Destination.Settings(profile.id, Destination.Home(profile.id), seerr = true))
+        fake.waitFor("seerr")
+        fake.node("seerr-address").performTextReplacement(address)
+        fake.node("seerr-key").performTextReplacement(seerr.apiKey)
+        click("seerr-save")
+        fake.waitFor("seerr-sign-in")
+        assertTrue(text("seerr-message").contains("proxy"))
+        focusedIn("seerr")
+        fake.shot("213-seerr-proxy")
+
+        click("seerr-sign-in")
+        fake.waitFor("qr")
+        fake.shot("214-seerr-sign-in")
+        assertEquals("kept, so that its cookies may be", "$address/", fake.container.seerrStore.configs.value.values.single().address.toString())
+        assertEquals("the server in use stays", fake.address, fake.container.servers.server.value!!.address)
+        // Back: its page again, which checks by itself; now with a service token.
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        fake.waitFor("seerr-sign-in")
+        click("preset-cloudflare")
+        fake.node("seerr-header-1-value").performTextReplacement("id.access")
+        fake.node("seerr-header-2-value").performTextReplacement("s3")
+        fake.shot("215-seerr-headers")
+        click("seerr-save")
+        fake.waitGone("seerr")
+        assertEquals(listOf("CF-Access-Client-Id", "CF-Access-Client-Secret"), fake.container.seerrStore.configs.value.values.single().headers.map { it.name })
+
+        // Opened again: nothing secret on screen, and saving without typing it again keeps it.
+        go(Destination.Home(profile.id))
+        go(Destination.Settings(profile.id, Destination.Home(profile.id), seerr = true))
+        fake.waitGone("seerr")
+        assertEquals("s3", fake.container.seerrStore.configs.value.values.single().headers.last().value)
+    }
+
+    @Test
     fun `nothing found, requested, arrived`() {
         setUp()
         fake.show()
@@ -89,27 +131,35 @@ class SeerrScreensTest {
         focusedIn("request-movie-9001")
         fake.shot("84-seerr-request")
         fake.press(Key.DirectionCenter)
-        fake.waitFor("request-send")
+        fake.waitFor("outside-request")
+        compose.idleUntil { text("outside-status").contains("Missing") }
+        focusedIn("outside-buttons")
         fake.press(Key.DirectionCenter)
-        fake.waitFor("request-ok")
+        compose.idleUntil { text("outside-note").startsWith("Requested.") }
         fake.shot("85-seerr-requested")
-        fake.press(Key.DirectionCenter)
-        fake.waitGone("request-ok")
         assertEquals(4, seerr.requests.single().userId)
+        assertEquals("Waiting for approval", text("outside-status"))
 
-        seerr.titles[0].status = 5
+        // The same button is "OK" now, and leads back to the tile, which says so too.
+        fake.press(Key.DirectionCenter)
+        fake.waitFor("search")
+        compose.idleUntil { text("request-movie-9001").contains("Requested") }
+        focusedIn("results-requestable")
+
+        seerr.decide(seerr.requests.single(), status = 5)
+        compose.mainClock.advanceTimeBy(5 * 60_000L)
+        // Said quietly where the person is, and kept as a button on Home.
+        compose.idleUntil { text("remote-notice").contains("is here now") }
         go(Destination.Home(profile.id))
         fake.waitFor("button-arrived")
         fake.shot("86-seerr-arrived")
-        fake.press(Key.DirectionUp)
-        fake.press(Key.DirectionRight)
-        fake.press(Key.DirectionCenter)
-        fake.waitFor("search")
-        assertTrue(fake.container.seerrStore.asked.value.isEmpty())
+        click("button-arrived")
+        fake.waitFor("outside")
+        assertTrue(fake.container.seerrStore.profiles.value.getValue(profile.id).news.isEmpty())
     }
 
     @Test
-    fun `hidden without Jellyseerr and in a kids' profile`() {
+    fun `hidden without Seerr and in a kids' profile`() {
         fake.show()
         compose.runOnUiThread { app().choose(profile) }
         go(Destination.Search(profile.id, "sternwarte"))
@@ -124,7 +174,7 @@ class SeerrScreensTest {
         assertTrue(seerr.received.none { it.url.encodedPath.endsWith("/search") })
     }
 
-    private fun text(tag: String): String = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes()
+    private fun text(tag: String): String = compose.onAllNodes(hasTestTag(tag) or hasAnyAncestor(hasTestTag(tag)), useUnmergedTree = true).fetchSemanticsNodes()
         .joinToString { it.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }.joinToString("") }
 
     private fun click(tag: String) {

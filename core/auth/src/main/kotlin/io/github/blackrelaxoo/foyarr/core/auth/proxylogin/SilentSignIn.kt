@@ -6,7 +6,7 @@ import kotlinx.coroutines.delay
 import okhttp3.HttpUrl
 
 /**
- * A second host behind the same proxy (Jellyseerr next to Jellyfin): the proxy knows the TV's
+ * A second host behind the same proxy (Seerr next to Jellyfin): the proxy knows the TV's
  * browser from the sign-in, so opening the page once is enough to get that host's own session
  * cookie. Nobody types anything; if the proxy wants more than that, it gives up.
  */

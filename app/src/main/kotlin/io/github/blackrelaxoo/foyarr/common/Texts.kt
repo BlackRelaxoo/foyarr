@@ -1,6 +1,5 @@
 package io.github.blackrelaxoo.foyarr.common
 
-import io.github.blackrelaxoo.foyarr.core.data.library.TrackFacts
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -9,11 +8,14 @@ import io.github.blackrelaxoo.foyarr.core.data.home.Category
 import io.github.blackrelaxoo.foyarr.core.data.home.Genre
 import io.github.blackrelaxoo.foyarr.core.data.home.GenreCombo
 import io.github.blackrelaxoo.foyarr.core.data.home.Mood
-import io.github.blackrelaxoo.foyarr.core.data.home.TimeSlot
 import io.github.blackrelaxoo.foyarr.core.data.home.PageScope
 import io.github.blackrelaxoo.foyarr.core.data.home.RowSpec
+import io.github.blackrelaxoo.foyarr.core.data.home.TimeSlot
 import io.github.blackrelaxoo.foyarr.core.data.library.ItemKind
 import io.github.blackrelaxoo.foyarr.core.data.library.MediaItem
+import io.github.blackrelaxoo.foyarr.core.data.library.TrackFacts
+import io.github.blackrelaxoo.foyarr.requests.comingText
+import io.github.blackrelaxoo.foyarr.requests.outsideStatus
 
 private const val TICKS_PER_MINUTE = 600_000_000L
 
@@ -92,6 +94,10 @@ fun rowTitle(spec: RowSpec, scope: PageScope = PageScope.HOME): String = when (s
     is RowSpec.Classics -> stringResource(R.string.row_classics)
     RowSpec.ContinueTheSeries -> stringResource(R.string.row_continue_series)
     is RowSpec.CollectionInOrder -> stringResource(R.string.row_collection_in_order, spec.name)
+    RowSpec.Requests -> stringResource(R.string.row_requests)
+    RowSpec.TrendingOutside -> stringResource(R.string.row_outside_trending)
+    is RowSpec.ComingSoon -> stringResource(if (spec.films) R.string.row_outside_coming_films else R.string.row_outside_coming_series)
+    is RowSpec.PopularOn -> stringResource(R.string.row_outside_popular, spec.name)
 }
 
 /** A production country as the server spells it ("South Korea"), in the TV's language ("Südkorea"). */
@@ -152,6 +158,7 @@ fun facts(item: MediaItem, quality: String? = null): List<String> = listOfNotNul
     },
     item.genres.firstOrNull()?.let { genreName(it) },
     quality ?: quality(item),
+    item.outside?.let { outsideStatus(it) ?: comingText(it) },
 )
 
 /** "4K" or "HD" from the picture size; details add HDR and Dolby Vision. */

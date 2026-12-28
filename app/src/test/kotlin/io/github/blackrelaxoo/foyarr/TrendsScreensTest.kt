@@ -84,7 +84,7 @@ class TrendsScreensTest : FocusOnTv() {
     fun `Home mixes, Films and Series have their own, and the title says what it is based on`() {
         start(Destination.Home(profile.id))
         fake.waitFor("home")
-        // The first visit does not wait for Jellyseerr; from the next one on it is there.
+        // The first visit does not wait for Seerr; from the next one on it is there.
         compose.waitUntil(20_000) { fake.store.has("trends-${profile.id}") }
         open(PageScope.FILMS)
         assertEquals(films(1039, 1038, 1037, 1036), topTen("123-top-ten-trends-films").take(4))
@@ -115,7 +115,7 @@ class TrendsScreensTest : FocusOnTv() {
     }
 
     @Test
-    fun `a kids' profile never asks Jellyseerr`() {
+    fun `a kids' profile never asks Seerr`() {
         fake.container.settings.updateProfile(profile.id) { it.copy(kids = true) }
         start(Destination.Home(profile.id))
         fake.waitFor("home")

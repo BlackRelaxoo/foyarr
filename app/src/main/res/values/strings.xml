@@ -824,7 +824,7 @@
     <string name="setting_diagnostics_text">Version, device, playback values, last errors, reset app.</string>
     <string name="setting_licences">About and licences</string>
     <string name="setting_licences_text">The version, TMDB, and the licences of Foyarr, the font and every library inside it.</string>
-    <string name="about_tmdb">Trending titles and the search for new ones come from TMDB, through Jellyseerr.</string>
+    <string name="about_tmdb">Trending titles, the search for new ones and their pictures come from TMDB, through Seerr. Which service shows a title comes from JustWatch.</string>
     <!-- The wording TMDB's terms ask for; not translated. -->
     <string name="about_tmdb_notice" translatable="false">This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</string>
     <string name="licences_text">OK shows the whole licence.</string>
@@ -951,39 +951,180 @@
     <string name="kids_close">An adult\'s PIN is needed to close Foyarr</string>
     <string name="kids_adult_pin">An adult\'s PIN is needed</string>
     <string name="kids_admin_pin">The PIN of a Jellyfin admin\'s profile is needed</string>
-    <string name="setting_seerr">Requests (Jellyseerr)</string>
+    <string name="setting_seerr">Requests (Seerr)</string>
     <string name="setting_seerr_none">Not set up</string>
-    <string name="setting_seerr_text">People on this server can request titles that search does not find. Enter the address and API key once; every profile then uses its own Jellyseerr user.</string>
-    <string name="seerr_text">The API key is in Jellyseerr under Settings, General. It is stored encrypted on this TV and only sent to Jellyseerr.</string>
+    <string name="setting_seerr_text">People on this server can request titles it does not have yet and see what becomes of them. Every profile uses its own Seerr user.</string>
+    <string name="seerr_plugin">Foyarr Companion %1$s</string>
+    <string name="seerr_plugin_text">The plugin Foyarr Companion %1$s on this server connects Foyarr to Seerr. There is nothing to enter here.</string>
+    <string name="seerr_plugin_ok">Seerr is connected.</string>
+    <string name="seerr_plugin_not_set_up">Seerr is not set up in the plugin yet. An admin enters its address and API key on the plugin’s page in the Jellyfin dashboard.</string>
+    <string name="seerr_plugin_unreachable">The plugin cannot reach Seerr right now.</string>
+    <string name="seerr_plugin_key">Seerr does not accept the API key in the plugin.</string>
+    <string name="seerr_plugin_check">Check again</string>
+    <string name="seerr_plugin_better">For devices outside your household the Jellyfin plugin Foyarr Companion is the better way: it keeps this key on the server.</string>
+    <string name="seerr_plugin_saved">The connection saved on this TV is not used while the plugin is there.</string>
+    <string name="seerr_text">The API key is in Seerr (formerly Jellyseerr) under Settings, General. It is stored encrypted on this TV and only sent to Seerr.</string>
     <string name="seerr_address">Address, for example requests.example.com</string>
     <string name="seerr_key">API key</string>
     <string name="seerr_key_kept">API key (saved; leave empty to keep it)</string>
+    <string name="seerr_headers">Is there a proxy of its own in front of Seerr? Its service token:</string>
+    <string name="seerr_header_kept">Saved; leave empty to keep it</string>
     <string name="seerr_incomplete">Enter the address and the API key.</string>
     <string name="seerr_checking">Checking…</string>
-    <string name="seerr_wrong_key">Jellyseerr does not accept this API key.</string>
-    <string name="seerr_not_seerr">There is no Jellyseerr at this address.</string>
-    <string name="seerr_proxy">The proxy in front of Jellyseerr asks for its own sign-in. Allow the same people there as for Jellyfin, then try again.</string>
-    <string name="seerr_unreachable">Jellyseerr could not be reached.</string>
-    <string name="seerr_remove">Remove Jellyseerr</string>
+    <string name="seerr_wrong_key">Seerr does not accept this API key.</string>
+    <string name="seerr_not_seerr">There is no Seerr at this address.</string>
+    <string name="seerr_proxy">The proxy in front of Seerr asks for its own sign-in. Enter its service token above, or sign in with your phone.</string>
+    <string name="seerr_sign_in">Sign in with the phone</string>
+    <string name="seerr_sign_in_title">Sign in to Seerr’s proxy</string>
+    <string name="seerr_sign_in_text">Scan the code and sign in on your phone, as you would to open Seerr in a browser.</string>
+    <string name="seerr_unreachable">Seerr could not be reached.</string>
+    <string name="seerr_remove">Remove Seerr</string>
     <string name="request_title">Not in your library. You can request:</string>
     <string name="request_other">Not the right one? Request a title</string>
     <string name="request_searching">Looking for titles you can request…</string>
     <string name="request_nothing">Nothing to request for this either.</string>
-    <string name="request_no_answer">Jellyseerr did not answer, so nothing can be requested right now.</string>
-    <string name="request_film">Request film</string>
-    <string name="request_series">Request all seasons</string>
+    <string name="request_action">Request</string>
+    <string name="request_sending">Requesting…</string>
+    <string name="request_seasons">Request seasons</string>
+    <string name="request_which_seasons">Which seasons?</string>
+    <string name="request_all_seasons">All missing seasons</string>
+    <string name="request_season">Season %1$d</string>
+    <string name="request_open_series">To the series</string>
     <string name="request_sent">Requested. You will see a note on the home screen when it arrives.</string>
     <string name="request_already">Already requested. You will see a note on the home screen when it arrives.</string>
-    <string name="request_not_allowed">Jellyseerr does not allow this request: your permissions or your limit.</string>
-    <string name="request_no_user">Your user is not in Jellyseerr yet. An admin can import it there under Users.</string>
-    <string name="request_failed">The request could not be sent.</string>
+    <string name="request_already_here">This is here already.</string>
+    <string name="request_not_allowed_films">Your user in Seerr may not request films.</string>
+    <string name="request_not_allowed_series">Your user in Seerr may not request series.</string>
+    <string name="request_quota">Your limit is used up: %1$s.</string>
+    <string name="request_quota_used">Requested so far: %1$s</string>
+    <string name="request_quota_unknown">Your limit is used up for now.</string>
+    <string name="request_blocked_text">This title is blocked in Seerr.</string>
+    <string name="request_no_user">Seerr does not know you yet. Ask the admin to import your user there.</string>
+    <string name="request_no_answer">Seerr is not answering.</string>
+    <string name="request_key">Seerr does not accept the API key any more. An admin can enter a new one.</string>
+    <string name="request_not_set_up">Requests are not set up on this server right now.</string>
+    <string name="request_proxy">The proxy in front of Seerr asks for its own sign-in. An admin can sign in under Settings, Requests.</string>
+    <string name="request_busy">That was a lot at once. Try again in a moment.</string>
     <string name="request_ok">OK</string>
+    <string name="request_arrived">“%1$s” is here now</string>
+    <string name="request_arrived_play">“%1$s” is here now: Play</string>
+    <string name="request_arrived_first">The first episodes of “%1$s” are here now</string>
+    <string name="request_declined">Request for “%1$s” was declined</string>
+    <plurals name="request_arrived_seasons">
+        <item quantity="one">“%1$s”, season %2$s is here now</item>
+        <item quantity="other">“%1$s”, seasons %2$s are here now</item>
+    </plurals>
+    <string name="row_requests">Your requests</string>
+    <string name="row_outside_trending">Trending but not here yet</string>
+    <string name="row_outside_coming_films">Coming soon: films</string>
+    <string name="row_outside_coming_series">Coming soon: series</string>
+    <string name="row_outside_popular">Popular on %1$s</string>
+    <string name="discover">Discover</string>
+    <string name="discover_empty">Nothing new to discover right now.</string>
+    <string name="discover_search">Search for a title</string>
+    <string name="request_missing">Missing</string>
+    <string name="request_waiting">Waiting for approval</string>
+    <string name="request_searching_state">Searching</string>
+    <string name="request_downloading">Downloading</string>
+    <string name="request_downloading_percent">Downloading · %1$d %%</string>
+    <string name="request_downloading_left">Downloading · %1$d %% · about %2$s left</string>
+    <string name="request_queued">In the download queue</string>
+    <string name="request_paused">Download paused · %1$d %%</string>
+    <string name="request_download_problem">The download has a problem</string>
+    <string name="request_preparing">Preparing</string>
+    <string name="request_episodes">%1$d of %2$d episodes</string>
+    <string name="request_ready">Ready</string>
+    <string name="request_declined_state">Declined</string>
+    <string name="request_failed_state">Did not work</string>
+    <string name="request_removed">Deleted</string>
+    <string name="request_blocked">Blocked</string>
+    <string name="request_no_date">No release date yet</string>
     <string name="request_state_requested">Requested</string>
     <string name="request_state_partly">Partly here</string>
-    <string name="request_state_here">Here soon or already</string>
-    <string name="request_state_blocked">Not available for requests</string>
-    <string name="request_arrived">“%1$s” is here</string>
-    <string name="request_declined">Request for “%1$s” was declined</string>
+    <string name="request_state_here">Here</string>
+    <string name="request_4k">4K · %1$s</string>
+    <string name="release_digital">Out digitally on %1$s</string>
+    <string name="release_physical">Out on disc on %1$s</string>
+    <string name="release_cinema">In cinemas on %1$s</string>
+    <string name="release_tv">Starts on %1$s</string>
+    <string name="release_other">Out on %1$s</string>
+    <string name="seasons_list_two">%1$s and %2$s</string>
+    <string name="seasons_list_range">%1$d to %2$d</string>
+    <string name="seasons_specials">Specials</string>
+    <string name="seasons_part">%1$s %2$s</string>
+    <string name="seasons_part_numbers">%1$s %2$s (%3$s)</string>
+    <string name="seasons_part_only_numbers">%1$s with %2$s</string>
+    <string name="film_one">Film</string>
+    <string name="series_one">Series</string>
+    <string name="seasons_from">from %1$s</string>
+    <plurals name="seasons_named">
+        <item quantity="one">Season %1$s</item>
+        <item quantity="other">Seasons %1$s</item>
+    </plurals>
+    <plurals name="seasons_here">
+        <item quantity="one">here</item>
+        <item quantity="other">here</item>
+    </plurals>
+    <plurals name="seasons_downloading">
+        <item quantity="one">downloading</item>
+        <item quantity="other">downloading</item>
+    </plurals>
+    <plurals name="seasons_preparing">
+        <item quantity="one">being prepared</item>
+        <item quantity="other">being prepared</item>
+    </plurals>
+    <plurals name="seasons_waiting">
+        <item quantity="one">waiting for approval</item>
+        <item quantity="other">waiting for approval</item>
+    </plurals>
+    <plurals name="seasons_partly">
+        <item quantity="one">partly here</item>
+        <item quantity="other">partly here</item>
+    </plurals>
+    <plurals name="seasons_not_released">
+        <item quantity="one">not out yet</item>
+        <item quantity="other">not out yet</item>
+    </plurals>
+    <plurals name="seasons_searching">
+        <item quantity="one">being searched for</item>
+        <item quantity="other">being searched for</item>
+    </plurals>
+    <plurals name="seasons_failed">
+        <item quantity="one">did not work</item>
+        <item quantity="other">did not work</item>
+    </plurals>
+    <plurals name="seasons_declined">
+        <item quantity="one">declined</item>
+        <item quantity="other">declined</item>
+    </plurals>
+    <plurals name="seasons_removed">
+        <item quantity="one">deleted</item>
+        <item quantity="other">deleted</item>
+    </plurals>
+    <plurals name="seasons_blocked">
+        <item quantity="one">blocked</item>
+        <item quantity="other">blocked</item>
+    </plurals>
+    <plurals name="seasons_missing">
+        <item quantity="one">missing</item>
+        <item quantity="other">missing</item>
+    </plurals>
+    <plurals name="request_quota_films">
+        <item quantity="one">%1$d of %2$d film in %3$d days</item>
+        <item quantity="other">%1$d of %2$d films in %3$d days</item>
+    </plurals>
+    <plurals name="request_quota_seasons">
+        <item quantity="one">%1$d of %2$d season in %3$d days</item>
+        <item quantity="other">%1$d of %2$d seasons in %3$d days</item>
+    </plurals>
+    <plurals name="request_quota_films_ever">
+        <item quantity="one">%1$d of %2$d film</item>
+        <item quantity="other">%1$d of %2$d films</item>
+    </plurals>
+    <plurals name="request_quota_seasons_ever">
+        <item quantity="one">%1$d of %2$d season</item>
+        <item quantity="other">%1$d of %2$d seasons</item>
+    </plurals>
     <string name="coming_soon">Coming soon</string>
     <string name="coming_soon_empty">Jellyfin knows of no upcoming episodes.</string>
     <string name="coming_today">Today, %1$s</string>

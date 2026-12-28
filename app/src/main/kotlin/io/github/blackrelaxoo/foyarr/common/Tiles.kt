@@ -1,15 +1,11 @@
 package io.github.blackrelaxoo.foyarr.common
 
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,7 +19,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import io.github.blackrelaxoo.foyarr.rail.railRow
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,13 +31,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -49,17 +48,18 @@ import coil3.compose.AsyncImage
 import io.github.blackrelaxoo.foyarr.R
 import io.github.blackrelaxoo.foyarr.core.data.library.ImageRef
 import io.github.blackrelaxoo.foyarr.core.data.library.ItemKind
+import io.github.blackrelaxoo.foyarr.core.data.library.MediaItem
 import io.github.blackrelaxoo.foyarr.core.data.settings.GridImage
 import io.github.blackrelaxoo.foyarr.core.data.settings.GridSize
 import io.github.blackrelaxoo.foyarr.core.data.settings.LibraryView
 import io.github.blackrelaxoo.foyarr.core.data.settings.WatchedMarks
-import io.github.blackrelaxoo.foyarr.core.data.library.MediaItem
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrColors
-import io.github.blackrelaxoo.foyarr.core.designsystem.LocalAccent
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrDimens
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrType
+import io.github.blackrelaxoo.foyarr.core.designsystem.LocalAccent
 import io.github.blackrelaxoo.foyarr.core.designsystem.focusFrame
 import io.github.blackrelaxoo.foyarr.core.designsystem.remoteClickable
+import io.github.blackrelaxoo.foyarr.rail.railRow
 
 /** Loads artwork in the size it is shown. */
 class Images(val loader: ImageLoader, private val address: (ImageRef, Int, Int?) -> String?) {
@@ -179,10 +179,12 @@ fun PosterTile(
     }
 }
 
-/** A poster of something that is not in the library (Jellyseerr); the title stays when there is no picture. */
+/** A poster of something that is not in the library (Seerr); the title stays when there is no picture. */
 @Composable
-fun OutsideTile(name: String, subtitle: String?, url: String?, tag: String, images: Images, onClick: () -> Unit) {
+fun OutsideTile(name: String, subtitle: String?, poster: ImageRef?, tag: String, images: Images, onClick: () -> Unit) {
     val width = Tiles.Poster
+    val density = LocalDensity.current
+    val url = poster?.let { images.url(it, with(density) { width.roundToPx() }, with(density) { (width * 1.5f).roundToPx() }) }
     var broken by remember(url) { mutableStateOf(false) }
     Column(Modifier.width(width).testTag(tag)) {
         Box(Modifier.focusFrame(FoyarrDimens.TileRadius).remoteClickable(onClick = onClick).semantics { contentDescription = listOfNotNull(name, subtitle).joinToString(", ") }) {

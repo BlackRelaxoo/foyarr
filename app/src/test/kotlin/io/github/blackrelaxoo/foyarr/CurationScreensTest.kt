@@ -207,7 +207,9 @@ class CurationScreensTest {
         shot("47-home-section-menu-en")
         press(Key.DirectionDown)
         press(Key.DirectionCenter)
-        assertEquals(HomeSection.CURATED, sections.ordered()[5])
+        // One place up in the list on the screen; sections that are not there yet (Live TV, requests) stay where they are.
+        assertEquals("section-requests is only there with Seerr", 0, compose.onAllNodesWithTag("section-requests").fetchSemanticsNodes().size)
+        assertEquals(sections.ordered().indexOf(HomeSection.SEASON_PREMIERES) - 1, sections.ordered().indexOf(HomeSection.CURATED))
         compose.onNodeWithTag("section-curated").assertIsFocused()
         press(Key.DirectionCenter)
         press(Key.DirectionCenter)
