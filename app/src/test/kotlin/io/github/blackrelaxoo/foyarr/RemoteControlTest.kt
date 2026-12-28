@@ -237,7 +237,7 @@ class RemoteControlTest {
         remote.message(user, "Das Essen ist fertig!", header = "Küche")
         until("the message") { has("remote-notice") }
         assertTrue(says("Küche") && says("Das Essen ist fertig!"))
-        fake.shot("128-remote-message-home")
+        fake.shot("132-remote-message-home")
         until("gone after its time") { !has("remote-notice") }
 
         remote.play(user, listOf(film))
@@ -247,7 +247,7 @@ class RemoteControlTest {
         until("the first") { says("Der Server startet in zehn Minuten neu.") }
         assertTrue("the server's own header in the app's language", says("Message from the server"))
         assertFalse("one at a time", says("Und zwar wirklich."))
-        fake.shot("129-remote-message-film")
+        fake.shot("133-remote-message-film")
         // The keys belong to the film as ever.
         fake.press(Key.MediaPlayPause)
         until("paused with the remote") { now?.playing == false }
@@ -266,7 +266,7 @@ class RemoteControlTest {
         remote.message(user, "Heute Abend ab 22 Uhr bekommt der Server neue Festplatten. Filme und Serien sind dann für etwa zwei Stunden nicht da. ".repeat(4), timeoutMs = null)
         until("the message") { has("remote-notice") }
         assertTrue(says("Nachricht vom Server"))
-        fake.shot("130-remote-message-long-de")
+        fake.shot("134-remote-message-long-de")
         settle()
         assertTrue("long enough to read it", has("remote-notice"))
         until("gone") { !has("remote-notice") }

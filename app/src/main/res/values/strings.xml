@@ -84,6 +84,9 @@
     <string name="profiles_new">New profile</string>
     <string name="profiles_new_text">Add someone with their Jellyfin account.</string>
     <string name="profiles_last">Last: %1$s, %2$s left</string>
+    <string name="profiles_then">Then: %1$s</string>
+    <string name="profiles_then_search">Then: search for “%1$s”</string>
+    <string name="search_not_for">This title is not available for %1$s.</string>
     <string name="profiles_options_hint">Hold OK for options</string>
     <string name="duration_hours_minutes">%1$d h %2$d min</string>
     <string name="duration_minutes">%1$d min</string>
@@ -708,7 +711,7 @@
     <string name="details_trailer_online">%1$s (opens another app)</string>
     <string name="trailer_no_app">No app on this TV can open trailers from the web.</string>
     <string name="setting_system_search">Titles in the TV\'s search</string>
-    <string name="setting_system_search_text">The TV\'s own search finds titles of the last profile without a PIN. Only on TVs whose search asks apps (classic Android TV); Google TV and Fire TV do not.</string>
+    <string name="setting_system_search_text">The TV\'s own search finds titles of the last profile without a PIN. Only on TVs whose search asks apps (classic Android TV); Google TV and Fire TV do not. A title from there first asks who is watching.</string>
     <string name="pause_watching">You\'re watching</string>
     <string name="pause_ends_at">Ends at %1$s if you continue now</string>
     <string name="settings_group_saver">Pause and screensaver</string>

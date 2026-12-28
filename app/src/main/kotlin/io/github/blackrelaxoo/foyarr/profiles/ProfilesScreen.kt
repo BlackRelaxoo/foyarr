@@ -74,6 +74,8 @@ fun ProfilesScreen(
     onAdd: () -> Unit,
     onDiagnostics: () -> Unit,
     onBackdrop: (HttpUrl?) -> Unit,
+    /** What opens once somebody is chosen: "Then: Perihel" (the TV's own search). */
+    then: String? = null,
 ) {
     val profiles = entries.map { it.profile }
     // With several servers the servers' names stand where "Who's watching?" stands otherwise,
@@ -101,12 +103,10 @@ fun ProfilesScreen(
         ProfileHeader(current?.name ?: stringResource(R.string.profiles_new), subtitle)
 
         if (!grouped) {
-            Text(
-                stringResource(R.string.profiles_title),
-                style = FoyarrType.RowTitle,
-                color = FoyarrColors.Text,
-                modifier = Modifier.padding(start = FoyarrDimens.SideMargin, top = FoyarrDimens.RowTitleTop),
-            )
+            Row(Modifier.padding(start = FoyarrDimens.SideMargin, top = FoyarrDimens.RowTitleTop, end = FoyarrDimens.SideMargin), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(stringResource(R.string.profiles_title), style = FoyarrType.RowTitle, color = FoyarrColors.Text, modifier = Modifier.alignByBaseline())
+                if (then != null) ThenLine(then, Modifier.alignByBaseline())
+            }
         }
         LazyRow(
             modifier = Modifier.padding(top = if (grouped) FoyarrDimens.RowTitleTop else FoyarrDimens.TilesTop).testTag("profiles"),
@@ -147,12 +147,11 @@ fun ProfilesScreen(
                 }
             }
         }
-        Text(
-            stringResource(R.string.profiles_options_hint),
-            style = FoyarrType.Small,
-            color = FoyarrColors.TextMuted,
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = FoyarrDimens.SideMargin, bottom = 28.dp),
-        )
+        Column(Modifier.align(Alignment.BottomStart).padding(start = FoyarrDimens.SideMargin, bottom = 28.dp, end = FoyarrDimens.SideMargin)) {
+            // Several servers: their names stand where the title stands otherwise.
+            if (grouped && then != null) ThenLine(then, Modifier.padding(bottom = 6.dp))
+            Text(stringResource(R.string.profiles_options_hint), style = FoyarrType.Small, color = FoyarrColors.TextMuted)
+        }
     }
     LaunchedEffect(Unit) {
         withFrameNanos { } // lazy items are attached during the first layout
@@ -160,6 +159,10 @@ fun ProfilesScreen(
         runCatching { requester(target).requestFocus() }
     }
 }
+
+@Composable
+private fun ThenLine(text: String, modifier: Modifier) =
+    Text(text, style = FoyarrType.Body, color = FoyarrColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier.testTag("profiles-then"))
 
 /** A 220 px tile with the name under it. OK chooses; holding OK or the menu key opens options. */
 @Composable

@@ -53,6 +53,7 @@ import io.github.blackrelaxoo.foyarr.common.rememberPlaylistPicker
 import io.github.blackrelaxoo.foyarr.common.rememberScreenReader
 import io.github.blackrelaxoo.foyarr.common.screensaverKey
 import io.github.blackrelaxoo.foyarr.core.auth.signin.SignInState
+import io.github.blackrelaxoo.foyarr.core.data.remote.RemoteCommand
 import io.github.blackrelaxoo.foyarr.core.data.profiles.Profile
 import io.github.blackrelaxoo.foyarr.core.data.profiles.ProfileSignIn
 import io.github.blackrelaxoo.foyarr.core.data.settings.DeviceSettings
@@ -107,6 +108,7 @@ import io.github.blackrelaxoo.foyarr.rail.RailState
 import io.github.blackrelaxoo.foyarr.remote.PhoneConnected
 import io.github.blackrelaxoo.foyarr.remote.RemoteNoticeOverlay
 import io.github.blackrelaxoo.foyarr.search.SearchRoute
+import io.github.blackrelaxoo.foyarr.search.SystemRequest
 import io.github.blackrelaxoo.foyarr.settings.SettingsRoute
 import io.github.blackrelaxoo.foyarr.update.UpdateRoute
 import io.github.blackrelaxoo.foyarr.signin.AdvancedOptionsScreen
@@ -131,6 +133,7 @@ fun FoyarrAppUi(container: AppContainer) {
         container.remote.app = app
         container.onScreen.value = true
         onStopOrDispose {
+            if (activity?.isChangingConfigurations != true) app.forgetWanted()
             // A new activity may have taken over already.
             if (container.remote.app === app) {
                 container.remote.app = null
@@ -152,6 +155,13 @@ fun FoyarrAppUi(container: AppContainer) {
             if (device.clock.inMenus()) MenuClockOverlay(app)
             PhoneConnected(container)
             RemoteNoticeOverlay(container.remote.notices, phoneConnected = phone.connected)
+            app.notFor?.let { name ->
+                val text = stringResource(R.string.search_not_for, name)
+                LaunchedEffect(name) {
+                    container.remote.notices.show(RemoteCommand.Message(null, text, null))
+                    app.saidNotFor()
+                }
+            }
             LoadingLine(loading, Modifier.align(Alignment.TopStart))
         }
     }
@@ -334,6 +344,12 @@ private fun Destinations(
                     entries = pickerEntries(profiles, servers, device.profileOrder, container::serverOf),
                     lastWatched = lastWatched,
                     focusId = current.focusId,
+                    then = app.wanted?.let { wanted ->
+                        when (val request = wanted.request) {
+                            is SystemRequest.Item -> wanted.title?.let { stringResource(R.string.profiles_then, it) }
+                            is SystemRequest.Search -> stringResource(R.string.profiles_then_search, request.term)
+                        }
+                    },
                     imageServer = { container.serverOf(it)?.address },
                     imageLoader = container.imageLoader,
                     onChoose = app::choose,

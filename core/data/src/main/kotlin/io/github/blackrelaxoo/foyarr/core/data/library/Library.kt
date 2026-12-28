@@ -97,6 +97,9 @@ interface LibraryRepository : UserDataRemote {
     /** One item with its people, or null. */
     suspend fun item(itemId: String): MediaItem?
 
+    /** Whether this user may see the title: [Lookup.item] is null if the server says no. Null without an answer. */
+    suspend fun lookUp(itemId: String): Lookup? = item(itemId)?.let(::Lookup)
+
     /** Everything the details page of a film, episode, series or collection shows. */
     suspend fun details(itemId: String): ItemDetails?
 
@@ -240,6 +243,9 @@ data class AfterFilm(val title: MediaItem, val play: MediaItem, val why: Suggest
  * My list.
  */
 data class Activity(val watched: List<Pair<String, Long>>, val loved: List<String>)
+
+/** The server's answer about one title for one user: null if there is no such title for them. */
+data class Lookup(val item: MediaItem?)
 
 /** One profile's view of the library through the Jellyfin SDK. */
 class SdkLibraryRepository(
@@ -766,6 +772,14 @@ class SdkLibraryRepository(
 
     override suspend fun item(itemId: String): MediaItem? = call {
         api.libraryApi.getItem(itemId = itemId.toUUID(), userId = user).content.toMediaItem()
+    }
+
+    override suspend fun lookUp(itemId: String): Lookup? = call {
+        try {
+            Lookup(api.libraryApi.getItem(itemId = itemId.toUUID(), userId = user).content.toMediaItem())
+        } catch (e: InvalidStatusException) {
+            if (e.status == 404) Lookup(null) else throw e
+        }
     }
 
     override suspend fun details(itemId: String): ItemDetails? = call {

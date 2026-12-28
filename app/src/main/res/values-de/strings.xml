@@ -84,6 +84,9 @@
     <string name="profiles_new">Neues Profil</string>
     <string name="profiles_new_text">Füge jemanden mit seinem Jellyfin-Konto hinzu.</string>
     <string name="profiles_last">Zuletzt %1$s, noch %2$s</string>
+    <string name="profiles_then">Danach: %1$s</string>
+    <string name="profiles_then_search">Danach: Suche nach „%1$s“</string>
+    <string name="search_not_for">Dieser Titel ist für %1$s nicht verfügbar.</string>
     <string name="profiles_options_hint">OK gedrückt halten für Optionen</string>
     <string name="duration_hours_minutes">%1$d Std. %2$d Min.</string>
     <string name="duration_minutes">%1$d Min.</string>
@@ -708,7 +711,7 @@
     <string name="details_trailer_online">%1$s (öffnet eine andere App)</string>
     <string name="trailer_no_app">Keine App auf diesem Fernseher kann Trailer aus dem Netz öffnen.</string>
     <string name="setting_system_search">Titel in der Suche des Fernsehers</string>
-    <string name="setting_system_search_text">Die Suche des Fernsehers findet Titel des zuletzt genutzten Profils ohne PIN. Nur auf Fernsehern, deren Suche Apps fragt (klassisches Android TV); Google TV und Fire TV tun das nicht.</string>
+    <string name="setting_system_search_text">Die Suche des Fernsehers findet Titel des zuletzt genutzten Profils ohne PIN. Nur auf Fernsehern, deren Suche Apps fragt (klassisches Android TV); Google TV und Fire TV tun das nicht. Bei einem Titel von dort fragt Foyarr zuerst, wer schaut.</string>
     <string name="pause_watching">Du schaust</string>
     <string name="pause_ends_at">Endet um %1$s, wenn du jetzt weiterschaust</string>
     <string name="settings_group_saver">Pause und Bildschirmschoner</string>

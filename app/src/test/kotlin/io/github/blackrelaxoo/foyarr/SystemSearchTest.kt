@@ -97,29 +97,110 @@ class SystemSearchTest {
     }
 
     @Test
-    fun `a result opens the title in the last profile, from the picker too`() {
-        val c = container()
-        c.profiles.markUsed("b")
-        c.settings.updateDevice { it.copy(startScreen = StartScreen.ALWAYS_ASK) }
-        val app = AppViewModel(c)
-        assertEquals(Destination.Profiles("b"), app.destination.value)
-        c.systemRequests.value = SystemRequest.Item(id1)
-        assertEquals(Destination.Details("b", id1), app.destination.value)
-        app.back("b")
-        assertEquals(Destination.Home("b"), app.destination.value)
-        c.systemRequests.value = SystemRequest.Search("perihel")
-        assertEquals(Destination.Search("b", "perihel"), app.destination.value)
+    fun `a result always asks who is watching first, whatever the settings say`() {
+        for (screen in StartScreen.entries) {
+            val c = container()
+            c.profiles.markUsed("b")
+            c.settings.updateDevice { it.copy(startScreen = screen) }
+            // Android starts Foyarr for the result.
+            c.systemRequests.value = SystemRequest.Item(id1)
+            val app = AppViewModel(c)
+            assertEquals(Destination.Profiles("b"), app.destination.value)
+            assertNull("nobody is in", c.activeProfileId)
+            assertNull(c.systemRequests.value)
+            app.choose(c.profiles.profiles.value.first { it.id == "a" })
+            assertEquals("in the chosen profile, not the last one", Destination.Details("a", id1), app.destination.value)
+            assertNull(app.wanted)
+            app.back("a")
+            assertEquals(Destination.Home("a"), app.destination.value)
+        }
     }
 
     @Test
-    fun `a result never opens a profile with a PIN`() {
+    fun `with one profile too, and a search text goes the same way`() {
         val c = container()
-        c.profiles.markUsed("b")
+        c.profiles.remove("b")
+        val app = AppViewModel(c)
+        assertEquals(Destination.Home("a"), app.destination.value)
+        c.systemRequests.value = SystemRequest.Search("perihel")
+        assertEquals(Destination.Profiles("a"), app.destination.value)
+        app.choose(c.profiles.profiles.value.single())
+        assertEquals(Destination.Search("a", "perihel"), app.destination.value)
+    }
+
+    @Test
+    fun `a profile with a PIN opens the title after the PIN, and Back from the PIN keeps it`() {
+        val c = container()
+        c.profiles.markUsed("a")
         c.profiles.setPin("b", "1234")
         val app = AppViewModel(c)
-        val before = app.destination.value
         c.systemRequests.value = SystemRequest.Item(id1)
-        assertEquals(before, app.destination.value)
-        assertNull(c.systemRequests.value)
+        val locked = c.profiles.profiles.value.first { it.id == "b" }
+        app.choose(locked)
+        val pin = Destination.Pin("b", PinPurpose.UNLOCK)
+        assertEquals(pin, app.destination.value)
+        app.leavePin(pin)
+        assertEquals(Destination.Profiles("b"), app.destination.value)
+        app.choose(locked)
+        app.unlocked(locked, PinPurpose.UNLOCK)
+        assertEquals(Destination.Details("b", id1), app.destination.value)
+    }
+
+    @Test
+    fun `left without a choice it is forgotten, and a second result replaces the first`() {
+        val c = container()
+        val app = AppViewModel(c)
+        c.systemRequests.value = SystemRequest.Item(id1)
+        app.forgetWanted()
+        app.choose(c.profiles.profiles.value.first())
+        assertEquals(Destination.Home("a"), app.destination.value)
+        c.systemRequests.value = SystemRequest.Item(id1)
+        c.systemRequests.value = SystemRequest.Item(id2)
+        app.choose(c.profiles.profiles.value.first())
+        assertEquals(Destination.Details("a", id2), app.destination.value)
+    }
+
+    @Test
+    fun `a profile on another server gets its home and is told so`() {
+        val c = container()
+        c.servers.save(ServerConfig(ServerAddress.parse("https://localhost:2")!!, id = "away"))
+        c.profiles.save(Profile("c", "away", "Robin"), "token-c")
+        c.servers.select("home")
+        c.profiles.markUsed("a")
+        val app = AppViewModel(c)
+        c.systemRequests.value = SystemRequest.Item(id1)
+        app.choose(c.profiles.profiles.value.first { it.id == "c" })
+        assertEquals(Destination.Home("c"), app.destination.value)
+        assertEquals("Robin", app.notFor)
+    }
+
+    @Test
+    fun `a sign-in is left alone, the title waits until it is done`() {
+        val c = container()
+        val app = AppViewModel(c)
+        app.go(Destination.AddProfile)
+        c.systemRequests.value = SystemRequest.Item(id1)
+        assertEquals(Destination.AddProfile, app.destination.value)
+        val new = Profile("d", "home", "Kim")
+        c.profiles.save(new, "token-d")
+        app.profileAdded(new)
+        app.choose(new)
+        assertEquals(Destination.Details("d", id1), app.destination.value)
+
+        val away = Destination.SignInAgain(Destination.Home("d"))
+        app.go(away)
+        c.systemRequests.value = SystemRequest.Item(id2)
+        assertEquals(away, app.destination.value)
+        app.returnAfterSignIn(away.returnTo)
+        assertEquals("then it asks who", Destination.Profiles("d"), app.destination.value)
+    }
+
+    @Test
+    fun `without a server or a profile there is nothing to open`() {
+        val empty = AppContainer(ApplicationProvider.getApplicationContext(), store)
+        empty.systemRequests.value = SystemRequest.Item(id1)
+        val app = AppViewModel(empty)
+        assertEquals(Destination.Setup, app.destination.value)
+        assertNull(app.wanted)
     }
 }

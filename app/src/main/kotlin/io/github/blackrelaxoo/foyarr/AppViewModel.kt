@@ -8,6 +8,7 @@ import io.github.blackrelaxoo.foyarr.core.data.profiles.PinCheck
 import io.github.blackrelaxoo.foyarr.core.data.library.ParentalRating
 import io.github.blackrelaxoo.foyarr.core.data.library.ItemKind
 import io.github.blackrelaxoo.foyarr.core.data.library.ProxyExpiredException
+import io.github.blackrelaxoo.foyarr.details.itemDestination
 import io.github.blackrelaxoo.foyarr.search.SystemRequest
 import io.github.blackrelaxoo.foyarr.search.SystemSearch
 import kotlinx.coroutines.flow.filterNotNull
@@ -330,6 +331,11 @@ class AppViewModel(private val container: AppContainer, saved: SavedStateHandle?
         val server = container.servers.server.value ?: return go(Destination.Setup)
         val all = container.profiles.profiles.value
         val last = container.profiles.lastUsed()
+        // Opened by the TV's search: that asks who is watching, whatever the settings say.
+        container.systemRequests.value?.takeIf { all.isNotEmpty() }?.let { request ->
+            container.systemRequests.value = null
+            return fromSystem(request)
+        }
         if (reopened) return backToProfiles(waiting?.profileId ?: last?.id)
         // Nobody is in, also when this process has seen someone before.
         container.activeProfileId = null
@@ -733,7 +739,12 @@ class AppViewModel(private val container: AppContainer, saved: SavedStateHandle?
         reopened = false
         val place = waiting
         waiting = null
-        if (place?.profileId == profile.id) {
+        val asked = wanted
+        wanted = null
+        if (asked != null) {
+            place?.keys?.mapTo(abandoned) { it.name }
+            openWanted(profile, asked)
+        } else if (place?.profileId == profile.id) {
             // Closed by Android in the background: back where the same person was.
             history.addAll(place.history)
             dropped = place.dropped
@@ -864,15 +875,20 @@ class AppViewModel(private val container: AppContainer, saved: SavedStateHandle?
     /** Back, the end of the film, or the app went to the background: where playing started, with the title focused. */
     fun playbackEnded(profileId: String, itemId: String, reports: Job?) {
         lastPlayback = reports
+        forgetPlayback()
+        val next = afterPlayback(profileId, itemId, history.removeLastOrNull())
+        // Home looks for the title once per visit, and this is a new one.
+        if (next is Destination.Home) screenKeys.remove(dropped + history.size to next)?.let(abandoned::add)
+        go(next)
+    }
+
+    /** What only counts from one title to the next. */
+    private fun forgetPlayback() {
         sleep = null
         suggestedAlone = false
         soundFromServer = false
         preload?.cancel()
         preload = null
-        val next = afterPlayback(profileId, itemId, history.removeLastOrNull())
-        // Home looks for the title once per visit, and this is a new one.
-        if (next is Destination.Home) screenKeys.remove(dropped + history.size to next)?.let(abandoned::add)
-        go(next)
     }
 
     /** Where playing [itemId] leads back to: the screen it was started [from]; at home the title has the focus. */
@@ -894,7 +910,10 @@ class AppViewModel(private val container: AppContainer, saved: SavedStateHandle?
             container.musicSignedInAgain()
             container.remote.retryNow()
         }
+        // The TV's search asked for something meanwhile: that comes first, and it asks who is watching.
+        if (wanted != null) return askWho()
         go(returnTo)
+        if (returnTo == unanswered) profileOf(returnTo)?.let { lookUp(it, returnTo as Destination.Details) }
     }
 
     fun removePin(profile: Profile) {
@@ -1042,6 +1061,114 @@ class AppViewModel(private val container: AppContainer, saved: SavedStateHandle?
         return sent
     }
 
+    /**
+     * What the TV's own search asked for, until somebody has said who is watching. [title] once the
+     * name is known; [serverKey] the server it is on.
+     */
+    data class Wanted(val request: SystemRequest, val serverKey: String?, val title: String? = null)
+
+    /** Waits on the picker; whoever comes in gets it. */
+    var wanted by mutableStateOf<Wanted?>(null)
+        private set
+
+    /** The name of the person who may not see the title the TV's search asked for, until that was said. */
+    var notFor by mutableStateOf<String?>(null)
+        private set
+
+    fun saidNotFor() {
+        notFor = null
+    }
+
+    /**
+     * A result or a search from the TV's own search. It always asks who is watching first (owner,
+     * 2026-12-28), also with one profile: the search spoke for the last person, and somebody else may
+     * hold the remote control. Screens for signing in are left alone; it waits until they are done.
+     */
+    private fun fromSystem(request: SystemRequest) {
+        val server = container.servers.server.value ?: return
+        if (container.profiles.profiles.value.isEmpty()) return
+        val spoke = SystemSearch.profile(container)
+        val spokeOn = spoke?.let(container::serverOf)?.key
+        val asked = Wanted(request, spokeOn)
+        wanted = asked
+        unanswered = null
+        AppLog.i(TAG, "Opened from the TV's search")
+        val current = destination.value
+        val signingIn = current is Destination.SignInAgain || current is Destination.Connect || current is Destination.AddProfile ||
+            current is Destination.AddServer || current is Destination.Advanced
+        if (!signingIn) askWho()
+        // Only the name the TV's search showed itself, so nobody else's titles appear on the picker.
+        if (request is SystemRequest.Item && spoke != null && spokeOn == server.key) {
+            viewModelScope.launch {
+                val title = try {
+                    container.library(spoke)?.lookUp(request.itemId)?.item?.name
+                } catch (_: ProxyExpiredException) {
+                    null
+                }
+                if (title != null && wanted === asked) wanted = asked.copy(title = title)
+            }
+        }
+    }
+
+    private fun askWho() {
+        val focus = container.activeProfileId ?: waiting?.profileId ?: container.profiles.lastUsed()?.id
+        forgetPlayback()
+        // A child gets the picker without a PIN; the others stay behind an adult's (C4).
+        reopened = true
+        backToProfiles(focus)
+    }
+
+    /** The app left the screen before anybody was chosen: the title does not open later by surprise. */
+    fun forgetWanted() {
+        wanted = null
+    }
+
+    private fun openWanted(profile: Profile, asked: Wanted) {
+        val request = asked.request
+        when {
+            request is SystemRequest.Search -> section(profile.id, Destination.Search(profile.id, request.term))
+            asked.serverKey != null && container.serverOf(profile)?.key != asked.serverKey -> notFor(profile)
+            request is SystemRequest.Item -> {
+                val page = Destination.Details(profile.id, request.itemId)
+                section(profile.id, page)
+                lookUp(profile, page)
+            }
+        }
+    }
+
+    private fun notFor(profile: Profile) {
+        section(profile.id, Destination.Home(profile.id))
+        notFor = profile.name
+    }
+
+    /** The page from the TV's search the server has not said yes or no to; asked again after the proxy's sign-in. */
+    private var unanswered: Destination? = null
+
+    /** Whether [profile] may see what [page] shows, and whether that is a page at all. */
+    private fun lookUp(profile: Profile, page: Destination.Details) {
+        unanswered = page
+        viewModelScope.launch {
+            val found = try {
+                container.library(profile)?.lookUp(page.itemId)
+            } catch (_: ProxyExpiredException) {
+                return@launch
+            }
+            if (unanswered !== page) return@launch
+            unanswered = null
+            // Without an answer the page says so itself.
+            if (found == null || destination.value != page) return@launch
+            val better = found.item?.let { itemDestination(profile.id, it) }
+            when {
+                better is Destination.Details -> Unit
+                better != null && opensHere(better) -> go(better)
+                else -> notFor(profile)
+            }
+        }
+    }
+
+    private fun profileOf(screen: Destination): Profile? =
+        (screen as? ProfileScreen)?.profileId?.let { id -> container.profiles.profiles.value.firstOrNull { it.id == id } }
+
     init {
         // Last, so every field above is ready for entering a profile at once.
         start()
@@ -1053,23 +1180,6 @@ class AppViewModel(private val container: AppContainer, saved: SavedStateHandle?
                 container.systemRequests.value = null
                 fromSystem(request)
             }
-        }
-    }
-
-    /**
-     * A result or a search from the TV's own search: in the profile on screen, or else in the last
-     * profile used if it has no PIN (the one the TV's search spoke for). Sign-in screens are left alone.
-     */
-    private fun fromSystem(request: SystemRequest) {
-        val current = destination.value
-        if (current !is ProfileScreen && current !is Destination.Profiles) return
-        val active = container.activeProfileId?.let { id -> container.profiles.profiles.value.firstOrNull { it.id == id } }
-        val profile = active ?: SystemSearch.profileFor(kidsInside() ?: container.profiles.lastUsed())?.takeIf { container.serverOf(it) != null } ?: return
-        if (active == null) enter(profile)
-        AppLog.i(TAG, "Opened from the TV's search")
-        when (request) {
-            is SystemRequest.Item -> open(Destination.Details(profile.id, request.itemId))
-            is SystemRequest.Search -> section(profile.id, Destination.Search(profile.id, request.term))
         }
     }
 
