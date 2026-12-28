@@ -302,6 +302,13 @@ object StreamChooser {
     }
 }
 
+/** The TV's volume in percent, null where the TV or a receiver decides and the app cannot know. */
+data class SoundLevel(val percent: Int?, val muted: Boolean = false) {
+    companion object {
+        val UNKNOWN = SoundLevel(null)
+    }
+}
+
 /**
  * [PlaybackApi] through the Jellyfin SDK, for one profile. A progress or stop report that does not
  * reach the server is kept in [pending] and sent later by `PositionSync`; one that arrives removes
@@ -313,6 +320,8 @@ class JellyfinPlayback(
     private val userId: String,
     token: String,
     private val pending: PendingPositions? = null,
+    /** How loud this TV is, for the slider in other apps. */
+    private val sound: () -> SoundLevel = { SoundLevel.UNKNOWN },
     private val clock: () -> Long = System::currentTimeMillis,
 ) : PlaybackApi {
     private val api = apis.create(address, token)
@@ -361,6 +370,7 @@ class JellyfinPlayback(
     }
 
     override suspend fun reportStart(stream: PlaybackStream, positionMs: Long, paused: Boolean) = report("start") {
+        val sound = sound()
         api.sessionApi.reportPlaybackStart(
             PlaybackStartInfo(
                 canSeek = !stream.live,
@@ -369,7 +379,8 @@ class JellyfinPlayback(
                 mediaSourceId = stream.mediaSourceId,
                 playSessionId = stream.playSessionId,
                 isPaused = paused,
-                isMuted = false,
+                isMuted = sound.muted,
+                volumeLevel = sound.percent,
                 positionTicks = positionMs * TICKS_PER_MS,
                 playMethod = stream.info.delivery.playMethod(),
                 repeatMode = RepeatMode.REPEAT_NONE,
@@ -381,6 +392,7 @@ class JellyfinPlayback(
     }
 
     override suspend fun reportProgress(stream: PlaybackStream, positionMs: Long, paused: Boolean) = report("progress", stream, positionMs) {
+        val sound = sound()
         api.sessionApi.reportPlaybackProgress(
             PlaybackProgressInfo(
                 canSeek = !stream.live,
@@ -389,7 +401,8 @@ class JellyfinPlayback(
                 mediaSourceId = stream.mediaSourceId,
                 playSessionId = stream.playSessionId,
                 isPaused = paused,
-                isMuted = false,
+                isMuted = sound.muted,
+                volumeLevel = sound.percent,
                 positionTicks = positionMs * TICKS_PER_MS,
                 playMethod = stream.info.delivery.playMethod(),
                 repeatMode = RepeatMode.REPEAT_NONE,

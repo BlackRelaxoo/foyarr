@@ -83,7 +83,7 @@ data class MediaItem(
     val people: List<Credit> = emptyList(),
     /** Albums: who made it. */
     val artist: String? = null,
-    /** A playlist of songs, not of films. */
+    /** A song, or a playlist of songs and not of films. */
     val audio: Boolean = false,
 ) {
     val progress: Float get() = if (runTimeTicks > 0) (positionTicks.toFloat() / runTimeTicks).coerceIn(0f, 1f) else 0f
@@ -138,6 +138,7 @@ internal fun BaseItemDto.toMediaItem(peopleLimit: Int = PEOPLE_LIMIT): MediaItem
         BaseItemKind.MUSIC_ARTIST -> ItemKind.ARTIST
         BaseItemKind.MUSIC_GENRE -> ItemKind.MUSIC_GENRE
         BaseItemKind.PHOTO -> ItemKind.PHOTO
+        BaseItemKind.TV_CHANNEL, BaseItemKind.LIVE_TV_CHANNEL -> ItemKind.CHANNEL
         BaseItemKind.FOLDER, BaseItemKind.COLLECTION_FOLDER, BaseItemKind.USER_VIEW, BaseItemKind.PHOTO_ALBUM,
         BaseItemKind.MANUAL_PLAYLISTS_FOLDER, BaseItemKind.PLAYLISTS_FOLDER,
         -> ItemKind.FOLDER
@@ -210,7 +211,7 @@ internal fun BaseItemDto.toMediaItem(peopleLimit: Int = PEOPLE_LIMIT): MediaItem
             )
         },
         artist = albumArtist?.takeIf { it.isNotBlank() } ?: artists?.firstOrNull { it.isNotBlank() },
-        audio = kind == ItemKind.PLAYLIST && mediaType == org.jellyfin.sdk.model.api.MediaType.AUDIO,
+        audio = type == BaseItemKind.AUDIO || (kind == ItemKind.PLAYLIST && mediaType == org.jellyfin.sdk.model.api.MediaType.AUDIO),
     )
 }
 

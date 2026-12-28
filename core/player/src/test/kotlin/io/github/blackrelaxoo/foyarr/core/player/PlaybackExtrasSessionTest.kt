@@ -77,7 +77,7 @@ class PlaybackExtrasSessionTest {
         override suspend fun reportStart(stream: PlaybackStream, positionMs: Long, paused: Boolean) = true.also { reported += stream.subtitleIndex }
         override suspend fun reportProgress(stream: PlaybackStream, positionMs: Long, paused: Boolean) = true.also { reported += stream.subtitleIndex }
         override suspend fun reportStopped(stream: PlaybackStream, positionMs: Long) = true.also { reported += stream.subtitleIndex }
-        override suspend fun extras(itemId: String) = PlaybackExtras(chapters = chapters, movie = true)
+        override suspend fun extras(itemId: String) = PlaybackExtras(chapters = chapters, movie = true, name = if (itemId == "film") null else "Titel $itemId")
     }
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val session = PlaybackSession(player, api, { TestCaps.oldBox }, scope, scope, afterFilm = { suggested++; NextEpisode("next", "Teil 2", null, null, null) })
@@ -238,6 +238,23 @@ class PlaybackExtrasSessionTest {
         play()
         assertEquals("Teil 2", session.extras.value.next?.name)
         assertEquals(1, suggested)
+    }
+
+    @Test
+    fun `a title put next from another device takes the place of the suggestion, also before that has loaded`() {
+        play()
+        session.setNext("a")
+        until("a follows") { session.extras.value.next == NextEpisode("a", "Titel a", null, null, null) }
+        session.setNext("b")
+        until("b follows") { session.extras.value.next?.itemId == "b" }
+        // A new title starts with what is queued for it, here nothing.
+        session.start("film", 0)
+        until("the suggestion again") { session.extras.value.next?.itemId == "next" }
+        session.start("film", 0)
+        session.setNext("c")
+        until("c follows") { session.extras.value.next?.itemId == "c" }
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3))
+        assertEquals("c", session.extras.value.next?.itemId)
     }
 
     @Test

@@ -109,6 +109,9 @@ interface MusicLibrary {
     suspend fun songs(sort: MusicSort, favorites: Boolean, start: Int, limit: Int): Pair<List<Song>, Int>?
     suspend fun details(itemId: String): MusicDetails?
 
+    /** The songs with these ids, in this order; what is not a song is left out. */
+    suspend fun songs(ids: List<String>): List<Song>? = null
+
     /** Songs that go with a song, album, artist, playlist or genre, chosen by the server. */
     suspend fun instantMix(itemId: String): List<Song>?
 
@@ -216,6 +219,14 @@ class SdkMusicLibrary(apis: JellyfinApiFactory, address: ServerAddress, userId: 
             api.genreApi.getGenres(GetGenresRequest(userId = user, parentId = library.id, sortBy = listOf(ItemSortBy.SORT_NAME), enableImageTypes = IMAGES, imageTypeLimit = 1)).content.items
         }.distinctBy { it.id }
         return BaseItemDtoQueryResult(items = all.drop(start).take(limit), totalRecordCount = all.size, startIndex = start)
+    }
+
+    override suspend fun songs(ids: List<String>): List<Song>? = call {
+        // In parts: every id is in the address, and an address has an end.
+        val found = ids.distinct().chunked(IDS_AT_ONCE).flatMap { part ->
+            items(GetItemsRequest(ids = part.map { it.toUUID() }, includeItemTypes = SONG), SONG_FIELDS).items
+        }.associate { it.id.hex() to it.toSong() }
+        ids.mapNotNull { found[it] }
     }
 
     override suspend fun details(itemId: String): MusicDetails? = call {
@@ -332,6 +343,7 @@ class SdkMusicLibrary(apis: JellyfinApiFactory, address: ServerAddress, userId: 
         const val ARTIST_SONGS = 50
         const val GENRE_ALBUMS = 60
         const val MIX = 200
+        const val IDS_AT_ONCE = 100
         val PHOTO_TYPES = setOf("homevideos", "photos")
         val ALBUM = listOf(BaseItemKind.MUSIC_ALBUM)
         val SONG = listOf(BaseItemKind.AUDIO)

@@ -216,6 +216,7 @@ class PlaybackSession(
         startedAt = clock()
         startPositionMs = startMs
         this.itemId = itemId
+        queued = queue.firstOrNull()
         opening = scope.launch {
             val resolved = try {
                 if (live) {
@@ -246,7 +247,7 @@ class PlaybackSession(
             play(resolved.stream, startMs)
             if (live) return@launch
             if (!onHomeNetwork) watchConnection()
-            loadLater(itemId, resolved.extras.seriesId, queue.firstOrNull(), resolved.extras.movie)
+            loadLater(itemId, resolved.extras.seriesId, resolved.extras.movie)
         }
     }
 
@@ -296,16 +297,17 @@ class PlaybackSession(
 
     /**
      * Segments and what comes next are not needed for the first picture. Next is the first of
-     * [queued] (a collection or a shuffled series), otherwise the series' next episode, or after
-     * a [film] a suggestion.
+     * the queue (a collection, a shuffled series, or what someone added from another device),
+     * otherwise the series' next episode, or after a [film] a suggestion.
      */
-    private fun loadLater(itemId: String, seriesId: String?, queued: String?, film: Boolean) {
+    private fun loadLater(itemId: String, seriesId: String?, film: Boolean) {
         scope.launch {
             try {
                 val segments = withContext(Dispatchers.IO) { api.segments(itemId) }
                 mutableExtras.update { it.copy(segments = segments) }
-                val next = if (queued != null) {
-                    withContext(Dispatchers.IO) { api.extras(queued) }.let { NextEpisode(queued, it.name.orEmpty(), it.season, it.episode, it.artwork) }
+                val waiting = queued
+                val next = if (waiting != null) {
+                    named(waiting)
                 } else if (seriesId != null) {
                     withContext(Dispatchers.IO) { api.nextEpisode(itemId, seriesId) }
                 } else if (film) {
@@ -313,7 +315,8 @@ class PlaybackSession(
                 } else {
                     null
                 }
-                mutableExtras.update { it.copy(next = next) }
+                // Meanwhile something else may have been queued; [setNext] shows that itself.
+                if (waiting == queued) mutableExtras.update { it.copy(next = next) }
                 if (seriesId != null) {
                     val previous = withContext(Dispatchers.IO) { api.previousEpisode(itemId, seriesId) }
                     mutableExtras.update { it.copy(previous = previous) }
@@ -326,8 +329,34 @@ class PlaybackSession(
         }
     }
 
+    /** What was queued to follow; null when the series or a suggestion decides. */
+    @Volatile private var queued: String? = null
+
+    private suspend fun named(itemId: String): NextEpisode =
+        withContext(Dispatchers.IO) { api.extras(itemId) }.let { NextEpisode(itemId, it.name.orEmpty(), it.season, it.episode, it.artwork) }
+
+    /** [itemId] follows after this title, whatever was to come before. */
+    fun setNext(itemId: String) {
+        if (released || live) return
+        queued = itemId
+        scope.launch {
+            try {
+                val next = named(itemId)
+                if (queued == itemId) mutableExtras.update { it.copy(next = next) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: ProxyExpiredException) {
+                proxyExpired()
+            }
+        }
+    }
+
     fun togglePause() {
         if (state.value is State.Playing) player.playWhenReady = !player.playWhenReady
+    }
+
+    fun resume() {
+        if (state.value is State.Playing) player.playWhenReady = true
     }
 
     fun pause() {

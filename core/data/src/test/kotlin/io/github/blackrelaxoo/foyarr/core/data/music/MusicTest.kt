@@ -84,6 +84,19 @@ class MusicTest {
     }
 
     @Test
+    fun `songs by their ids, in the order that was asked for`() = runBlocking<Unit> {
+        proxy.jellyfin.music = fake
+        val (first, second, third) = fake.tracks.map { it.id }
+        assertEquals(listOf(third, first, third, second), music.songs(listOf(third, first, third, second))!!.map { it.id })
+        // More than fit into one address; the fake has fewer songs, so they repeat.
+        val many = (0 until 250).map { fake.tracks[it % fake.tracks.size].id }
+        assertEquals(many, music.songs(many)!!.map { it.id })
+        assertTrue(music.songs(emptyList())!!.isEmpty())
+        proxy.jellyfin.unreachable = true
+        assertNull("no answer is not an empty list", music.songs(listOf(first)))
+    }
+
+    @Test
     fun `complete lists, page by page`() = runBlocking<Unit> {
         proxy.jellyfin.music = fake
         suspend fun first(list: MusicList, sort: MusicSort = MusicSort.NAME) = music.list(list, sort, false, 0, 2)!!.let { page -> page.items.map { it.name } to page.total }
