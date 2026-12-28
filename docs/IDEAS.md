@@ -85,8 +85,9 @@ comes with its own later milestone. S6 came first, with 0.4.0-alpha.6.
 **Connection (owner decision, 2026-12-24)**
 
 - **Preferred: a Jellyfin server plugin "Foyarr Companion"**, new and small, written from scratch,
-  in its own public repository `BlackRelaxoo/foyarr-companion` (phase D of milestone 5; the owner
-  creates it, not created yet).
+  in its own public repository `BlackRelaxoo/foyarr-companion`, built there by a session of its own
+  (owner, 2026-12-28). `docs/API.md` there is the contract; phase D of milestone 5 builds the app's
+  side once that file exists.
   - It holds the Seerr address and API key on the server only.
   - It offers Foyarr exactly the endpoints C5 and S1 to S6 need, under Jellyfin's own
     authentication, and passes the Jellyfin user on to Seerr, so approvals and quotas count per

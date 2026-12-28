@@ -139,9 +139,14 @@ S1 to S6 in `docs/IDEAS.md`, which also holds the wording.
 
 **The plugin** "Foyarr Companion" lives in its own public repository, `BlackRelaxoo/foyarr-companion`,
 GPL-3.0, written from scratch for Jellyfin 12.x (no code from Jellyfin Enhanced or other plugins). A
-session of its own builds it. **Before this phase the owner gets** exact steps for creating that empty
-repository and giving Claude access, and a ready prompt for that session. Then this repository waits
-for the owner.
+session of its own builds it at the same time as this milestone (owner, 2026-12-28).
+
+- **The contract between app and plugin is `docs/API.md` in that repository.** It is read from here,
+  never changed from here, and nothing else there is either.
+- **This phase starts only when that file exists.** If it does not when the other phases are done:
+  finish them, tell the owner, and stop.
+
+What the plugin does, for orientation (the contract decides):
 
 - Seerr's address and API key are entered only on the plugin's settings page and stay on the server.
 - Endpoints for exactly what S1 to S6 and C5 need, under Jellyfin's own sign-in; the Jellyfin user is
@@ -151,12 +156,13 @@ for the owner.
 
 **In this repository**, afterwards:
 
-1. Detect the plugin and use it first. Without it the direct connection of C5 stays as fallback, with
-   its own proxy settings as described in `docs/IDEAS.md`.
-2. Build S1 to S5 on top, and move S6 and C5 to the same source.
+1. Detect the plugin through its capabilities endpoint and use it first. Without it the direct
+   connection of C5 stays as fallback, with its own proxy settings as described in `docs/IDEAS.md`.
+2. Build S1 to S5 on top, S6 through the plugin, and move C5 to the same source.
 3. A kids' profile sees nothing of it.
 
-**Tests:** a fake plugin and a fake Seerr that answer like the real sources; every status of S1; the
+**Tests:** a fake plugin that follows `docs/API.md` exactly, and a fake Seerr that answers like the
+real one for the fallback; every status of S1; the
 fallback; Seerr behind another proxy than Jellyfin; a person Seerr does not know.
 
 ## What cannot be tested without the owner
