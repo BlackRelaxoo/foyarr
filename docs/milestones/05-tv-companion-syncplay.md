@@ -112,8 +112,10 @@ Several TVs (or a phone with an official app) play the same thing at the same mo
 - **Household only.** Watching across homes stays decided against (`docs/IDEAS.md`): no invitations,
   no chat, no tuning for slow lines. Jellyfin itself does not tell homes apart, and behind a proxy
   Foyarr cannot either, so nothing is locked; it is simply not offered, described or tested.
-- **Where:** the profile's menu in the rail and "More" in the player. Only when Jellyfin allows this
-  user to use SyncPlay; "New group" only when it allows creating one.
+- **Where:** an entry of its own at the bottom of the rail, above Settings, and "More" in the player.
+  Only when Jellyfin allows this user to use SyncPlay; "New group" only when it allows creating one.
+  (Planned was "the profile's menu in the rail", but the rail has no such menu.)
+- **Not in a kids' profile:** the others in the group would choose what plays there.
 - **Without a group:** the groups that exist, each with its name and who is in it, and "New group". A
   new group is called "<name>'s group" / "Gruppe von <Name>"; nobody has to type.
 - **In a group:** who is in it, what plays, "Leave group".
@@ -127,6 +129,9 @@ Several TVs (or a phone with an official app) play the same thing at the same mo
   profile or the app leaves the group.
 - **What does not go together:** the sleep timer, "What did they say?" and the external player act on
   one device only; the brief's rule is that nothing one person sets for themselves stops the others.
+  In a group there is one speed, no intros before a film, no automatic skipping (skipping skips for
+  everybody, so it takes a key press), no "Still watching?" and no suggestion after a film. The next
+  episode comes from the group's queue.
 - **Compatible:** the same endpoints, messages and clock as the official clients, so a group may be mixed.
 
 **Tests:** a fake server that keeps groups like Jellyfin 12's own code; two apps in one group; create,

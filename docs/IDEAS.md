@@ -125,7 +125,7 @@ comes with its own later milestone. S6 came first, with 0.4.0-alpha.6.
 Do not build these unless the owner brings them up again:
 
 - Continue watching on the TV's own home screen (Android TV Play Next, Google TV, Fire TV). Google TV and Fire TV only show allowlisted partner apps, and the owner dropped it on 2026-12-20. This also removes the matching PARITY line for "Android TV home screen channels"; ask the owner before changing PARITY.
-- Watching together **across homes**. SyncPlay for the household is built in milestone 5 (owner, 2026-12-28); invitations, chat and tuning for slow lines between homes stay out.
+- Watching together **across homes**. SyncPlay for the household is built (milestone 5, owner, 2026-12-28; untested on device); invitations, chat and tuning for slow lines between homes stay out.
 - "Tonight for us", profile colours, screen time limits, device list with remote sign-out, library locks per profile.
 - Large text and contrast mode, subtitle language rules, volume levelling, Google Assistant.
 - Statistics per profile, year in review, cinema intro.

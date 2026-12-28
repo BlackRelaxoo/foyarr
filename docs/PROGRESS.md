@@ -27,10 +27,11 @@ belong to the private archive; the public repository starts with one commit.
   owner: AD1 to AD10, AC1 to AC13, first on the Fire TV, then what is left of AB1 to AB12, AA1 to AA6, Y4, Y5,
   Y13, Z1 to Z8 (screen reader), Y1 to Y13 and X1 to X13 in `docs/TESTING.md`. Not measured: the start since
   alpha.4 and M24 (recorded profile), both need "Benchmark", so ask first.
-- **`0.5.0-alpha.2` is prepared** (phases A and B of milestone 5; `0.5.0-alpha.1` was phase A) on the branch `claude/pensive-clarke-38ewwk`,
+- **`0.5.0-alpha.3` is prepared** (phases A to C of milestone 5; `0.5.0-alpha.1` was phase A, `0.5.0-alpha.2`
+  phases A and B) on the branch `claude/pensive-clarke-38ewwk`,
   because this environment only allows pushes there. The release workflow runs from `main`, so `main` first
   has to be moved forward to that branch (a fast-forward), with the owner's permission.
-- **Next step: phase C of milestone 5.**
+- **Next step: phase D of milestone 5**, once `docs/API.md` exists in `BlackRelaxoo/foyarr-companion`.
 - **Owner instructions (2026-12-28, second message):** the plugin "Foyarr Companion" is built in parallel by
   its own session in `BlackRelaxoo/foyarr-companion`; its contract is `docs/API.md` there. Never change that
   repository from here, read it only. Phase D starts only when that file exists; if it does not when the other
@@ -191,7 +192,7 @@ belong to the private archive; the public repository starts with one commit.
 | Brief | `docs/milestones/05-tv-companion-syncplay.md`, PARITY, IDEAS | written |
 | A | Remote control from the dashboard and other Jellyfin apps, "Send message"; the app's first WebSocket | built, untested on device and with a real dashboard; in `0.5.0-alpha.1` |
 | B | The TV's own search: "Who's watching?" first, then the title | built, untested on device; in `0.5.0-alpha.2` |
-| C | SyncPlay for the household | next |
+| C | SyncPlay for the household | built, untested on device and with an official client; in `0.5.0-alpha.3` |
 | D | Seerr through the plugin "Foyarr Companion", S1 to S6 | not started; starts once `docs/API.md` exists in `BlackRelaxoo/foyarr-companion` (built there by its own session, read from here only). Without it: finish the others, tell the owner, stop |
 
 ### Phase A: remote control (2026-12-28)
@@ -230,6 +231,34 @@ built it, on the one HTTP client.
 - **Tests:** `SystemSearchTest` (11) and `SystemSearchOnTvTest` (7, the whole app). Steps for the owner: AF1 to
   AF6 in `docs/TESTING.md`.
 - **Untested:** a TV whose search asks apps. On Google TV and Fire TV there is no such way; AF1 to AF6 use adb.
+
+### Phase C: watching together (2026-12-28)
+
+- **Protocol** (`core:data` `together`): the same requests and WebSocket messages as Jellyfin's own apps, read
+  from the server's source (12.4) for its behaviour; no code was taken from it or from its web client (both GPL).
+- **The group** (`core:player` `WatchTogether`): membership, queue, commands, the server's clock (the quickest of
+  the last eight answers counts). Back into the same group by itself after a break. No Android and no screen in it.
+- **In step** (`InStep`): starts at the moment the server names; differences up to a second are made up by playing
+  2 to 5 % faster or slower, larger ones with one jump. Where the speed cannot change (sound sent to the soundbar
+  unchanged) it jumps instead, at most every 30 s. The others only wait when this TV stands still for 2 s.
+- **Decided on the way:**
+  - The entry is in the rail: the menu named in the brief does not exist. Nothing of it in a kids' profile.
+  - The server says nothing at all when somebody in the group may not see a title. Foyarr waits 2.5 s for its
+    answer and then says "Not everyone in the group can watch this title." With a list it first tries the title
+    alone.
+  - Back asks only when somebody else is there. The server counts people, not devices: the same user on two TVs
+    is one name, so Foyarr counts who comes and goes as well.
+  - An episode started in a group brings the following ones with it, unless "Next episode" is off.
+  - A title this TV cannot play (or music) holds nobody up; it joins in again with the next one.
+  - After the proxy's sign-in it returns to what the group watches by then, not to the old film.
+- **Found and fixed on the way:** after "Sign in once more" during a film, also alone, the film began where it had
+  been opened, not where it was. The player now names its place before its screen is gone (Live TV: the channel).
+- **Tests:** `GroupMessageTest` (4), `InStepTest` (12), `WatchTogetherTest` (14: two TVs and a guest that acts like an
+  official app, over real requests and WebSockets), `TogetherTest` (15, the whole app with the real player). The
+  fake server (`FakeSyncPlay`) follows the rules read from the server; whether they were read correctly only a real
+  one shows. Steps for the owner: AG1 to AG15 in `docs/TESTING.md`.
+- **Untested:** a real server and an official client in the group, how well two real TVs stay together, how a real
+  decoder takes the small changes of speed, a proxy with a WebSocket.
 
 Phase D, to settle at its start with the plugin's `docs/API.md`, before building:
 

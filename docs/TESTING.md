@@ -154,6 +154,32 @@ version, also if you did them with alpha.3.
 | Y12 | TV box | Play a large 4K film to the end, also with "Erweiterte Wiedergabe" → "Vorausladen: Viel mehr". | No closing, no stutter that was not there before. |
 | Y13 | TV box | Open and close the menu on the left, then hold Down through the home screen. | Smoother than in 0.4.0-alpha.2. Diagnose → write down the "Tempo" lines. |
 
+# Watching together (from 0.5.0-alpha.3)
+
+Everything here is **untested on device**, and Foyarr was never in a group with one of Jellyfin's own apps. You
+need two screens: two TVs with Foyarr, or a TV and Jellyfin's web page in a browser (there SyncPlay is the icon
+with the two people at the top right). Best with two different users. "Gemeinsam schauen" only appears when the
+dashboard allows it (Users → the user → "SyncPlay access"; allowed by default) and after a visit of the home
+screen.
+
+| # | Device | Do this | Expected |
+|---|---|---|---|
+| AG1 | TV | Menu on the left → "Gemeinsam schauen" → "Neue Gruppe". | At the top "Die Gruppe ist bereit. Was du startest, läuft für alle darin." |
+| AG2 | Second screen | Join the group "Gruppe von …". | On the TV: "<Name> schaut mit". |
+| AG3 | TV | Start a film. | It opens on the other screen too, and both begin at the same moment. With the controls the TV shows "Gemeinsam · 2" at the top right. |
+| AG4 | Both, side by side with sound | Listen for a minute. | No echo, or only a very small one. The picture does not jump, the voices do not sound changed. **Please write down what you hear;** this is the point a computer cannot test. |
+| AG5 | Both in turn | Pause, play on, jump forward and back. | Always both, at the same place. |
+| AG6 | Second screen | Leave the group, join it again in the middle of the film. | It starts where the TV is. Meanwhile the TV pauses for a moment; if it takes longer, "Warte auf die anderen …". |
+| AG7 | TV | While it waits, press OK. | The film goes on without the slow one. |
+| AG8 | TV | Start an episode in the group and jump to its end. | The next episode starts on both, without a countdown. |
+| AG9 | TV | Back out of the film. | "Nicht mehr gemeinsam schauen?" with "Gruppe verlassen" (the other one watches on) and "Für alle beenden" (both are back, the group stays). |
+| AG10 | TV | While a film plays alone: "Mehr" → "Gemeinsam schauen" → "Neue Gruppe". Join from the other screen. | The film goes on from where it is, for both. |
+| AG11 | TV | In a group press Home, or switch the profile. | The TV leaves the group; the other one watches on. |
+| AG12 | TV | In a group unplug the network cable for ten seconds. | It is back in the group by itself, if somebody else stayed in it. |
+| AG13 | TV behind Cloudflare or Pangolin | AG1 to AG5. | The same. If "Es gibt keine dauerhafte Verbindung zum Server" appears, AE10 fails too: the proxy passes no WebSockets on. |
+| AG14 | TV | Let the proxy's sign-in expire during a film, in a group and alone. | "Einmal neu anmelden", then the film goes on **where it was**. |
+| AG15 | TV with a soundbar that gets Dolby or DTS unchanged | AG3 and AG4. | In step too, but small differences are made up with a short jump, at most every 30 seconds, instead of quietly. |
+
 # The TV's own search (from 0.5.0-alpha.2)
 
 Everything here is **untested on device**. Only classic Android TV asks apps in its search. On Google TV and
