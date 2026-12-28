@@ -16,6 +16,8 @@ import io.github.blackrelaxoo.foyarr.core.data.jellyfin.proxyChallenge
 import io.github.blackrelaxoo.foyarr.core.data.library.ProxyExpiredException
 import io.github.blackrelaxoo.foyarr.core.data.settings.TrackChoice
 import io.github.blackrelaxoo.foyarr.core.network.log.AppLog
+import io.github.blackrelaxoo.foyarr.core.player.together.Steering
+import io.github.blackrelaxoo.foyarr.core.player.together.SteppedPlayer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -72,6 +74,11 @@ class PlaybackSession(
     private val onAdapted: (Int?) -> Unit = {},
     /** What to suggest after a film (W21); null for nothing. */
     private val afterFilm: suspend (itemId: String) -> NextEpisode? = { null },
+    /**
+     * Watching together: where what the person does goes instead of to the player. The group then
+     * moves everybody's player through [stepped], and also begins the film. Null: only this player.
+     */
+    private val steering: () -> Steering? = { null },
 ) {
     sealed interface State {
         data object Loading : State
@@ -289,7 +296,7 @@ class PlaybackSession(
         // A channel starts where it is now.
         if (stream.live) player.setMediaItem(FoyarrPlayer.mediaItem(stream)) else player.setMediaItem(FoyarrPlayer.mediaItem(stream), startMs)
         player.prepare()
-        player.playWhenReady = true
+        player.playWhenReady = steering() == null
         // Reported now, not when the player is ready: the first picture often comes earlier,
         // and a stop without a start would lose the position.
         reporter?.started()
@@ -352,15 +359,43 @@ class PlaybackSession(
     }
 
     fun togglePause() {
+        steering()?.let { return it.togglePause() }
         if (state.value is State.Playing) player.playWhenReady = !player.playWhenReady
     }
 
     fun resume() {
+        steering()?.let { return it.resume() }
         if (state.value is State.Playing) player.playWhenReady = true
     }
 
     fun pause() {
+        steering()?.let { return it.pause() }
         if (state.value is State.Playing) player.playWhenReady = false
+    }
+
+    /** Watching together, somebody here went back a little on their own; until here the group waits for nobody. */
+    private var asideUntilMs = 0L
+
+    /** This player as the group moves it. */
+    val stepped: SteppedPlayer = object : SteppedPlayer {
+        override val loaded: Boolean get() = !released && state.value is State.Playing
+        override val ready: Boolean get() = loaded && player.playbackState == Player.STATE_READY
+        override val ended: Boolean get() = released || state.value is State.Ended
+        override val playing: Boolean get() = !released && player.playWhenReady
+        override val positionMs: Long get() = this@PlaybackSession.positionMs
+        override val durationMs: Long get() = if (loaded) player.duration.coerceAtLeast(0) else 0
+        override val aside: Boolean get() = replay != null || this@PlaybackSession.positionMs < asideUntilMs
+        override fun play() {
+            if (loaded) player.playWhenReady = true
+        }
+        override fun pause() {
+            if (loaded) player.playWhenReady = false
+        }
+        override fun seekTo(positionMs: Long) {
+            asideUntilMs = 0
+            moveTo(positionMs)
+        }
+        override fun setSpeed(speed: Float) = this@PlaybackSession.setSpeed(speed)
     }
 
     fun seekBy(deltaMs: Long) {
@@ -369,6 +404,11 @@ class PlaybackSession(
     }
 
     fun seekTo(positionMs: Long) {
+        if (state.value !is State.Playing) return
+        steering()?.seekTo(positionMs) ?: moveTo(positionMs)
+    }
+
+    private fun moveTo(positionMs: Long) {
         if (state.value !is State.Playing) return
         val duration = player.duration.takeIf { it > 0 }
         val target = positionMs.coerceAtLeast(0).let { if (duration != null) it.coerceAtMost(duration) else it }
@@ -416,7 +456,9 @@ class PlaybackSession(
     fun sayAgain(languages: List<String> = emptyList()): Boolean {
         val stream = (state.value as? State.Playing)?.stream ?: return false
         val from = positionMs
-        seekTo(from - SAY_AGAIN_MS)
+        // Together with others only this player goes back; it catches up afterwards.
+        if (steering() != null) asideUntilMs = maxOf(asideUntilMs, from)
+        moveTo(from - SAY_AGAIN_MS)
         val start = from - SAY_AGAIN_MS - SAY_AGAIN_SLACK_MS
         replay?.let {
             // Pressed again: further back, and on until where it was pressed first.

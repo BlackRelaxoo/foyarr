@@ -162,6 +162,9 @@ interface PlaybackApi {
     /** The episode before [itemId] in [seriesId], null at the start of the series. */
     suspend fun previousEpisode(itemId: String, seriesId: String): NextEpisode? = null
 
+    /** Everything that follows [itemId] when it is an episode, in order; empty for anything else. */
+    suspend fun episodesAfter(itemId: String, limit: Int = 100): List<String> = emptyList()
+
     /** The trickplay sheet [sheet] of [width] pixels, without any token. */
     fun trickplayUrl(itemId: String, mediaSourceId: String, width: Int, sheet: Int): HttpUrl? = null
 
@@ -487,6 +490,13 @@ class JellyfinPlayback(
             ),
         ).content.items
         around.getOrNull(around.indexOfFirst { it.key == itemId.replace("-", "") } - 1)?.asEpisode()
+    }
+
+    override suspend fun episodesAfter(itemId: String, limit: Int): List<String> = quietly("following episodes", emptyList()) {
+        val series = extras(itemId).seriesId ?: return@quietly emptyList()
+        api.showApi.getEpisodes(
+            GetEpisodesRequest(seriesId = series.toUUID(), userId = userId.toUUID(), startItemId = itemId.toUUID(), limit = limit + 1, isMissing = false, enableImages = false),
+        ).content.items.map { it.key }.filter { it != itemId.replace("-", "") }
     }
 
     private val BaseItemDto.key: String get() = id.toString().replace("-", "")
