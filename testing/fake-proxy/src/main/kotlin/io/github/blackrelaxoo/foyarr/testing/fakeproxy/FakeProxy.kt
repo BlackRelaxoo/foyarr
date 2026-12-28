@@ -50,6 +50,9 @@ class FakeProxy(
     /** Cloudflare Access login methods offered: "otp" (email code) and/or "google". */
     var cloudflareProviders: List<String> = listOf("otp")
 
+    /** Headers that let an app in without a sign-in, as a service token of Cloudflare Access or Pangolin does. */
+    var serviceHeaders: Map<String, String> = emptyMap()
+
     /** Makes the login page a passkey-only page. */
     var passkeyOnly = false
 
@@ -124,6 +127,7 @@ class FakeProxy(
     }
 
     private fun hasValidSession(request: RecordedRequest): Boolean {
+        if (serviceHeaders.isNotEmpty() && serviceHeaders.all { (name, value) -> request.headers[name] == value }) return true
         val cookies = request.headers["Cookie"].orEmpty()
         return Regex("""$SESSION_COOKIE=([^;\s]+)""").find(cookies)?.groupValues?.get(1)?.let(sessions::contains) ?: false
     }

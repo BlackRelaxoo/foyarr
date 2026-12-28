@@ -36,6 +36,9 @@ import mockwebserver3.RecordedRequest
  * Everything is in memory and per instance. [generate] fills it with a library of any size.
  */
 class FakeJellyfin(var version: String = "12.4.0") {
+    /** The WebSocket: remote control from the dashboard and other apps. */
+    val remote = FakeRemote()
+
     data class User(
         val id: String,
         val name: String,
@@ -428,6 +431,12 @@ class FakeJellyfin(var version: String = "12.4.0") {
             userId == null -> status(401)
             // Jellyfin shows admins every session, everyone else only their own.
             path == "/Sessions" -> json("[" + sessions.filter { users.first { user -> user.id == userId }.admin || it.first == userId }.joinToString(",") { it.second } + "]")
+            path == "/socket" -> remote.upgrade(request, userId)
+            path == "/Sessions/Capabilities/Full" && request.method == "POST" -> {
+                if (userId == null) return status(401)
+                remote.capabilities += userId to body
+                status(204)
+            }
             path == "/Sessions/Logout" -> {
                 tokens.remove(token)
                 status(204)
