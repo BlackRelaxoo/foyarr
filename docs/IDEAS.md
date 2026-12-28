@@ -12,7 +12,7 @@ Status: `agreed` (wanted, not started), `built`, `confirmed`, `open` (still to b
 |---|---|---|---|---|
 | I1 | Invitation link | The owner presses "Invite someone" and gets a QR code or link to send. The guest gets the download, and on first start the server address and proxy are already filled in; only signing in is left. Optional expiry (for example 7 days) or single use. The link must contain no secrets. | 3 | built, untested on device (expiry 1, 7, 30 days or none; not single use: it needs a store Jellyfin does not offer, **accepted by the owner 2026-12-21**; the page works once the repository is public) |
 | I2 | Find servers on the local network | Jellyfin discovery (UDP 7359). The first screen shows "Found on your Wi-Fi: <server name>" with the address that will be used; one press fills it in. An answer without a port or with an address the device cannot reach (Docker in bridge mode) falls back to that host on 8096 and the sender's IP on 8096; only an address where `/System/Info/Public` answers is offered. Explain in the help text that Docker in bridge mode needs port 7359/udp mapped. Same as the PARITY line. | 3 | built, untested on device (0.3.0-alpha.1 offered the server but could not add it: fixed, see PROGRESS) |
-| I3 | Server status instead of errors | "Server not reachable, last online 5 min ago" with "Try again" and, later, "Watch downloads". Wake-on-LAN button for admins in settings. | 3 | built, untested on device (\"Watch downloads\" waits for downloads) |
+| I3 | Server status instead of errors | "Server not reachable, last online 5 min ago" with "Try again" and, with downloads in a later milestone, "Watch downloads". Wake-on-LAN button for admins in settings. | 3 | built, untested on device (\"Watch downloads\" waits for downloads) |
 
 ## Netflix feeling
 
@@ -60,7 +60,7 @@ Status: `agreed` (wanted, not started), `built`, `confirmed`, `open` (still to b
 | # | Function | Details | Milestone | Status |
 |---|---|---|---|---|
 | C1 | Phone as remote | Same phone page as sign-in, no app needed: D-pad, seek, pause, audio, subtitles, keyboard. | 4 | built, untested on device |
-| C2 | Continue on the TV | Jellyfin keeps positions across devices. In addition, "Continue on the TV" from the phone. | 5 | agreed |
+| C2 | Continue on the TV | Jellyfin keeps positions across devices. In addition, "Continue on the TV" from the phone. | later, with the phone layout (owner, 2026-12-28) | agreed |
 | C3 | Skip the profile picker | Only when the device has exactly one profile without a PIN. Can be switched off. | 3 | built, untested on device (\"When the app starts\", on by default) |
 | C4 | Kids' profile | Calmer interface with large tiles, Jellyfin parental ratings, no settings. Leaving needs an adult's PIN. | 4 | built, untested on device (an adult is any profile with a PIN that is not a kids' profile; also on the picker of C7, and to close the app with C8) |
 | C5 | Requests through Jellyseerr | When search finds nothing, offer "Request". The person is told when it arrives. Extended by S1 to S5 below. | 4 | built, untested on device (the note is a button on the home screen) |
@@ -70,8 +70,8 @@ Status: `agreed` (wanted, not started), `built`, `confirmed`, `open` (still to b
 
 ### C5 extended: requests through Seerr (agreed 2026-12-24)
 
-Jellyseerr is called Seerr now. S1 to S5 are planned for milestone 5, TV first, phone later;
-S6 came first, with 0.4.0-alpha.6.
+Jellyseerr is called Seerr now. S1 to S5 are planned for milestone 5 (phase D), on the TV; the phone
+comes with its own later milestone. S6 came first, with 0.4.0-alpha.6.
 
 | # | Function | Details | Milestone | Status |
 |---|---|---|---|---|
@@ -85,7 +85,8 @@ S6 came first, with 0.4.0-alpha.6.
 **Connection (owner decision, 2026-12-24)**
 
 - **Preferred: a Jellyfin server plugin "Foyarr Companion"**, new and small, written from scratch,
-  in its own repository (not created yet).
+  in its own public repository `BlackRelaxoo/foyarr-companion` (phase D of milestone 5; the owner
+  creates it, not created yet).
   - It holds the Seerr address and API key on the server only.
   - It offers Foyarr exactly the endpoints C5 and S1 to S6 need, under Jellyfin's own
     authentication, and passes the Jellyfin user on to Seerr, so approvals and quotas count per
@@ -123,7 +124,8 @@ S6 came first, with 0.4.0-alpha.6.
 Do not build these unless the owner brings them up again:
 
 - Continue watching on the TV's own home screen (Android TV Play Next, Google TV, Fire TV). Google TV and Fire TV only show allowlisted partner apps, and the owner dropped it on 2026-12-20. This also removes the matching PARITY line for "Android TV home screen channels"; ask the owner before changing PARITY.
-- Watching together (SyncPlay across homes), "Tonight for us", profile colours, screen time limits, device list with remote sign-out, library locks per profile.
+- Watching together **across homes**. SyncPlay for the household is built in milestone 5 (owner, 2026-12-28); invitations, chat and tuning for slow lines between homes stay out.
+- "Tonight for us", profile colours, screen time limits, device list with remote sign-out, library locks per profile.
 - Large text and contrast mode, subtitle language rules, volume levelling, Google Assistant.
 - Statistics per profile, year in review, cinema intro.
 - "Never boring" variation of row formats.

@@ -92,10 +92,13 @@ Status: `planned`, `partly built`, `built` (automated tests pass), `confirmed` (
 
 | Function | Milestone | Status |
 |---|---|---|
+| Remote control from the dashboard and from other Jellyfin apps: play, pause, stop, seek, next, previous, tracks, volume, "Play on this device", "Send message" | 5 | planned (line added 2026-12-28: it was missing here, and Foyarr could not be controlled) |
+| Watch together (SyncPlay groups) | 5 | planned, for the household; across homes decided against (`docs/IDEAS.md`) |
 | Themes, clock display, backdrop options, remote button mapping | 3 | built, untested on device (instead of the official themes: an accent colour and three levels of darkening, **accepted by the owner 2026-12-21, confirmed 2026-12-24: the setting stays, champagne is the default**; green, purple and blue to choose, white and gold became champagne, and the focus frame is always white; background picture sharp, soft or off; clock in the menus, while watching, always or never, off by default (accepted); audio track and subtitle buttons, any spare key) |
 | Crash reports to the own server only, off by default | 3 | built, untested on device (redacted, sent at the next start to the server of the last profile; the app's log optional) |
 | Report playback capabilities, clear image cache, licences | 3 | built, untested on device (the report goes to the own server's log folder; licences read from the libraries at build time) |
 
 ## Beyond the TV app
 
-Phone and tablet layout, downloads, Chromecast, SyncPlay and Seerr requests: milestone 5.
+Seerr requests: milestone 5 (`docs/IDEAS.md`, C5 and S1 to S6). Phone and tablet layout, downloads and
+Chromecast: a later milestone (owner, 2026-12-28; milestone 5 is TV only). Nothing of it is dropped.

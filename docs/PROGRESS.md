@@ -1,14 +1,14 @@
 # Progress
 
-Last updated: 2026-12-27. Commit numbers and tags of versions up to 0.4.0-alpha.7 that are named in this file
+Last updated: 2026-12-28. Commit numbers and tags of versions up to 0.4.0-alpha.7 that are named in this file
 belong to the private archive; the public repository starts with one commit.
 
 ## Current state
 
-- **Milestone:** 4 (navigation rail, player extras, family and admin, Live TV, music and photos),
-  see `docs/milestones/04-navigation-player-family.md`. Binding lists: `docs/PARITY.md` and
-  `docs/IDEAS.md`.
-- **Milestones 1 to 3 are built but not finished:** they stay open until the owner confirms them on
+- **Milestone:** 5 (remote control, the TV's search, SyncPlay, Seerr through a plugin; TV only), see
+  `docs/milestones/05-tv-companion-syncplay.md` and "Milestone 5" below. Binding lists:
+  `docs/PARITY.md` and `docs/IDEAS.md`.
+- **Milestones 1 to 4 are built but not finished:** they stay open until the owner confirms them on
   devices. Confirmed so far on the STRONG Leap-S3 4K with `0.3.0-alpha.3`: every sign-in path,
   server discovery, DTS converted to Dolby Digital by the server, "Remove server" and the settings
   gear; R2 on `0.3.0-alpha.1`. Everything else is **untested on device**.
@@ -22,15 +22,17 @@ belong to the private archive; the public repository starts with one commit.
 - **`0.4.0-alpha.7` is released** (2026-12-27, the last version of the private repository): every text field
   can be left with Back and with the keyboard's own button, on Fire TV and Android TV. No device test
   reported yet.
-- **`0.4.0-alpha.8` is prepared as the first public version,** not released yet: no new functions, but updates
-  inside the app are switched on (A2, 2026-12-27); see "Going public" below. The signing secrets of this
-  repository are set, with the new key (owner, 2026-12-27).
-- **Next step: the owner presses the release button** (step 8 in `docs/PUBLISHING.md`; steps 1 to 7 are
-  done), then changes over the devices (step 9). Wait for the owner. After the first public release the
-  device test: AD1 to AD5, AC1 to AC13, first on the Fire TV, then what is still open of AB1 to AB12, AA1
-  to AA6, Y4, Y5, Y13, Z1 to Z8 (screen reader), Y1 to Y13 and X1 to X13 in `docs/TESTING.md`. Not
-  measured: the start since alpha.4 and M24 (recorded profile), both need "Benchmark", so ask first. Do
-  not start milestone 5.
+- **`0.4.0-alpha.8` is released** (2026-12-27, the first public version, signed with the new key): no new
+  functions, but updates inside the app are switched on (A2). No device test reported yet. Still open for the
+  owner: AD1 to AD10, AC1 to AC13, first on the Fire TV, then what is left of AB1 to AB12, AA1 to AA6, Y4, Y5,
+  Y13, Z1 to Z8 (screen reader), Y1 to Y13 and X1 to X13 in `docs/TESTING.md`. Not measured: the start since
+  alpha.4 and M24 (recorded profile), both need "Benchmark", so ask first.
+- **Next step: phase A of milestone 5.**
+- **Owner instructions (2026-12-28):** milestone 5 may start, TV only. Phone and tablet layouts, downloads,
+  Chromecast and "Continue on the TV" (C2) move to a later milestone, nothing is dropped. Phases A to D in
+  order without asking; one push per finished phase after the full local check; a new `0.5.0-alpha.n` after
+  each phase, then tell the owner when to press the release button. Stop only where a phase needs a step from
+  the owner. Do not start the phone and tablet milestone.
 - **Owner instructions (2026-12-27):** the repository is public, steps 1 to 6 of `docs/PUBLISHING.md` are done.
   Step 7: switch on updates inside the app (A2), with its test, screenshots and docs; the version stays
   `0.4.0-alpha.8`. The signing secrets are set with the new key. One push to `main` after the full local
@@ -170,25 +172,20 @@ belong to the private archive; the public repository starts with one commit.
 | 2: home, details, series, lists, search, complete player | `docs/milestones/02-home-and-player.md` | built; device test done, fixes waiting for the retest |
 | 3: connecting, curation, watching comfort, settings | `docs/milestones/03-comfort-and-curation.md` | built; partly confirmed, open until the owner confirms |
 | 4: navigation rail, player extras, family and admin, Live TV, music, photos | `docs/milestones/04-navigation-player-family.md` | built, not confirmed on devices |
-| 5 and later | plan below; `docs/PARITY.md` and `docs/IDEAS.md` (milestone columns) | not started |
+| 5: remote control, the TV's search, SyncPlay, Seerr through a plugin (TV only) | `docs/milestones/05-tv-companion-syncplay.md` | started 2026-12-28 |
+| later: phone and tablet, downloads, Chromecast, "Continue on the TV" (C2) | none yet; `docs/PARITY.md` and `docs/IDEAS.md` | not started, do not start |
 
-## Milestone 5 (plan, not started)
+## Milestone 5
 
-No brief yet; do not start before the owner says so. Collected so far:
+| Phase | Content | State |
+|---|---|---|
+| Brief | `docs/milestones/05-tv-companion-syncplay.md`, PARITY, IDEAS | written |
+| A | Remote control from the dashboard and other Jellyfin apps, "Send message"; the app's first WebSocket | next |
+| B | The TV's own search: "Who's watching?" first, then the title | not started |
+| C | SyncPlay for the household | not started |
+| D | Seerr through the plugin "Foyarr Companion", S1 to S6 | not started; needs a new repository from the owner first |
 
-- From `docs/PARITY.md`: phone and tablet layout, downloads, Chromecast, SyncPlay.
-- C2: "Continue on the TV" from the phone.
-- **S1 to S5, requests through Seerr** (owner, 2026-12-24; TV first, phone later): "Your requests"
-  row with status and progress, digital release date when there is nothing to download yet, notice
-  when a title arrives, series by season, discover rows with "Request". Details and the connection
-  decision in `docs/IDEAS.md`, "C5 extended".
-  - Preferred connection: the Jellyfin plugin "Foyarr Companion" in its own repository. **Do not
-    create the repository yet.** It has to be GPL-3.0 (`docs/LICENSING.md`).
-  - Fallback: the direct connection of C5, with proxy settings of its own for Seerr.
-  - S6 (Top 10 from trends) is built already, over the direct connection of C5. The plugin has to
-    offer Seerr's trends too, see `docs/IDEAS.md`.
-
-To settle at the start, before building:
+Phase D, to settle at its start, before building:
 
 | Question | Why |
 |---|---|
