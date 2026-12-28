@@ -27,10 +27,10 @@ belong to the private archive; the public repository starts with one commit.
   owner: AD1 to AD10, AC1 to AC13, first on the Fire TV, then what is left of AB1 to AB12, AA1 to AA6, Y4, Y5,
   Y13, Z1 to Z8 (screen reader), Y1 to Y13 and X1 to X13 in `docs/TESTING.md`. Not measured: the start since
   alpha.4 and M24 (recorded profile), both need "Benchmark", so ask first.
-- **`0.5.0-alpha.1` is prepared** (phase A of milestone 5) on the branch `claude/pensive-clarke-38ewwk`,
+- **`0.5.0-alpha.2` is prepared** (phases A and B of milestone 5; `0.5.0-alpha.1` was phase A) on the branch `claude/pensive-clarke-38ewwk`,
   because this environment only allows pushes there. The release workflow runs from `main`, so `main` first
   has to be moved forward to that branch (a fast-forward), with the owner's permission.
-- **Next step: phase B of milestone 5.**
+- **Next step: phase C of milestone 5.**
 - **Owner instructions (2026-12-28, second message):** the plugin "Foyarr Companion" is built in parallel by
   its own session in `BlackRelaxoo/foyarr-companion`; its contract is `docs/API.md` there. Never change that
   repository from here, read it only. Phase D starts only when that file exists; if it does not when the other
@@ -190,8 +190,8 @@ belong to the private archive; the public repository starts with one commit.
 |---|---|---|
 | Brief | `docs/milestones/05-tv-companion-syncplay.md`, PARITY, IDEAS | written |
 | A | Remote control from the dashboard and other Jellyfin apps, "Send message"; the app's first WebSocket | built, untested on device and with a real dashboard; in `0.5.0-alpha.1` |
-| B | The TV's own search: "Who's watching?" first, then the title | next |
-| C | SyncPlay for the household | not started |
+| B | The TV's own search: "Who's watching?" first, then the title | built, untested on device; in `0.5.0-alpha.2` |
+| C | SyncPlay for the household | next |
 | D | Seerr through the plugin "Foyarr Companion", S1 to S6 | not started; starts once `docs/API.md` exists in `BlackRelaxoo/foyarr-companion` (built there by its own session, read from here only). Without it: finish the others, tell the owner, stop |
 
 ### Phase A: remote control (2026-12-28)
@@ -216,6 +216,20 @@ built it, on the one HTTP client.
   `MusicTest`. Steps for the owner: AE1 to AE12 in `docs/TESTING.md`.
 - **Untested:** a real dashboard, a real Cloudflare Access and Pangolin with a WebSocket, a TV's real volume,
   how long the connection lives when a TV sleeps.
+
+### Phase B: the TV's own search (2026-12-28)
+
+- A title or a search text from the TV's search always leads to "Who's watching?" first, also with one profile,
+  with every setting of "When the app starts" and from inside the app. The picker says what waits ("Then:
+  Perihel"). The chosen profile gets the title, with its home below it.
+- **Decided on the way:** the name on the picker is asked for the profile the TV's search spoke for, so nobody
+  else's titles show. A film that plays ends, its place is kept. In a kids' profile the picker comes without a
+  PIN, the others stay behind an adult's. Pressing Home or Back on the picker forgets the title. During a sign-in
+  it waits until that is done. "Not available" is only said when the server says so; without an answer the page
+  offers "Try again" as ever.
+- **Tests:** `SystemSearchTest` (11) and `SystemSearchOnTvTest` (7, the whole app). Steps for the owner: AF1 to
+  AF6 in `docs/TESTING.md`.
+- **Untested:** a TV whose search asks apps. On Google TV and Fire TV there is no such way; AF1 to AF6 use adb.
 
 Phase D, to settle at its start with the plugin's `docs/API.md`, before building:
 

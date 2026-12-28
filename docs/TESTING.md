@@ -154,6 +154,25 @@ version, also if you did them with alpha.3.
 | Y12 | TV box | Play a large 4K film to the end, also with "Erweiterte Wiedergabe" → "Vorausladen: Viel mehr". | No closing, no stutter that was not there before. |
 | Y13 | TV box | Open and close the menu on the left, then hold Down through the home screen. | Smoother than in 0.4.0-alpha.2. Diagnose → write down the "Tempo" lines. |
 
+# The TV's own search (from 0.5.0-alpha.2)
+
+Everything here is **untested on device**. Only classic Android TV asks apps in its search. On Google TV and
+Fire TV the same can be tried with a computer and adb, with a title's id from the address in Jellyfin's web page
+(the 32 letters and digits after `id=`):
+
+```bash
+adb shell am start -n io.github.blackrelaxoo.foyarr/.MainActivity -a android.intent.action.VIEW -d foyarr://item/ID
+```
+
+| # | Device | Do this | Expected |
+|---|---|---|---|
+| AF1 | TV with Foyarr closed | Choose a title of Foyarr in the TV's search, or use the command. | "Wer schaut?", and next to it "Danach: <Titel>". Choose somebody: the title's page. Back leads to that person's home screen. |
+| AF2 | The same | Choose another profile than last time. | The same title, in that profile. |
+| AF3 | The same, a profile with a PIN | Choose it. | The PIN first, then the title. |
+| AF4 | The same, a child's profile | A title above its age limit. | The child's home screen and "Dieser Titel ist für <Name> nicht verfügbar." |
+| AF5 | The same | On "Wer schaut?" press Home. Open Foyarr from the home screen and choose somebody. | The normal home screen; the title does not come back. |
+| AF6 | The same | While a film plays in Foyarr. | "Wer schaut?". The film continues later where it stopped. |
+
 # Remote control from the dashboard (from 0.5.0-alpha.1)
 
 Everything here is **untested on device**. You need Jellyfin's dashboard in a browser, signed in as admin

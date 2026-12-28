@@ -6,6 +6,22 @@ All notable changes to Foyarr are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0-alpha.2] - 2026-12-28
+
+Untested on devices.
+
+### Changed
+
+- **The TV's own search asks who is watching.** A title or a search text from there first shows "Who's
+  watching?", with the PIN where the profile has one, and then opens in the chosen profile. The picker says
+  what waits. Until now it opened in the last profile at once.
+
+### Fixed
+
+- A title from the TV's search no longer goes missing when the last profile has a PIN.
+- A title that is on another server or hidden from the chosen profile says so, instead of a page that never
+  loads.
+
 ## [0.5.0-alpha.1] - 2026-12-28
 
 Untested on devices and with a real dashboard.
