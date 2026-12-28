@@ -183,6 +183,8 @@ Found on the way and fixed:
 - **Certificates:** no trust-all, no disabled host name check anywhere; one HTTP client for
   everything.
 - **WebSocket:** the app opens none, so there is nothing to reconnect; it asks the server instead.
+  (True for this audit. Since 0.5.0-alpha.1 there is one, for remote control: `ServerSocket` and
+  `ServerConnection`, through the one HTTP client.)
 - **Proxy session expires during playback:** the player stops, asks to sign in, and goes on at the
   same place (tested with a fake proxy, and on an emulator with real playback).
 - **Release APK:** shrunk and obfuscated with R8, resources shrunk, not debuggable; the mapping file

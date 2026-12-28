@@ -6,6 +6,24 @@ All notable changes to Foyarr are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0-alpha.1] - 2026-12-28
+
+Untested on devices and with a real dashboard.
+
+### Added
+
+- **Remote control.** Foyarr can be controlled from Jellyfin's dashboard and from other Jellyfin apps, like
+  the official app: play, pause, stop, jump, next and previous, sound track and subtitles, volume, "Play on
+  this device", "Play next", "Add to queue", showing a title and typing text. For films, episodes, channels
+  and music, also behind Cloudflare Access and Pangolin.
+- **Messages from the dashboard** show as a quiet notice at the top, also during a film, for as long as the
+  sender chose. Several come one after the other.
+- The server hears how loud the TV is, so that other apps can show it.
+
+### Changed
+
+- Foyarr keeps a connection to the server open while it is on the screen or plays music.
+
 ## [0.4.0-alpha.8] - 2026-12-27
 
 The first public version, from a fresh repository with a new signing key. **Copies up to 0.4.0-alpha.7 have

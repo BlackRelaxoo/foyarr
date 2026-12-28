@@ -27,7 +27,16 @@ belong to the private archive; the public repository starts with one commit.
   owner: AD1 to AD10, AC1 to AC13, first on the Fire TV, then what is left of AB1 to AB12, AA1 to AA6, Y4, Y5,
   Y13, Z1 to Z8 (screen reader), Y1 to Y13 and X1 to X13 in `docs/TESTING.md`. Not measured: the start since
   alpha.4 and M24 (recorded profile), both need "Benchmark", so ask first.
-- **Next step: phase A of milestone 5.**
+- **`0.5.0-alpha.1` is prepared** (phase A of milestone 5) on the branch `claude/pensive-clarke-38ewwk`,
+  because this environment only allows pushes there. The release workflow runs from `main`, so `main` first
+  has to be moved forward to that branch (a fast-forward), with the owner's permission.
+- **Next step: phase B of milestone 5.**
+- **Owner instructions (2026-12-28, second message):** the plugin "Foyarr Companion" is built in parallel by
+  its own session in `BlackRelaxoo/foyarr-companion`; its contract is `docs/API.md` there. Never change that
+  repository from here, read it only. Phase D starts only when that file exists; if it does not when the other
+  phases are done, tell the owner and stop. Detect the plugin through its capabilities endpoint and use it
+  first, the direct connection is the fallback; S1 to S6 on top, tested against a fake plugin that follows
+  `docs/API.md` exactly.
 - **Owner instructions (2026-12-28):** milestone 5 may start, TV only. Phone and tablet layouts, downloads,
   Chromecast and "Continue on the TV" (C2) move to a later milestone, nothing is dropped. Phases A to D in
   order without asking; one push per finished phase after the full local check; a new `0.5.0-alpha.n` after
@@ -180,12 +189,35 @@ belong to the private archive; the public repository starts with one commit.
 | Phase | Content | State |
 |---|---|---|
 | Brief | `docs/milestones/05-tv-companion-syncplay.md`, PARITY, IDEAS | written |
-| A | Remote control from the dashboard and other Jellyfin apps, "Send message"; the app's first WebSocket | next |
-| B | The TV's own search: "Who's watching?" first, then the title | not started |
+| A | Remote control from the dashboard and other Jellyfin apps, "Send message"; the app's first WebSocket | built, untested on device and with a real dashboard; in `0.5.0-alpha.1` |
+| B | The TV's own search: "Who's watching?" first, then the title | next |
 | C | SyncPlay for the household | not started |
-| D | Seerr through the plugin "Foyarr Companion", S1 to S6 | not started; needs a new repository from the owner first |
+| D | Seerr through the plugin "Foyarr Companion", S1 to S6 | not started; starts once `docs/API.md` exists in `BlackRelaxoo/foyarr-companion` (built there by its own session, read from here only). Without it: finish the others, tell the owner, stop |
 
-Phase D, to settle at its start, before building:
+### Phase A: remote control (2026-12-28)
+
+**The brief said "through the existing WebSocket", but Foyarr had none** (`docs/AUDIT.md`), so this phase
+built it, on the one HTTP client.
+
+- **Connection** (`core:network` `ServerSocket`, `core:data` `ServerConnection`): token in the header, never in
+  the address; the proxy's cookies and service headers as for every other request; a redirect to another host
+  gets nothing. Sign of life as often as the server wants. After a break it comes back after 1 s, doubling to
+  60 s, at once when the server is back or after "Sign in once more". A proxy that passes no WebSocket on never
+  causes a sign-in: an ordinary request decides whether the proxy's session has expired.
+- **When:** while the app is on the screen or music plays, for the profile that is in. Not on "Who's watching?".
+- **Reported:** only what works. No volume commands on a TV whose volume apps cannot change; no music for a
+  kids' profile.
+- **Decided on the way:** "next" in a film without anything queued goes to the next chapter, like the button. A
+  film does not join music and the other way round; with nothing playing, "play next" starts. "Show a title" is
+  ignored during playback. Every command counts as somebody being there ("Still watching?"). A message is only
+  shown on the screen, never kept for later, and never written to the log.
+- **Tests:** `ServerSocketTest` (8), `RemoteCommandTest` (5), `ServerConnectionTest` (8), `RemoteControlTest` (13,
+  the whole app with the real player and a real WebSocket), and additions to `PlaybackExtrasSessionTest` and
+  `MusicTest`. Steps for the owner: AE1 to AE12 in `docs/TESTING.md`.
+- **Untested:** a real dashboard, a real Cloudflare Access and Pangolin with a WebSocket, a TV's real volume,
+  how long the connection lives when a TV sleeps.
+
+Phase D, to settle at its start with the plugin's `docs/API.md`, before building:
 
 | Question | Why |
 |---|---|

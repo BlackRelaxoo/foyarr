@@ -154,6 +154,27 @@ version, also if you did them with alpha.3.
 | Y12 | TV box | Play a large 4K film to the end, also with "Erweiterte Wiedergabe" → "Vorausladen: Viel mehr". | No closing, no stutter that was not there before. |
 | Y13 | TV box | Open and close the menu on the left, then hold Down through the home screen. | Smoother than in 0.4.0-alpha.2. Diagnose → write down the "Tempo" lines. |
 
+# Remote control from the dashboard (from 0.5.0-alpha.1)
+
+Everything here is **untested on device**. You need Jellyfin's dashboard in a browser, signed in as admin
+("Dashboard" → "Active Devices" on its first page), and Foyarr open on the TV with a profile chosen. The
+buttons on a device's card show when it can be controlled.
+
+| # | Device | Do this | Expected |
+|---|---|---|---|
+| AE1 | TV box + browser | Open Foyarr, choose a profile, look at the dashboard. | The TV's card has a button for a message. While something plays also pause and stop. |
+| AE2 | TV box + browser | Play a film. In the dashboard press pause, again, then stop. | The TV follows within a second. Stop goes back to where the film was started, and it continues there later. |
+| AE3 | TV box + browser | While a film plays: send a message from the card. | A quiet notice at the top of the picture with your text, for about 5 seconds. The film plays on and the remote control works as ever. |
+| AE4 | TV box + browser | Send two messages quickly, one of them long. Then one on the home screen. | One after the other, both readable. The focus on the TV does not move. |
+| AE5 | TV box + phone or browser | In Jellyfin's web page or app, choose the TV with the "Play on" button at the top and start a film there. | It starts on the TV, also from the home screen of Foyarr. |
+| AE6 | TV box + phone or browser | From there: jump, other sound track, subtitles on and off, next and previous episode of a series. | As if done on the TV. |
+| AE7 | TV box + phone or browser | "Play next" or "Add to queue" with another film while one plays. | It follows at the end of the film. |
+| AE8 | TV box + phone or browser | Volume up, down, mute. | The TV's volume changes. If the TV does not let apps change it (often with a soundbar on HDMI), there is no slider; write down which it is. |
+| AE9 | TV box + phone or browser | The same with music: an album, pause, next song. Press Home on the TV, then pause again from the phone. | Works also in the background, as long as the music plays. |
+| AE10 | TV box behind Cloudflare Access or Pangolin | AE2 and AE3. | The same. If the dashboard has no buttons for the TV, the proxy may not pass WebSockets on: write down "Remote" and "Socket" lines from the log. **No** "Einmal neu anmelden" because of that. |
+| AE11 | TV box | Switch the TV off for an hour, then on again. | The buttons in the dashboard are back within a minute after Foyarr shows. |
+| AE12 | TV box, kids' profile | "Play on" with music, then with a film above the age limit, then with an allowed one. | Only the allowed film starts. No question for a PIN shows. |
+
 # The public version and updates inside the app (from 0.4.0-alpha.8)
 
 Everything here is **untested on device**. AD1 to AD5 with the first public release, right after step 8 of
