@@ -7,6 +7,7 @@ import io.github.blackrelaxoo.foyarr.core.network.SocketEvent
 import io.github.blackrelaxoo.foyarr.core.network.SocketRefusedException
 import io.github.blackrelaxoo.foyarr.core.network.log.AppLog
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -79,17 +80,22 @@ class ServerConnection(
     private suspend fun run(session: ServerSession, register: suspend () -> Unit, onMessage: suspend (ServerMessage) -> Unit) = coroutineScope {
         var send: (String) -> Boolean = { false }
         var alive: Job? = null
+        val greeted = CompletableDeferred<Unit>()
         socket.connect(session).collect { event ->
             when (event) {
                 is SocketEvent.Open -> {
                     send = event.send
                     launch {
+                        // The server knows this connection from its first word on. Whatever is asked before that,
+                        // such as the way back into a group, could be answered to nobody.
+                        withTimeoutOrNull(GREETING_MS) { greeted.await() }
                         register()
                         mutableConnected.value = true
                         AppLog.i(TAG, "Connected")
                     }
                 }
                 is SocketEvent.Message -> {
+                    greeted.complete(Unit)
                     val message = ServerMessage.parse(event.text) ?: return@collect
                     if (message.type == ServerMessage.FORCE_KEEP_ALIVE) {
                         // The server gives up on a connection it heard nothing from for this many seconds.
@@ -131,5 +137,8 @@ class ServerConnection(
         /** A connection that held this long worked; the next break starts with a short wait again. */
         const val STEADY_MS = 60_000L
         const val DEFAULT_KEEP_ALIVE_SECONDS = 60L
+
+        /** For a server that says nothing at first. */
+        const val GREETING_MS = 3_000L
     }
 }

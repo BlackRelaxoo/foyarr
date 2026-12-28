@@ -338,8 +338,10 @@ class WatchTogetherTest {
         sam.on { sam.together.create("Sam's group") }
         sam.on { sam.show(perihel) }
         inStep(sam)
+        // The server needs a moment to know the new connection: the answer must not get lost, or it takes 12 s.
+        jellyfin.remote.slowToKnowMs = 500
         jellyfin.remote.open(jellyfin.user("demo").id)!!.breakOff()
-        until("it says so") { WatchTogether.Event.Ended in sam.events }
+        until("it says so", withinMs = 6_000) { WatchTogether.Event.Ended in sam.events }
         assertNull(sam.group)
         assertTrue(sam.player!!.playing)
     }

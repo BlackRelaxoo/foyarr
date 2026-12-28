@@ -57,6 +57,9 @@ class FakeRemote {
     /** Every connection there was, the newest last. */
     val connections = CopyOnWriteArrayList<Connection>()
 
+    /** So long after accepting a connection the server knows whose it is; what it sends that person before is lost. */
+    @Volatile var slowToKnowMs = 0L
+
     /** Capabilities as posted: the user and the body. */
     val capabilities = CopyOnWriteArrayList<Pair<String, String>>()
 
@@ -76,6 +79,7 @@ class FakeRemote {
         connections += connection
         return MockResponse.Builder().webSocketUpgrade(object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
+                Thread.sleep(slowToKnowMs)
                 connection.socket = webSocket
                 webSocket.send(message("ForceKeepAlive", JsonPrimitive(keepAliveSeconds)))
             }
