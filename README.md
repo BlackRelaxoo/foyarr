@@ -12,7 +12,7 @@ phone needs no app, and an iPhone works too.
 > [report what goes wrong](#reporting-bugs).
 
 Besides films and series with profiles, curated pages, search and a full player, Foyarr has kids'
-profiles, music, photos, Live TV and requests through Jellyseerr. It speaks English and German and
+profiles, music, photos, Live TV and requests through Seerr. It speaks English and German and
 follows the language of the TV. [docs/PARITY.md](docs/PARITY.md) compares it with the official app, line
 by line.
 

@@ -27,11 +27,12 @@ belong to the private archive; the public repository starts with one commit.
   owner: AD1 to AD10, AC1 to AC13, first on the Fire TV, then what is left of AB1 to AB12, AA1 to AA6, Y4, Y5,
   Y13, Z1 to Z8 (screen reader), Y1 to Y13 and X1 to X13 in `docs/TESTING.md`. Not measured: the start since
   alpha.4 and M24 (recorded profile), both need "Benchmark", so ask first.
-- **`0.5.0-alpha.3` is prepared** (phases A to C of milestone 5; `0.5.0-alpha.1` was phase A, `0.5.0-alpha.2`
-  phases A and B) on the branch `claude/pensive-clarke-38ewwk`,
-  because this environment only allows pushes there. The release workflow runs from `main`, so `main` first
-  has to be moved forward to that branch (a fast-forward), with the owner's permission.
-- **Next step: phase D of milestone 5**, once `docs/API.md` exists in `BlackRelaxoo/foyarr-companion`.
+- **`0.5.0-alpha.4` is prepared** (all of milestone 5; `0.5.0-alpha.1` to `0.5.0-alpha.3` were phases A to C and
+  were not released) on the branch `claude/pensive-clarke-38ewwk`, because this environment only allows pushes
+  there. The release workflow runs from `main`, so `main` first has to be moved forward to that branch (a
+  fast-forward), with the owner's permission.
+- **Milestone 5 is built, nothing of it is confirmed on a device.** Next: the owner's tests AH, AG, AE and AF in
+  `docs/TESTING.md`. Do not start the phone and tablet milestone.
 - **Owner instructions (2026-12-28, second message):** the plugin "Foyarr Companion" is built in parallel by
   its own session in `BlackRelaxoo/foyarr-companion`; its contract is `docs/API.md` there. Never change that
   repository from here, read it only. Phase D starts only when that file exists; if it does not when the other
@@ -182,7 +183,7 @@ belong to the private archive; the public repository starts with one commit.
 | 2: home, details, series, lists, search, complete player | `docs/milestones/02-home-and-player.md` | built; device test done, fixes waiting for the retest |
 | 3: connecting, curation, watching comfort, settings | `docs/milestones/03-comfort-and-curation.md` | built; partly confirmed, open until the owner confirms |
 | 4: navigation rail, player extras, family and admin, Live TV, music, photos | `docs/milestones/04-navigation-player-family.md` | built, not confirmed on devices |
-| 5: remote control, the TV's search, SyncPlay, Seerr through a plugin (TV only) | `docs/milestones/05-tv-companion-syncplay.md` | started 2026-12-28 |
+| 5: remote control, the TV's search, SyncPlay, Seerr through a plugin (TV only) | `docs/milestones/05-tv-companion-syncplay.md` | built, not confirmed on devices |
 | later: phone and tablet, downloads, Chromecast, "Continue on the TV" (C2) | none yet; `docs/PARITY.md` and `docs/IDEAS.md` | not started, do not start |
 
 ## Milestone 5
@@ -190,10 +191,10 @@ belong to the private archive; the public repository starts with one commit.
 | Phase | Content | State |
 |---|---|---|
 | Brief | `docs/milestones/05-tv-companion-syncplay.md`, PARITY, IDEAS | written |
-| A | Remote control from the dashboard and other Jellyfin apps, "Send message"; the app's first WebSocket | built, untested on device and with a real dashboard; in `0.5.0-alpha.1` |
+| A | Remote control from the dashboard and other Jellyfin apps, "Send message"; the app's first WebSocket | built, untested on device; tried with a real Jellyfin 12.4; in `0.5.0-alpha.1` |
 | B | The TV's own search: "Who's watching?" first, then the title | built, untested on device; in `0.5.0-alpha.2` |
-| C | SyncPlay for the household | built, untested on device and with an official client; in `0.5.0-alpha.3` |
-| D | Seerr through the plugin "Foyarr Companion", S1 to S6 | not started; starts once `docs/API.md` exists in `BlackRelaxoo/foyarr-companion` (built there by its own session, read from here only). Without it: finish the others, tell the owner, stop |
+| C | SyncPlay for the household | built, untested on device; tried with a real Jellyfin 12.4 and its web client; in `0.5.0-alpha.3` |
+| D | Seerr through the plugin "Foyarr Companion", S1 to S6 | built, untested on device and with a real Seerr; in `0.5.0-alpha.4`. The plugin is built by its own session in `BlackRelaxoo/foyarr-companion` and only read from here |
 
 ### Phase A: remote control (2026-12-28)
 
@@ -215,7 +216,8 @@ built it, on the one HTTP client.
 - **Tests:** `ServerSocketTest` (8), `RemoteCommandTest` (5), `ServerConnectionTest` (8), `RemoteControlTest` (13,
   the whole app with the real player and a real WebSocket), and additions to `PlaybackExtrasSessionTest` and
   `MusicTest`. Steps for the owner: AE1 to AE12 in `docs/TESTING.md`.
-- **Untested:** a real dashboard, a real Cloudflare Access and Pangolin with a WebSocket, a TV's real volume,
+- **Untested:** the dashboard's own page (a real server was tried, see phase D), a real Cloudflare Access and
+  Pangolin with a WebSocket, a TV's real volume,
   how long the connection lives when a TV sleeps.
 
 ### Phase B: the TV's own search (2026-12-28)
@@ -257,17 +259,52 @@ built it, on the one HTTP client.
   official app, over real requests and WebSockets), `TogetherTest` (15, the whole app with the real player). The
   fake server (`FakeSyncPlay`) follows the rules read from the server; whether they were read correctly only a real
   one shows. Steps for the owner: AG1 to AG15 in `docs/TESTING.md`.
-- **Untested:** a real server and an official client in the group, how well two real TVs stay together, how a real
-  decoder takes the small changes of speed, a proxy with a WebSocket.
+- **Untested:** the official apps for phones and TVs in the group, how well two real TVs stay together, how a real
+  decoder takes the small changes of speed, a proxy with a WebSocket. A real server and the official web client were
+  tried on the same day, see phase D.
 
-Phase D, to settle at its start with the plugin's `docs/API.md`, before building:
+### Phase D: Seerr through the plugin (2026-12-28)
 
-| Question | Why |
-|---|---|
-| Does Seerr's API give every status of S1, the remaining time, the episode counts of S4 and the digital date of S2? | Not checked yet against Seerr's API description. "Searching" and "Preparing" probably have to be worked out from several fields |
-| Seerr's posters must come through the plugin too | With the plugin a device has no way to Seerr itself, so its image proxy is reachable only through Jellyfin |
-| Proxy headers per host in the network layer | Today they belong to the Jellyfin server, and the app removes `P-Access-Token` for every other host. Seerr behind its own proxy needs its own, without weakening that protection |
-| What a person sees who is unknown to Seerr | Approvals and quotas need a Seerr user; today the app says so when requesting |
+- **One source, two ways** (`core:data` `seerr`): `CompanionSeerr` speaks the plugin's contract
+  (`docs/API.md` there, version 1), `DirectSeerr` works the same out of Seerr's own answers. The app looks for the
+  plugin once per profile and visit and uses it first; only a clear "not there" from the server leads to the
+  direct way, never a missing answer or a proxy in between.
+- **S1 to S5** (`app` `requests`): "Your requests", the page of a title that is not here, "Discover", the seasons
+  on a series' page, the notice (`SeerrWatch`). C5 (search) and S6 (trends) use the same source.
+- **Proxy headers per host** (`core:network`): Seerr's own two headers go to Seerr's host only, the Jellyfin
+  server's never there, and nothing of either follows a redirect.
+- **What the questions at the start came to:** Seerr's API gives every state, but "Searching", "Preparing" and
+  the episodes that are here are worked out (by the plugin, or by `SeerrRules` without it). Posters come through
+  the plugin, or from Seerr's own image proxy. Somebody Seerr does not know reads "Seerr does not know you yet".
+- **Decided on the way:**
+  - A title that is not here opens on a page with "Request" in focus: one press more than "on one press", but
+    nobody requests by accident. A held OK requests a film directly.
+  - The first check after setting up tells no old news. A declined request is told once, on Home only, with the
+    day Foyarr first saw it, because Seerr names none.
+  - The row "Your requests" never pushes away the row that has the focus; it then waits for the next visit.
+  - Requests are always the normal version; one made elsewhere in 4K says so ("4K · …").
+  - Seerr behind a proxy of its own can also be opened with the phone, like Jellyfin (an addition to the brief,
+    which named service tokens first).
+- **Found and fixed on the way:** checking Seerr's address sent it Jellyfin's `Authorization` header (the name of
+  the device, no token). It gets none now. And the TV asked for its way back into a group before the server knew the
+  new connection, so the answer could be lost for 12 s; it waits for the server's first word now.
+- **Tests:** `CompanionSeerrTest`, `DirectSeerrTest`, `SeerrWatchTest`, `DiscoverFeedTest`, `RequestTextsTest`
+  (every wording in both languages), `RequestsOnTvTest` (16, the whole app with a fake plugin that follows the
+  contract), `SeerrScreensTest`, `TrendsScreensTest`, and in `SignInEndToEndTest` Seerr behind another proxy.
+- **Tried with the real thing (2026-12-28, by hand, not part of CI):** Foyarr's data and group code against a real
+  Jellyfin 12.4 in a container.
+  - *The plugin* `0.1.0-alpha.1`, installed from its package, with its own fake Seerr behind it: capabilities,
+    search, titles, seasons, own requests (also 4K), limits, refusals, rows, trends, pictures, Seerr away. An
+    arrival is told exactly once; it can come up to 30 s late, because the plugin keeps requests that long.
+  - *Remote control (phase A):* the server lists the TV as controllable with every command, and each one sent
+    through its interface arrived. A message without a header comes as "Message from Server".
+  - *Watching together (phase C):* two TVs 0 to 9 ms apart, pause, jump, next episode, a title one of them may not
+    see, stop for everybody. **And with Jellyfin's own web client in the group:** joining, pausing and jumping in
+    both directions, about 80 ms apart all the time.
+  - The players there were stand-ins without a picture; the app itself was not on a screen.
+- Steps for the owner: AH1 to AH16 in `docs/TESTING.md`.
+- **Untested:** the plugin on the owner's server, a real Seerr with real TMDB data and real downloads, a real
+  Cloudflare Access or Pangolin in front of Seerr, how the notice looks over a real film.
 
 ## Milestone 4
 

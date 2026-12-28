@@ -166,6 +166,20 @@ What the plugin does, for orientation (the contract decides):
 2. Build S1 to S5 on top, S6 through the plugin, and move C5 to the same source.
 3. A kids' profile sees nothing of it.
 
+As built (2026-12-28), beyond the wording in `docs/IDEAS.md`:
+
+- **A title that is not here** opens on a page of its own (picture, facts, state, seasons) with "Request" in
+  focus. Films can also be requested in the menu of a held OK, everywhere they show. A series asks which
+  seasons, except where Seerr only takes whole series.
+- **"Discover"** is a page behind a button on Home: "Trending but not here yet", "Coming soon" for films and
+  series, "Popular on <service>" for the three largest services of the region.
+- **"Your requests"** stands after "Next up" on Home while there are any, and can be hidden and moved. It asks
+  again every minute only while something moves and the row is on the screen.
+- **The notice** ("“Dune” is here now") comes at the top on every screen, also during a film, and takes no focus.
+  Home offers the same as a button that plays it. A declined request is only told on Home.
+- **Without the plugin** the direct connection does the same from Seerr's own answers; the screen for it takes
+  two proxy headers of Seerr's own, or a sign-in with the phone.
+
 **Tests:** a fake plugin that follows `docs/API.md` exactly, and a fake Seerr that answers like the
 real one for the fallback; every status of S1; the
 fallback; Seerr behind another proxy than Jellyfin; a person Seerr does not know.

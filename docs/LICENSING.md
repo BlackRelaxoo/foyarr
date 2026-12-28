@@ -85,8 +85,8 @@ Nothing in the SDK's licence touches Foyarr's own code: it stays Apache-2.0.
 
 ## TMDB (since 0.4.0-alpha.6)
 
-The Top 10 from the trends and the search for new titles use data of TMDB, always through Jellyseerr:
-the app holds no TMDB key and never talks to TMDB. TMDB's terms (`themoviedb.org/api-terms-of-use`,
+The Top 10 from the trends, the search for new titles and "Discover" use data and posters of TMDB, always
+through Seerr (since 0.5.0-alpha.4 also through the plugin): the app holds no TMDB key and never talks to TMDB. TMDB's terms (`themoviedb.org/api-terms-of-use`,
 `developer.themoviedb.org/docs/faq`) ask everyone who uses its data to show its logo, less prominent
 than the app's own, and a notice in their words. Both are in Settings → About and licences:
 
@@ -94,6 +94,9 @@ than the app's own, and a notice in their words. Both are in Settings → About 
 > by TMDB.
 
 - The notice stays in English in every language: it is TMDB's wording.
+- **JustWatch** (since 0.5.0-alpha.4): the rows "Popular on …" use TMDB's list of streaming services, which comes
+  from JustWatch. TMDB asks to name JustWatch as the source; it stands next to the notice, under "About and
+  licences". The names of the services are shown as plain text, never their logos.
 - The terms allow non-commercial use for free; **selling Foyarr would need an agreement with TMDB**.
 - **Checked on 2026-12-27** against TMDB's FAQ (`developer.themoviedb.org/docs/faq`), read from the source.
   What it asks for, and how Foyarr does it:
@@ -109,10 +112,12 @@ than the app's own, and a notice in their words. Both are in Settings → About 
   (`themoviedb.org/about/logos-attribution`) let no programs in. Compare the logo there once by eye with the
   one in the app, a gradient from green to blue in three rows.
 
-## The planned Jellyfin plugin "Foyarr Companion": GPL-3.0
+## The Jellyfin plugin "Foyarr Companion": GPL-3.0
 
-Checked on 2026-12-24 for milestone 5 (`docs/IDEAS.md`, "C5 extended"). Nothing is built yet. This is
-a reading of the licences, not legal advice.
+Checked on 2026-12-24 for milestone 5 (`docs/IDEAS.md`, "C5 extended"). The plugin is built in its own
+repository, `BlackRelaxoo/foyarr-companion` (GPL-3.0-only); Foyarr's side was written from its description of the
+endpoints (`docs/API.md` there), and no code was taken from it. This is a reading of the licences, not legal
+advice.
 
 - **What a plugin builds on:** the packages `Jellyfin.Controller` and `Jellyfin.Model`. Their NuGet
   metadata names `GPL-3.0-only` (version 12.4.0, read from `api.nuget.org`).

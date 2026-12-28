@@ -63,6 +63,16 @@ The advanced options can add headers to every request to the server, with preset
 `CF-Access-Client-Secret`). Whoever holds such a token gets past the proxy without a second
 factor; the screen says so. The values are stored encrypted (below) and never logged.
 
+## Seerr (requests)
+
+- **With the plugin Foyarr Companion** the TV knows neither Seerr's address nor its key. It only talks to
+  Jellyfin, with the profile's own sign-in, and pictures come from there too.
+- **Without it** an admin enters Seerr's address and API key on the TV. That key can do everything in Seerr, so
+  the app recommends the plugin for TVs outside the household. Address, key and the two optional headers for a
+  proxy in front of Seerr are stored encrypted (below), are never shown again and never logged.
+- Key and headers go to Seerr's own host only, the Jellyfin server's headers, cookies and token never there, and
+  a redirect to another host gets none of them.
+
 ## Storage on the TV
 
 - Cookies, the Jellyfin token, custom headers and everything else the app keeps are stored encrypted

@@ -154,9 +154,36 @@ version, also if you did them with alpha.3.
 | Y12 | TV box | Play a large 4K film to the end, also with "Erweiterte Wiedergabe" → "Vorausladen: Viel mehr". | No closing, no stutter that was not there before. |
 | Y13 | TV box | Open and close the menu on the left, then hold Down through the home screen. | Smoother than in 0.4.0-alpha.2. Diagnose → write down the "Tempo" lines. |
 
+# Requests through Seerr (from 0.5.0-alpha.4)
+
+Everything here is **untested on device**, and Foyarr was never connected to a real Seerr. First install the plugin
+"Foyarr Companion" in Jellyfin's dashboard and enter Seerr's address and key on its page, as its own
+[README](https://github.com/BlackRelaxoo/foyarr-companion#readme) says; switch on "Enable Image Caching" in Seerr,
+or there are no pictures. Then open Foyarr and visit the home screen **twice**: it looks for the plugin on the
+first visit. AH14 to AH16 are the way without the plugin.
+
+| # | Device | Do this | Expected |
+|---|---|---|---|
+| AH1 | TV, admin | Einstellungen → "Wünsche (Seerr)". | "Das Plugin Foyarr Companion … verbindet Foyarr mit Seerr" and "Seerr ist verbunden." No address, no key. |
+| AH2 | TV | Search for a film you do not have, open it. | A page with picture, year and text, "Fehlt", and the focus on "Wünschen". |
+| AH3 | TV | Press OK. | "Wartet auf Freigabe", or "Wird gesucht" if Seerr approves by itself. In Seerr the request is there, **under your own name**. |
+| AH4 | TV | Go back to Start. | The row "Deine Wünsche" below "Als Nächstes", with your film. If it is not there yet: after the next visit of the home screen. |
+| AH5 | TV | Request something Radarr finds, and leave the home screen open with that row on the screen. | "Wird geladen · 64 % · noch etwa 12 Min." with a champagne bar that grows by itself about once a minute, then "Wird vorbereitet", then "Bereit". **Write down if a state looks wrong or stays too long.** |
+| AH6 | TV | Request a film that is only announced. | "Digital ab 12. März", or the cinema date, or "Noch kein Termin bekannt". Not "Wird gesucht". |
+| AH7 | TV | Watch something else while a request arrives (up to ten minutes later). | At the top "„…“ ist jetzt da". The film goes on, the remote works as before, the notice goes by itself. |
+| AH8 | TV | Then open Start. | A button "„…“ ist jetzt da: Abspielen"; OK plays it. Afterwards the button is gone. |
+| AH9 | TV | Open a series of which some seasons are missing. | A line such as "Staffeln 1 und 2 da, Staffel 3 fehlt", and "Staffeln wünschen". Compare the numbers of episodes with Sonarr. |
+| AH10 | TV | "Staffeln wünschen" → one season. | Only that one is requested, in Seerr too. |
+| AH11 | TV | Start → "Entdecken". | "Gerade beliebt, aber noch nicht hier", "Demnächst: Filme", "Demnächst: Serien", "Beliebt bei …" for services of your country. Nothing you already have in the first row. Hold OK on a film: "Wünschen". |
+| AH12 | TV | Start, "Filme" and "Serien", each twice: the Top 10. | As in AB3 and AB4, now without anything set up on the TV. |
+| AH13 | TV, kids' profile; then a user Seerr does not know | Look at Start, the search and a series. | Kids: nothing of all this. The other: "Seerr kennt dich noch nicht …" when requesting. |
+| AH14 | TV, admin, plugin switched off in the dashboard, Jellyfin restarted | Einstellungen → "Wünsche (Seerr)": address in the home network and the API key. | "Eingerichtet". AH2 to AH11 work the same. |
+| AH15 | TV, admin, only if Seerr has a proxy of its own | Enter Seerr's outside address, and its service token below. | Works. A wrong token: "Der Proxy vor Seerr verlangt eine eigene Anmeldung …". |
+| AH16 | TV and phone, the same | Without a service token: "Mit dem Handy anmelden", scan the code, sign in as in the browser. | "Fertig", and back in the settings the connection is checked at once. Jellyfin itself stays signed in. |
+
 # Watching together (from 0.5.0-alpha.3)
 
-Everything here is **untested on device**, and Foyarr was never in a group with one of Jellyfin's own apps. You
+Everything here is **untested on device**. On a computer it was tried with Jellyfin's web page in the group. You
 need two screens: two TVs with Foyarr, or a TV and Jellyfin's web page in a browser (there SyncPlay is the icon
 with the two people at the top right). Best with two different users. "Gemeinsam schauen" only appears when the
 dashboard allows it (Users → the user → "SyncPlay access"; allowed by default) and after a visit of the home

@@ -63,42 +63,40 @@ Status: `agreed` (wanted, not started), `built`, `confirmed`, `open` (still to b
 | C2 | Continue on the TV | Jellyfin keeps positions across devices. In addition, "Continue on the TV" from the phone. | later, with the phone layout (owner, 2026-12-28) | agreed |
 | C3 | Skip the profile picker | Only when the device has exactly one profile without a PIN. Can be switched off. | 3 | built, untested on device (\"When the app starts\", on by default) |
 | C4 | Kids' profile | Calmer interface with large tiles, Jellyfin parental ratings, no settings. Leaving needs an adult's PIN. | 4 | built, untested on device (an adult is any profile with a PIN that is not a kids' profile; also on the picker of C7, and to close the app with C8) |
-| C5 | Requests through Jellyseerr | When search finds nothing, offer "Request". The person is told when it arrives. Extended by S1 to S5 below. | 4 | built, untested on device (the note is a button on the home screen) |
+| C5 | Requests through Seerr | When search finds nothing, offer "Request". The person is told when it arrives. Extended by S1 to S5 below. | 4 | built, untested on device (since milestone 5 through the plugin, or directly as before; the note is a button on the home screen, and S3) |
 | C6 | Screen reader | Blind people can use Home and the category pages with TalkBack or Fire TV's VoiceView: every title is read with its facts, its row and its place. Asked for by the owner on 2026-12-24 (L17 in `docs/AUDIT.md`). | 4 | built, never tried with a real screen reader (Home, Films, Series, genres, My list, the menu on the left, pages with posters; player, Live TV, music and photos not looked at) |
 | C7 | Back to your place | After Android closed Foyarr in the background, "Who's watching?" always comes first (with the PIN where the profile has one), whatever C3 says. The same profile returns to where that person was, another profile starts at its home. Decided by the owner on 2026-12-24 (L11 in `docs/AUDIT.md`). | 4 | built, untested on device (not after "Force stop" or a restart of the TV: there C3 decides) |
 | C8 | Back twice closes the app | At the top of Home the first Back shows "Press Back again to close Foyarr", the second within about 2 seconds closes it. Everywhere else Back goes back step by step, and the player is left first. In a kids' profile closing needs an adult's PIN. Decided by the owner on 2026-12-25. | 4 | built, untested on device (before, Back opened the rail there; Left and Menu still do) |
 
 ### C5 extended: requests through Seerr (agreed 2026-12-24)
 
-Jellyseerr is called Seerr now. S1 to S5 are planned for milestone 5 (phase D), on the TV; the phone
-comes with its own later milestone. S6 came first, with 0.4.0-alpha.6.
+Jellyseerr is called Seerr now. S1 to S5 came with milestone 5 (phase D), on the TV; the phone comes
+with its own later milestone. S6 came first, with 0.4.0-alpha.6, and also goes through the plugin now.
 
 | # | Function | Details | Milestone | Status |
 |---|---|---|---|---|
-| S1 | "Your requests" row on Home | Each request with its status: "Waiting for approval", "Searching", "Downloading · 64 % · about 12 min left", "Preparing", "Ready", and a champagne progress bar. From Seerr's request status, its media status and the download status Seerr gets from Radarr and Sonarr. | 5 | agreed |
-| S2 | Not released yet | When nothing can be downloaded yet, the digital release date ("Out digitally on 12 March") instead of "Searching". | 5 | agreed |
-| S3 | Notice when it arrives | "<title> is here now" with "Play", when the app opens or as a quiet notice during playback. | 5 | agreed |
-| S4 | Series by season | "Seasons 1 and 2 here, season 3 downloading (5 of 10 episodes)". | 5 | agreed |
-| S5 | Discover through Seerr | Rows such as "Coming soon", "Trending but not here yet", "Popular on <service>", each title with "Request" on one press. Posters only through Seerr's image proxy. | 5 | agreed |
-| S6 | Top 10 from real trends | With Seerr set up, the Top 10 is what the world watches this week (TMDB's trends through Seerr; no TMDB key in the app and no call to TMDB), matched with the library by TMDB's number: only titles the server has, in the order of the trends. A list of films on the Films page, of series on the Series page, a mixed one on Home. Fewer than 10 matches: as many as there are; fewer than 5, or no Seerr: the server's Top 10 (N2). The row's title says what it is based on. Asked at most once a day, posters from Jellyfin, TMDB's attribution under "About and licences". Decided by the owner on 2026-12-25. | 4 | built, untested on device and without a real Seerr (a fake one that answers like its source; kids' profiles keep N2 and never ask Seerr) |
+| S1 | "Your requests" row on Home | Each request with its status: "Waiting for approval", "Searching", "Downloading · 64 % · about 12 min left", "Preparing", "Ready", and a champagne progress bar. From Seerr's request status, its media status and the download status Seerr gets from Radarr and Sonarr. | 5 | built, untested on device (can be hidden and moved like every row of Home) |
+| S2 | Not released yet | When nothing can be downloaded yet, the digital release date ("Out digitally on 12 March") instead of "Searching". | 5 | built, untested on device (without a digital date: on disc, in cinemas or on TV; TMDB often knows no digital date for films only just announced) |
+| S3 | Notice when it arrives | "<title> is here now" with "Play", when the app opens or as a quiet notice during playback. | 5 | built, untested on device (asked every five minutes while the app is on the screen; "Play" is a button on Home, the notice during a film takes no focus) |
+| S4 | Series by season | "Seasons 1 and 2 here, season 3 downloading (5 of 10 episodes)". | 5 | built, untested on device (on the series' page, with "Request seasons", and on the page of a title that is not here) |
+| S5 | Discover through Seerr | Rows such as "Coming soon", "Trending but not here yet", "Popular on <service>", each title with "Request" on one press. Posters only through Seerr's image proxy. | 5 | built, untested on device ("Discover" on Home; a title opens on a page of its own with "Request" in focus, films also have it in the menu of a held OK, series ask which seasons) |
+| S6 | Top 10 from real trends | With Seerr set up, the Top 10 is what the world watches this week (TMDB's trends through Seerr; no TMDB key in the app and no call to TMDB), matched with the library by TMDB's number: only titles the server has, in the order of the trends. A list of films on the Films page, of series on the Series page, a mixed one on Home. Fewer than 10 matches: as many as there are; fewer than 5, or no Seerr: the server's Top 10 (N2). The row's title says what it is based on. Asked at most once a day, posters from Jellyfin, TMDB's attribution under "About and licences". Decided by the owner on 2026-12-25. | 4 | built, untested on device and without a real Seerr (a fake one that answers like its source; kids' profiles keep N2 and never ask Seerr); with the plugin the TV asks for the finished list |
 
 **Connection (owner decision, 2026-12-24)**
 
 - **Preferred: a Jellyfin server plugin "Foyarr Companion"**, new and small, written from scratch,
   in its own public repository `BlackRelaxoo/foyarr-companion`, built there by a session of its own
-  (owner, 2026-12-28). `docs/API.md` there is the contract; phase D of milestone 5 builds the app's
-  side once that file exists.
+  (owner, 2026-12-28). `docs/API.md` there is the contract. **Both sides are built** (2026-12-28) and
+  were tried together in a real Jellyfin 12.4 with a fake Seerr, never on a real server.
   - It holds the Seerr address and API key on the server only.
   - It offers Foyarr exactly the endpoints C5 and S1 to S6 need, under Jellyfin's own
     authentication, and passes the Jellyfin user on to Seerr, so approvals and quotas count per
     person.
   - Foyarr then reaches Seerr through its normal Jellyfin connection, whatever proxy is in front of
     Jellyfin. No Seerr key and no second proxy sign-in is stored on devices.
-  - Foyarr detects the plugin and shows the Seerr features only when it is there.
-  - **S6 needs one endpoint more (owner, 2026-12-25):** Seerr's trends
-    (`/api/v1/discover/trending`, films, series and both), kept by the plugin for a day so that not
-    every TV asks. It can match them with the library itself and hand out Jellyfin's ids; then the
-    TV no longer has to read the TMDB number of every title.
+  - Foyarr detects the plugin by itself and uses it first; it shows only what the plugin says it can do.
+  - **S6 (owner, 2026-12-25):** the plugin keeps Seerr's trends for a day, matches them with the
+    library itself and hands out Jellyfin's ids, so the TV no longer reads the TMDB number of every title.
 - **Fallback without the plugin: the direct connection of C5**, extended so Seerr can sit behind a
   different proxy than Jellyfin (for example Jellyfin behind Cloudflare Access and Seerr behind
   Pangolin).
@@ -107,6 +105,8 @@ comes with its own later milestone. S6 came first, with 0.4.0-alpha.6.
     sign-in.
   - The admin key then sits on that device. For devices outside the household the app recommends
     the plugin.
+  - Built with both ways (2026-12-28), any two proxy headers, not only Pangolin's. S1 to S5 work the
+    same; a saved connection stays unused while the plugin is there.
 - **Radarr and Sonarr** are never contacted by the app or the plugin directly. Progress and time
   come only from Seerr.
 - **Licence:** the plugin is GPL-3.0, Foyarr stays Apache-2.0 and contains no plugin code; it only
