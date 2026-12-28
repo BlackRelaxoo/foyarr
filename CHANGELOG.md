@@ -6,6 +6,35 @@ All notable changes to Foyarr are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0-alpha.4] - 2026-12-28
+
+Untested on devices and with a real Seerr.
+
+### Added
+
+- **Requests through the Jellyfin plugin "Foyarr Companion".** If the server has it, Foyarr finds it by itself:
+  nothing to enter on the TV, and Seerr's key stays on the server. Without the plugin the direct connection works as
+  before.
+- **"Your requests" on Home:** how far each one is, such as "Waiting for approval", "Searching" or "Downloading ·
+  64 % · about 12 min left" with a progress bar. Can be hidden and moved like every row.
+- **Not out yet:** the date it can be had, such as "Out digitally on March 12", instead of "Searching".
+- **"… is here now"** as a quiet notice, also during a film, and as a button on Home that plays it.
+- **Series by season:** "Seasons 1 and 2 here, season 3 downloading (5 of 10 episodes)" on the series' page, and
+  single seasons can be requested.
+- **Discover:** what is popular but not here yet, what comes soon, and what is popular on streaming services.
+- A page for titles that are not on the server, with "Request".
+- Seerr may sit behind a proxy of its own: with a service token or a sign-in with the phone.
+
+### Changed
+
+- The Top 10 from trends also comes through the plugin.
+- "Jellyseerr" is called Seerr now, as the project calls itself.
+
+### Fixed
+
+- Seerr no longer receives the name of the TV that is meant for Jellyfin.
+- After a short break of the connection, the way back into a group could take 12 seconds.
+
 ## [0.5.0-alpha.3] - 2026-12-28
 
 Untested on devices and with Jellyfin's own apps in the same group.
