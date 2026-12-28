@@ -6,6 +6,23 @@ All notable changes to Foyarr are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0-alpha.3] - 2026-12-28
+
+Untested on devices and with Jellyfin's own apps in the same group.
+
+### Added
+
+- **Watch together** (Jellyfin's SyncPlay), for several screens in the household: make a group, join one, see who
+  is in it, leave it. Whoever starts, pauses or jumps does it for everybody; whoever joins starts where the others
+  are; when one has to load, the others wait. In the menu on the left and under "More" in the player, if Jellyfin
+  allows it for the user. Not in kids' profiles.
+- In the player a quiet "Together · 2" beside the clock, and short notices when somebody joins or leaves.
+
+### Fixed
+
+- After "Sign in once more" during a film it goes on where it was, not where it had been opened. In Live TV the
+  channel chosen last comes back.
+
 ## [0.5.0-alpha.2] - 2026-12-28
 
 Untested on devices.
