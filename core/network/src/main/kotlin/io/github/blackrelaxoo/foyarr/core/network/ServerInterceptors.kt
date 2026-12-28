@@ -22,6 +22,12 @@ class ProxySessionMonitor {
 object NoJellyfinAuthorization
 
 /**
+ * Tags a question nobody waits for, such as whether a plugin is installed: if a proxy answers it, the
+ * request fails like any other, but the app does not ask to sign in once more because of it.
+ */
+object QuietProxyChallenge
+
+/**
  * Runs as a network interceptor, so it sees every hop of a redirect chain. On a saved server's
  * exact host it adds the Jellyfin authorization and that server's custom headers (the token only
  * for the server in use); on any other host it removes them, together with cookies, so nothing
@@ -82,7 +88,8 @@ class ProxyChallengeInterceptor(
         response.close()
         // Only the server in use asks for "Sign in once more"; another saved server's expired
         // session shows when it is chosen.
-        if (sessions.current()?.let { isServerHost(url, it) } == true) monitor.report(challenge)
+        val quiet = response.request.tag(QuietProxyChallenge::class.java) != null
+        if (!quiet && sessions.current()?.let { isServerHost(url, it) } == true) monitor.report(challenge)
         throw ProxyChallengeException(challenge)
     }
 }

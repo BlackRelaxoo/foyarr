@@ -47,17 +47,24 @@ sealed interface ProbeResult {
  * Asks `/System/Info/Public` without following redirects to another host, and classifies the
  * answer. Same-host redirects (for example http to https, or a missing trailing slash) are followed.
  */
-class ServerProbe(client: OkHttpClient) {
+class ServerProbe(
+    client: OkHttpClient,
+    private val path: String = INFO_PATH,
+    private val read: (String) -> ServerInfo? = ::jellyfin,
+    private val supported: (String) -> Boolean = ::isSupported,
+    /** Whether Jellyfin's Authorization header, which names this TV, belongs to the question. */
+    private val forJellyfin: Boolean = true,
+) {
     private val client = client.newBuilder().followRedirects(false).followSslRedirects(false).build()
 
     suspend fun probe(address: ServerAddress): ProbeResult = runInterruptible(Dispatchers.IO) { probeBlocking(address) }
 
     fun probeBlocking(address: ServerAddress): ProbeResult {
         var current = address
-        var url = address.resolve(INFO_PATH)
+        var url = address.resolve(path)
         repeat(MAX_SAME_HOST_REDIRECTS + 1) {
             try {
-                client.newCall(Request.Builder().url(url).header("Accept", "application/json").build()).execute().use { response ->
+                client.newCall(Request.Builder().url(url).header("Accept", "application/json").apply { if (!forJellyfin) tag(NoJellyfinAuthorization::class.java, NoJellyfinAuthorization) }.build()).execute().use { response ->
                     ProxyChallengeDetector.detect(response)?.let { return ProbeResult.ProxySignInRequired(current, it) }
                     if (response.isRedirect) {
                         val location = response.header("Location")?.let(url::resolve)
@@ -68,8 +75,8 @@ class ServerProbe(client: OkHttpClient) {
                     }
                     if (ServerReachability.isServerDown(response.code)) return ProbeResult.Unreachable(current, UnreachableReason.OTHER)
                     if (!response.isSuccessful) return ProbeResult.NotJellyfin(current, response.code)
-                    val info = parse(response.body.text()) ?: return ProbeResult.NotJellyfin(current, response.code)
-                    return if (isSupported(info.version)) {
+                    val info = read(response.body.text()) ?: return ProbeResult.NotJellyfin(current, response.code)
+                    return if (supported(info.version)) {
                         ProbeResult.Jellyfin(current, info)
                     } else {
                         ProbeResult.UnsupportedVersion(current, info.version)
@@ -85,19 +92,10 @@ class ServerProbe(client: OkHttpClient) {
 
     /** `https://example.com/jf/System/Info/Public` -> `https://example.com/jf`. */
     private fun baseFor(location: HttpUrl): ServerAddress? {
-        val path = location.encodedPath
-        if (!path.endsWith("/$INFO_PATH", ignoreCase = true)) return null
-        val base = location.newBuilder().encodedPath(path.dropLast(INFO_PATH.length)).query(null).build()
+        val whole = location.encodedPath
+        if (!whole.endsWith("/$path", ignoreCase = true)) return null
+        val base = location.newBuilder().encodedPath(whole.dropLast(path.length)).query(null).build()
         return ServerAddress.parse(base.toString())
-    }
-
-    private fun parse(body: String): ServerInfo? = try {
-        val dto = json.decodeFromString<PublicSystemInfoDto>(body)
-        val version = dto.version
-        val id = dto.id
-        if (version.isNullOrBlank() || id.isNullOrBlank()) null else ServerInfo(id, dto.serverName.orEmpty(), version)
-    } catch (_: Exception) {
-        null
     }
 
     @Serializable
@@ -106,12 +104,34 @@ class ServerProbe(client: OkHttpClient) {
         @SerialName("ServerName") val serverName: String? = null,
         @SerialName("Version") val version: String? = null,
         @SerialName("ProductName") val productName: String? = null,
+        @SerialName("version") val seerrVersion: String? = null,
     )
 
     companion object {
         const val INFO_PATH = "System/Info/Public"
+        private const val SEERR_PATH = "api/v1/status"
         private const val MAX_SAME_HOST_REDIRECTS = 5
         private val json = Json { ignoreUnknownKeys = true }
+
+        /**
+         * The same questions for a Seerr behind a proxy of its own (IDEAS, connection without the
+         * plugin): its address answers `/api/v1/status` with a version. An answer reads as [ProbeResult.Jellyfin].
+         */
+        fun ofSeerr(client: OkHttpClient) = ServerProbe(client, SEERR_PATH, ::seerr, supported = { true }, forJellyfin = false)
+
+        private fun jellyfin(body: String): ServerInfo? = dto(body)?.let { dto ->
+            val version = dto.version
+            val id = dto.id
+            if (version.isNullOrBlank() || id.isNullOrBlank()) null else ServerInfo(id, dto.serverName.orEmpty(), version)
+        }
+
+        private fun seerr(body: String): ServerInfo? = dto(body)?.seerrVersion?.takeIf { it.isNotBlank() }?.let { ServerInfo("seerr", "Seerr", it) }
+
+        private fun dto(body: String): PublicSystemInfoDto? = try {
+            json.decodeFromString<PublicSystemInfoDto>(body)
+        } catch (_: Exception) {
+            null
+        }
 
         fun isSupported(version: String): Boolean =
             version.substringBefore('.').toIntOrNull()?.let { it >= ProbeResult.MINIMUM_MAJOR_VERSION } ?: false

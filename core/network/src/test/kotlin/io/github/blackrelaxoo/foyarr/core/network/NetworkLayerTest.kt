@@ -100,6 +100,30 @@ class NetworkLayerTest {
     }
 
     @Test
+    fun `a Seerr is known by its status, and learns nothing that is meant for Jellyfin`() {
+        val asked = mutableListOf<RecordedRequest>()
+        val seerr = MockWebServer().apply {
+            useHttps(TestTls.server.sslSocketFactory())
+            dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    asked += request
+                    val there = request.url.encodedPath == "/seerr/api/v1/status"
+                    return MockResponse.Builder().code(if (there) 200 else 404).addHeader("Content-Type", "application/json").body(if (there) """{"version":"3.5.2"}""" else "{}").build()
+                }
+            }
+            start()
+        }
+        seerr.use {
+            val address = ServerAddress.of(it.url("/seerr").newBuilder().host("127.0.0.1").build())
+            assertEquals(ProbeResult.Jellyfin(address, ServerInfo("seerr", "Seerr", "3.5.2")), ServerProbe.ofSeerr(client).probeBlocking(address))
+            assertTrue(ServerProbe.ofSeerr(client).probeBlocking(ServerAddress.of(it.url("/").newBuilder().host("127.0.0.1").build())) is ProbeResult.NotJellyfin)
+        }
+        assertTrue(ServerProbe.ofSeerr(client).probeBlocking(ServerAddress.of(proxy.appUrl)) is ProbeResult.NotJellyfin)
+        assertEquals(listOf<String?>(null), asked.map { it.headers["Authorization"] }.distinct())
+        assertEquals(null, proxy.appRequests.last().headers["Authorization"])
+    }
+
+    @Test
     fun `jellyfin token goes in the authorization header, never in the url`() {
         client.newCall(Request.Builder().url(proxy.appUrl.resolve("/Users/Me")!!).build()).execute().use {
             assertEquals(200, it.code)
