@@ -904,6 +904,7 @@
     <string name="remote_text">Scanne den Code mit deinem Handy. Es wird zur Fernbedienung für diesen Fernseher: Pfeile, Wiedergabe, Ton, Untertitel und Tippen. Immer nur ein Handy; es endet, wenn du Foyarr verlässt.</string>
     <string name="remote_setting_text">Der Browser deines Handys als Fernbedienung in deinem Heimnetz, verschlüsselt. Ohne App.</string>
     <string name="remote_connected">Handy verbunden</string>
+    <string name="remote_message_header">Nachricht vom Server</string>
     <string name="remote_disconnect">Handy trennen</string>
     <string name="menu_kids_on">Zum Kinderprofil machen</string>
     <string name="menu_kids_off">Kein Kinderprofil mehr</string>

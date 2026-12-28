@@ -84,6 +84,8 @@ import io.github.blackrelaxoo.foyarr.core.player.SubtitleDelay
 import io.github.blackrelaxoo.foyarr.core.player.SubtitleSupport
 import io.github.blackrelaxoo.foyarr.core.player.TrackChooser
 import io.github.blackrelaxoo.foyarr.details.rememberImages
+import io.github.blackrelaxoo.foyarr.remote.RemoteControlled
+import io.github.blackrelaxoo.foyarr.remote.RemoteTarget
 import java.util.Locale
 import kotlinx.coroutines.delay
 
@@ -218,11 +220,14 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
         LaunchedEffect(Unit) { app.backToProfiles(profile.id) }
         return
     }
+    // What follows this title; other devices may add to it ("Play next", "Play last").
+    var queue by remember { mutableStateOf(request.queue) }
+    var afterFilm by remember { mutableStateOf(request.main?.queue.orEmpty()) }
     // Leaving during the intros returns to the film, not to an intro.
     val leave = { app.playbackEnded(profile.id, request.main?.itemId ?: request.itemId, session.stop()) }
     // Cinema mode: the next intro, or the film once they are over.
     fun afterIntro(skipAll: Boolean) {
-        val main = request.main ?: return
+        val main = request.main?.copy(queue = afterFilm) ?: return
         val next = request.queue.firstOrNull()
         app.playNext(profile.id, if (next == null || skipAll) main else PlayRequest(next, "", 0, queue = request.queue.drop(1), main = main, introsChecked = true), session.stop())
     }
@@ -303,8 +308,8 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
         } else {
             app.idleEpisodes = 0
         }
-        val queue = if (request.queue.firstOrNull() == next.itemId) request.queue.drop(1) else emptyList()
-        app.playNext(profile.id, PlayRequest(next.itemId, next.name, 0, queue = queue), session.stop())
+        val rest = if (queue.firstOrNull() == next.itemId) queue.drop(1) else emptyList()
+        app.playNext(profile.id, PlayRequest(next.itemId, next.name, 0, queue = rest), session.stop())
     }
 
     LaunchedEffect(state) {
@@ -529,6 +534,91 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
         )
     }.orEmpty()
 
+    fun chooseAudio(index: Int) {
+        session.selectAudio(index)
+        rememberTracks(index, session.chosenSubtitle)
+    }
+    fun chooseSubtitle(index: Int?) {
+        session.selectSubtitle(index)
+        rememberTracks(stream?.audioIndex, index)
+    }
+    fun answerStillWatching(keepWatching: Boolean) {
+        stillWatching = false
+        rules.resetCountdown()
+        if (keepWatching) {
+            app.idleEpisodes = 0
+            keyPressed = true
+            advance(auto = false)
+        } else {
+            leave()
+        }
+    }
+    RemoteControlled(container.remote, object : RemoteTarget {
+        /** Somebody is there, as with a key on the remote. */
+        private fun here() {
+            keyPressed = true
+            app.idleEpisodes = 0
+            app.suggestedAlone = false
+        }
+
+        override fun play() {
+            here()
+            if (stillWatching) answerStillWatching(true) else session.resume()
+            refresh()
+        }
+
+        override fun pause() {
+            here()
+            session.pause()
+            refresh()
+        }
+
+        override fun togglePause() = if (stillWatching || !session.player.playWhenReady) play() else pause()
+        override fun stop() = leave()
+
+        override fun next() {
+            here()
+            when {
+                request.main != null -> afterIntro(skipAll = false)
+                extras.next != null && extras.next?.suggestion == null -> advance(auto = false)
+                else -> step(next = true)
+            }
+        }
+
+        override fun previous() {
+            here()
+            if (request.main == null) step(next = false) else session.seekTo(0)
+        }
+
+        override fun seekTo(positionMs: Long) {
+            here()
+            session.seekTo(positionMs)
+            refresh()
+        }
+
+        override fun seekBy(deltaMs: Long) = seekTo(session.positionMs + deltaMs)
+
+        override fun audio(index: Int) {
+            here()
+            if (stream?.audioTracks.orEmpty().any { it.index == index }) chooseAudio(index)
+        }
+
+        override fun subtitle(index: Int?) {
+            here()
+            if (index == null || stream?.subtitleTracks.orEmpty().any { it.index == index }) chooseSubtitle(index)
+        }
+
+        override fun queue(itemIds: List<String>, next: Boolean): Boolean {
+            if (request.main != null) {
+                afterFilm = if (next) itemIds + afterFilm else afterFilm + itemIds
+            } else {
+                queue = if (next) itemIds + queue else queue + itemIds
+                queue.firstOrNull()?.let { if (it != extras.next?.itemId) session.setNext(it) }
+            }
+            return true
+        }
+    })
+
     val trickplaySheets = remember { TrickplaySheets { url -> loadSheet(context, images.loader, url) } }
     var menuStart by remember { mutableStateOf(PlayerPanel.MORE) }
     PlayerScreen(
@@ -570,17 +660,7 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
         onShortcut = ::shortcut,
         onStep = ::step,
         reduceMotion = device.reduceMotion,
-        onStillWatching = { keepWatching ->
-            stillWatching = false
-            rules.resetCountdown()
-            if (keepWatching) {
-                app.idleEpisodes = 0
-                keyPressed = true
-                advance(auto = false)
-            } else {
-                leave()
-            }
-        },
+        onStillWatching = ::answerStillWatching,
         onKey = {
             keyPressed = true
             app.idleEpisodes = 0
@@ -642,14 +722,8 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
                     }
                 },
                 actions = PlayerMenuActions(
-                    audio = { index ->
-                        session.selectAudio(index)
-                        rememberTracks(index, session.chosenSubtitle)
-                    },
-                    subtitle = { index ->
-                        session.selectSubtitle(index)
-                        rememberTracks(stream?.audioIndex, index)
-                    },
+                    audio = ::chooseAudio,
+                    subtitle = ::chooseSubtitle,
                     style = { change -> settings.updateProfile(profile.id) { it.copy(subtitles = change(it.subtitles)) } },
                     delay = { ms ->
                         delayMs = ms

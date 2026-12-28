@@ -823,6 +823,35 @@ class AppViewModel(private val container: AppContainer, saved: SavedStateHandle?
     /** The next episode, got ready during the credits (W4); handed to the next player or dropped. */
     var preload: NextPreload? = null
 
+    /**
+     * "Play" from the dashboard or another Jellyfin app: [next] on top of what is shown, or in place
+     * of what plays. False when this profile could not open it here, or nobody is in a profile's
+     * screens now; a command never brings up the question for a PIN.
+     */
+    fun playFromAfar(next: Destination): Boolean {
+        if (!opensHere(next)) return false
+        idleEpisodes = 0
+        suggestedAlone = false
+        if (!showsNow(next)) open(next)
+        return true
+    }
+
+    /** "Show this title" from another Jellyfin app. */
+    fun openFromAfar(next: Destination): Boolean = opensHere(next).also { if (it) open(next) }
+
+    private fun opensHere(next: Destination): Boolean {
+        val current = destination.value as? ProfileScreen ?: return false
+        if ((next as? ProfileScreen)?.profileId != current.profileId) return false
+        return kidsInside()?.let { allowedInside(it, next) } ?: true
+    }
+
+    /** [page] is on screen already, whatever it was opened with. */
+    fun showsNow(page: Destination): Boolean {
+        val current = destination.value
+        return current == page || (current is Destination.Details && page is Destination.Details && current.itemId == page.itemId) ||
+            (current is Destination.MusicItem && page is Destination.MusicItem && current.itemId == page.itemId)
+    }
+
     /** The next episode (or queued title) replaces the one that ended; Back still returns to where playing started. */
     fun playNext(profileId: String, request: PlayRequest, reports: Job?) {
         lastPlayback = reports
@@ -863,6 +892,7 @@ class AppViewModel(private val container: AppContainer, saved: SavedStateHandle?
             // Positions kept while the proxy session was gone go out now.
             container.profiles.profiles.value.firstOrNull { it.id == profileId }?.let(container::syncPositions)
             container.musicSignedInAgain()
+            container.remote.retryNow()
         }
         go(returnTo)
     }

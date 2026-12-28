@@ -35,13 +35,16 @@ fun rememberImages(container: AppContainer, profile: Profile): Images = remember
 }
 
 /** Opens a title: films, episodes, series and collections get the details page, folders My media. */
-fun AppViewModel.openItem(profileId: String, item: MediaItem) = when (item.kind) {
-    ItemKind.CHANNEL -> open(Destination.LivePlayer(profileId, item.id))
-    ItemKind.FOLDER -> open(if (item.collectionType == "music") Destination.Music(profileId) else Destination.MyMedia(profileId, item))
-    ItemKind.ALBUM, ItemKind.ARTIST, ItemKind.MUSIC_GENRE -> open(Destination.MusicItem(profileId, item.id, item))
-    ItemKind.PLAYLIST -> open(if (item.audio) Destination.MusicItem(profileId, item.id, item) else Destination.Details(profileId, item.id, item))
-    ItemKind.PERSON -> open(Destination.Person(profileId, item.id, item.name))
-    else -> open(Destination.Details(profileId, item.id, item))
+fun AppViewModel.openItem(profileId: String, item: MediaItem) = open(itemDestination(profileId, item))
+
+/** The page of [item]; a channel has none and plays. */
+fun itemDestination(profileId: String, item: MediaItem): Destination = when (item.kind) {
+    ItemKind.CHANNEL -> Destination.LivePlayer(profileId, item.id)
+    ItemKind.FOLDER -> if (item.collectionType == "music") Destination.Music(profileId) else Destination.MyMedia(profileId, item)
+    ItemKind.ALBUM, ItemKind.ARTIST, ItemKind.MUSIC_GENRE -> Destination.MusicItem(profileId, item.id, item)
+    ItemKind.PLAYLIST -> if (item.audio) Destination.MusicItem(profileId, item.id, item) else Destination.Details(profileId, item.id, item)
+    ItemKind.PERSON -> Destination.Person(profileId, item.id, item.name)
+    else -> Destination.Details(profileId, item.id, item)
 }
 
 @Composable

@@ -906,6 +906,7 @@
     <string name="remote_text">Scan the code with your phone. It becomes the remote for this TV: arrows, playback, sound, subtitles and typing. One phone at a time; it ends when you leave Foyarr.</string>
     <string name="remote_setting_text">Your phone\'s browser as a remote on your home network, encrypted. No app needed.</string>
     <string name="remote_connected">Phone connected</string>
+    <string name="remote_message_header">Message from the server</string>
     <string name="remote_disconnect">Disconnect phone</string>
     <string name="menu_kids_on">Make a kids\' profile</string>
     <string name="menu_kids_off">No longer a kids\' profile</string>

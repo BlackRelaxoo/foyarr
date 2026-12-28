@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -104,6 +105,7 @@ import io.github.blackrelaxoo.foyarr.rail.RailEntry
 import io.github.blackrelaxoo.foyarr.rail.RailHost
 import io.github.blackrelaxoo.foyarr.rail.RailState
 import io.github.blackrelaxoo.foyarr.remote.PhoneConnected
+import io.github.blackrelaxoo.foyarr.remote.RemoteNoticeOverlay
 import io.github.blackrelaxoo.foyarr.search.SearchRoute
 import io.github.blackrelaxoo.foyarr.settings.SettingsRoute
 import io.github.blackrelaxoo.foyarr.update.UpdateRoute
@@ -123,6 +125,19 @@ fun FoyarrAppUi(container: AppContainer) {
     val loading = remember { LoadingState() }
     val activity = LocalActivity.current
     LaunchedEffect(app.closing) { if (app.closing) activity?.finish() }
+    val phone by container.phoneRemote.state.collectAsStateWithLifecycle()
+    LaunchedEffect(container) { container.remote.start() }
+    LifecycleStartEffect(app) {
+        container.remote.app = app
+        container.onScreen.value = true
+        onStopOrDispose {
+            // A new activity may have taken over already.
+            if (container.remote.app === app) {
+                container.remote.app = null
+                container.onScreen.value = false
+            }
+        }
+    }
     CompositionLocalProvider(
         LocalAccent provides device.accent.color(),
         LocalLook provides Look.of(device),
@@ -136,6 +151,7 @@ fun FoyarrAppUi(container: AppContainer) {
             ServerStatusOverlay(container, app)
             if (device.clock.inMenus()) MenuClockOverlay(app)
             PhoneConnected(container)
+            RemoteNoticeOverlay(container.remote.notices, phoneConnected = phone.connected)
             LoadingLine(loading, Modifier.align(Alignment.TopStart))
         }
     }
@@ -210,6 +226,8 @@ private fun Screens(container: AppContainer, app: AppViewModel) {
         lastKey[0] = SystemClock.uptimeMillis()
         saverOn = false
     }
+    // A title or a film opened from another device: somebody is there after all.
+    LaunchedEffect(destination) { closeSaver() }
     Box(
         Modifier.fillMaxSize().onPreviewKeyEvent { event ->
             lastKey[0] = SystemClock.uptimeMillis()

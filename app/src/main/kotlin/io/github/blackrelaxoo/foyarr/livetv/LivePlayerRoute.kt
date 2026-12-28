@@ -81,6 +81,8 @@ import io.github.blackrelaxoo.foyarr.player.InfoPanel
 import io.github.blackrelaxoo.foyarr.player.findActivity
 import io.github.blackrelaxoo.foyarr.player.infoLines
 import io.github.blackrelaxoo.foyarr.remote.NowPlaying
+import io.github.blackrelaxoo.foyarr.remote.RemoteControlled
+import io.github.blackrelaxoo.foyarr.remote.RemoteTarget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -224,6 +226,33 @@ fun LivePlayerRoute(container: AppContainer, app: AppViewModel, profile: Profile
         }
     }
 
+    fun pauseOrGoOn() {
+        current?.togglePause()
+        paused.value = current?.player?.playWhenReady == false
+    }
+    fun zap(by: Int) {
+        LiveZapper.next(channels, wanted, by)?.let { wanted = it.id }
+    }
+    RemoteControlled(container.remote, object : RemoteTarget {
+        override fun play() = if (paused.value) pauseOrGoOn() else Unit
+        override fun pause() = if (paused.value) Unit else pauseOrGoOn()
+        override fun togglePause() = pauseOrGoOn()
+        override fun stop() = leave()
+        override fun next() = zap(1)
+        override fun previous() = zap(-1)
+
+        // A channel has no beginning to go back to.
+        override fun seekTo(positionMs: Long) = Unit
+        override fun seekBy(deltaMs: Long) = Unit
+        override fun audio(index: Int) {
+            current?.selectAudio(index)
+        }
+
+        override fun subtitle(index: Int?) {
+            current?.selectSubtitle(index)
+        }
+    })
+
     var recording by remember { mutableStateOf<Program?>(null) }
     val ui = LiveUi(
         channel = channel, name = channel?.name.orEmpty(), now = onNow, next = next, nowMs = now,
@@ -238,10 +267,7 @@ fun LivePlayerRoute(container: AppContainer, app: AppViewModel, profile: Profile
         channels = channels,
         images = images,
         onChannel = { wanted = it.id },
-        onPause = {
-            current?.togglePause()
-            paused.value = current?.player?.playWhenReady == false
-        },
+        onPause = ::pauseOrGoOn,
         onRetry = {
             failures = 0
             attempt++

@@ -62,6 +62,8 @@ import io.github.blackrelaxoo.foyarr.core.network.ServerDiscovery
 import io.github.blackrelaxoo.foyarr.core.network.ServerProbe
 import io.github.blackrelaxoo.foyarr.core.network.ServerReachability
 import io.github.blackrelaxoo.foyarr.core.network.ServerSession
+import io.github.blackrelaxoo.foyarr.core.network.ServerSocket
+import io.github.blackrelaxoo.foyarr.core.data.remote.ServerConnection
 import io.github.blackrelaxoo.foyarr.core.network.log.AppLog
 import io.github.blackrelaxoo.foyarr.core.player.AndroidDeviceCapabilities
 import io.github.blackrelaxoo.foyarr.core.data.settings.DeviceSettings
@@ -200,7 +202,15 @@ class AppContainer(
     val systemRequests = kotlinx.coroutines.flow.MutableStateFlow<io.github.blackrelaxoo.foyarr.search.SystemRequest?>(null)
 
     /** The profile signed in on the TV now, null on the picker. */
-    @Volatile var activeProfileId: String? = null
+    val activeProfile = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    var activeProfileId: String? by activeProfile::value
+
+    /** Whether the app is on the TV's screen. */
+    val onScreen = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+    /** Whether there is a queue of music, playing or paused, also in the background. */
+    private val mutableMusicActive = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val musicActive: StateFlow<Boolean> = mutableMusicActive
 
     fun accounts(address: ServerAddress) = SdkJellyfinAccounts(apis, address)
 
@@ -231,7 +241,10 @@ class AppContainer(
             createPlayer = { source -> createMusicPlayer(source) },
             scope = scope,
             reportScope = backgroundScope,
-        ).also { player -> scope.launch { MusicService.follow(appContext, player) } }
+        ).also { player ->
+            scope.launch { MusicService.follow(appContext, player) }
+            scope.launch { player.state.collect { mutableMusicActive.value = it.active } }
+        }
     }
 
     val music by musicLazy
@@ -343,7 +356,7 @@ class AppContainer(
     fun playback(profile: Profile): JellyfinPlayback? {
         val address = serverOf(profile)?.address ?: return null
         val token = profiles.token(profile.id) ?: return null
-        return JellyfinPlayback(apis, address, profile.id, token, pendingPositions)
+        return JellyfinPlayback(apis, address, profile.id, token, pendingPositions, sound = volume::level)
     }
 
     /**
@@ -434,6 +447,16 @@ class AppContainer(
             null
         }
     }
+
+    private val volume = io.github.blackrelaxoo.foyarr.remote.TvVolume(appContext)
+
+    /** The Jellyfin dashboard and other Jellyfin apps as a remote control. */
+    val remote = io.github.blackrelaxoo.foyarr.remote.RemoteControl(
+        container = this,
+        connection = ServerConnection(ServerSocket(httpClient, identity), serverBack),
+        volume = volume,
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + safetyNet),
+    )
 
     /** What plays now, for the phone's remote; null while nothing does. */
     val nowPlaying = kotlinx.coroutines.flow.MutableStateFlow<io.github.blackrelaxoo.foyarr.remote.NowPlaying?>(null)
