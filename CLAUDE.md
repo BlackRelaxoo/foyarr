@@ -1,18 +1,19 @@
 # Foyarr: rules for working in this repository
 
 Foyarr is a native Jellyfin client for Android TV and Fire TV. The current brief is
-`docs/milestones/05-tv-companion-syncplay.md`; it is the source of truth for scope, design and
+`docs/milestones/06-netbird-and-design.md`; it is the source of truth for scope, design and
 wording. `docs/PARITY.md` is the binding list of functions of the official app, and
 `docs/IDEAS.md` the binding list of functions agreed beyond it; update both with every feature.
 Milestones 1 (`docs/milestones/01-foundation.md`), 2 (`docs/milestones/02-home-and-player.md`),
-3 (`docs/milestones/03-comfort-and-curation.md`) and 4 (`docs/milestones/04-navigation-player-family.md`)
-are built but not yet confirmed on devices; their rules still apply.
+3 (`docs/milestones/03-comfort-and-curation.md`), 4 (`docs/milestones/04-navigation-player-family.md`) and
+5 (`docs/milestones/05-tv-companion-syncplay.md`) are built but not yet confirmed on devices; their rules
+still apply.
 
 ## Owner's priorities (every milestone)
 
 1. No function of the official Jellyfin app may get lost. `docs/PARITY.md` is binding; never drop
    a line without asking the owner. The same holds for `docs/IDEAS.md`.
-2. Proxy sign-in (Cloudflare Access, Pangolin) must keep working for every feature, including
+2. Proxy sign-in (Cloudflare Access, Pangolin, NetBird) must keep working for every feature, including
    images, video and subtitles.
 3. The app must feel great: instant, smooth, remembers everything, rarely asks questions. Crowded
    screens move options into menus instead of dropping them.
@@ -56,6 +57,7 @@ are built but not yet confirmed on devices; their rules still apply.
 - `0.3.0-alpha.n` builds during milestone 3, `0.3.0` only after the owner confirms on real devices.
 - `0.4.0-alpha.n` builds during milestone 4, `0.4.0` only after the owner confirms on real devices.
 - `0.5.0-alpha.n` builds during milestone 5, `0.5.0` only after the owner confirms on real devices.
+- `0.6.0-alpha.n` builds during milestone 6, `0.6.0` only after the owner confirms on real devices.
 - **From `0.4.0-alpha.8` on Foyarr lives in a fresh public repository** (owner, 2026-12-26), signed with
   a new key; `docs/PUBLISHING.md` has the steps. Older versions were released in the private
   `foyarr-archive`: never push there, and never bring anything of its history here.

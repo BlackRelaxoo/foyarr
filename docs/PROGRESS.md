@@ -1,14 +1,14 @@
 # Progress
 
-Last updated: 2026-12-28. Commit numbers and tags of versions up to 0.4.0-alpha.7 that are named in this file
+Last updated: 2026-12-30. Commit numbers and tags of versions up to 0.4.0-alpha.7 that are named in this file
 belong to the private archive; the public repository starts with one commit.
 
 ## Current state
 
-- **Milestone:** 5 (remote control, the TV's search, SyncPlay, Seerr through a plugin; TV only), see
-  `docs/milestones/05-tv-companion-syncplay.md` and "Milestone 5" below. Binding lists:
+- **Milestone:** 6 (NetBird as a third proxy, then design polish; TV only), see
+  `docs/milestones/06-netbird-and-design.md` and "Milestone 6" below. Binding lists:
   `docs/PARITY.md` and `docs/IDEAS.md`.
-- **Milestones 1 to 4 are built but not finished:** they stay open until the owner confirms them on
+- **Milestones 1 to 5 are built but not finished:** they stay open until the owner confirms them on
   devices. Confirmed so far on the STRONG Leap-S3 4K with `0.3.0-alpha.3`: every sign-in path,
   server discovery, DTS converted to Dolby Digital by the server, "Remove server" and the settings
   gear; R2 on `0.3.0-alpha.1`. Everything else is **untested on device**.
@@ -27,12 +27,16 @@ belong to the private archive; the public repository starts with one commit.
   owner: AD1 to AD10, AC1 to AC13, first on the Fire TV, then what is left of AB1 to AB12, AA1 to AA6, Y4, Y5,
   Y13, Z1 to Z8 (screen reader), Y1 to Y13 and X1 to X13 in `docs/TESTING.md`. Not measured: the start since
   alpha.4 and M24 (recorded profile), both need "Benchmark", so ask first.
-- **`0.5.0-alpha.4` is prepared** (all of milestone 5; `0.5.0-alpha.1` to `0.5.0-alpha.3` were phases A to C and
-  were not released) on the branch `claude/pensive-clarke-38ewwk`, because this environment only allows pushes
-  there. The release workflow runs from `main`, so `main` first has to be moved forward to that branch (a
-  fast-forward), with the owner's permission.
-- **Milestone 5 is built, nothing of it is confirmed on a device.** Next: the owner's tests AH, AG, AE and AF in
-  `docs/TESTING.md`. Do not start the phone and tablet milestone.
+- **`0.5.0-alpha.4` is released** (2026-12-28, all of milestone 5; `0.5.0-alpha.1` to `0.5.0-alpha.3` were
+  phases A to C and were not released). No device test reported yet: AH, AG, AE and AF in `docs/TESTING.md`.
+- **Branches:** the cloud environment only allows pushes to its session's branch (now
+  `claude/kind-lamport-lqiwjb`). The release workflow runs from `main`, so before the button is pressed `main`
+  has to be moved forward to that branch (a fast-forward), with the owner's permission.
+- **Owner instructions (2026-12-30):** milestone 6: NetBird sign-in, then title logos, colour from the film and
+  profile pictures, phases A to D in order without asking; one push per finished phase after the full local
+  check, a new `0.6.0-alpha.n` after each phase, then tell the owner when to press the release button. The main
+  case of phase A is a tester's Jellyfin behind the NetBird Reverse Proxy with a sign-in in front. Phone and
+  tablet (milestone 7) and iPhone and iPad are only written down. Do not start milestone 7.
 - **Owner instructions (2026-12-28, second message):** the plugin "Foyarr Companion" is built in parallel by
   its own session in `BlackRelaxoo/foyarr-companion`; its contract is `docs/API.md` there. Never change that
   repository from here, read it only. Phase D starts only when that file exists; if it does not when the other
@@ -184,7 +188,19 @@ belong to the private archive; the public repository starts with one commit.
 | 3: connecting, curation, watching comfort, settings | `docs/milestones/03-comfort-and-curation.md` | built; partly confirmed, open until the owner confirms |
 | 4: navigation rail, player extras, family and admin, Live TV, music, photos | `docs/milestones/04-navigation-player-family.md` | built, not confirmed on devices |
 | 5: remote control, the TV's search, SyncPlay, Seerr through a plugin (TV only) | `docs/milestones/05-tv-companion-syncplay.md` | built, not confirmed on devices |
-| later: phone and tablet, downloads, Chromecast, "Continue on the TV" (C2) | none yet; `docs/PARITY.md` and `docs/IDEAS.md` | not started, do not start |
+| 6: NetBird sign-in, title logos, colour from the film, profile pictures (TV only) | `docs/milestones/06-netbird-and-design.md` | in progress |
+| 7: phone and tablet, Android only, with downloads, Chromecast, "Continue on the TV" (C2), the phone as a remote | none yet; `docs/PARITY.md` and `docs/IDEAS.md` | not started, do not start |
+| later: iPhone and iPad | none yet; `docs/IDEAS.md` | not started, do not start |
+
+## Milestone 6
+
+| Phase | Content | State |
+|---|---|---|
+| Brief | `docs/milestones/06-netbird-and-design.md`, PARITY, IDEAS | written |
+| A | NetBird as a third proxy: SSO, password, PIN, header | in progress |
+| B | Title logos instead of text | not started |
+| C | Colour from the film | not started |
+| D | Foyarr's own profile pictures | not started |
 
 ## Milestone 5
 

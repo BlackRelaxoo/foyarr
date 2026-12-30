@@ -13,6 +13,7 @@ Status: `agreed` (wanted, not started), `built`, `confirmed`, `open` (still to b
 | I1 | Invitation link | The owner presses "Invite someone" and gets a QR code or link to send. The guest gets the download, and on first start the server address and proxy are already filled in; only signing in is left. Optional expiry (for example 7 days) or single use. The link must contain no secrets. | 3 | built, untested on device (expiry 1, 7, 30 days or none; not single use: it needs a store Jellyfin does not offer, **accepted by the owner 2026-12-21**; the page works once the repository is public) |
 | I2 | Find servers on the local network | Jellyfin discovery (UDP 7359). The first screen shows "Found on your Wi-Fi: <server name>" with the address that will be used; one press fills it in. An answer without a port or with an address the device cannot reach (Docker in bridge mode) falls back to that host on 8096 and the sender's IP on 8096; only an address where `/System/Info/Public` answers is offered. Explain in the help text that Docker in bridge mode needs port 7359/udp mapped. Same as the PARITY line. | 3 | built, untested on device (0.3.0-alpha.1 offered the server but could not add it: fixed, see PROGRESS) |
 | I3 | Server status instead of errors | "Server not reachable, last online 5 min ago" with "Try again" and, with downloads in a later milestone, "Watch downloads". Wake-on-LAN button for admins in settings. | 3 | built, untested on device (\"Watch downloads\" waits for downloads) |
+| I4 | NetBird as a third proxy | Next to Cloudflare Access and Pangolin, for every function of the app: SSO through the configured identity provider, password, PIN, and header authentication as the token for a device. Agreed 2026-12-30; the main case is a tester's Jellyfin behind the NetBird Reverse Proxy with a sign-in in front. NetBird-Only access (the TV runs NetBird's client) is documented, not built in. | 6 | agreed |
 
 ## Netflix feeling
 
@@ -60,7 +61,7 @@ Status: `agreed` (wanted, not started), `built`, `confirmed`, `open` (still to b
 | # | Function | Details | Milestone | Status |
 |---|---|---|---|---|
 | C1 | Phone as remote | Same phone page as sign-in, no app needed: D-pad, seek, pause, audio, subtitles, keyboard. | 4 | built, untested on device |
-| C2 | Continue on the TV | Jellyfin keeps positions across devices. In addition, "Continue on the TV" from the phone. | later, with the phone layout (owner, 2026-12-28) | agreed |
+| C2 | Continue on the TV | Jellyfin keeps positions across devices. In addition, "Continue on the TV" from the phone. | 7, with the phone layout (owner, 2026-12-30) | agreed |
 | C3 | Skip the profile picker | Only when the device has exactly one profile without a PIN. Can be switched off. | 3 | built, untested on device (\"When the app starts\", on by default) |
 | C4 | Kids' profile | Calmer interface with large tiles, Jellyfin parental ratings, no settings. Leaving needs an adult's PIN. | 4 | built, untested on device (an adult is any profile with a PIN that is not a kids' profile; also on the picker of C7, and to close the app with C8) |
 | C5 | Requests through Seerr | When search finds nothing, offer "Request". The person is told when it arrives. Extended by S1 to S5 below. | 4 | built, untested on device (since milestone 5 through the plugin, or directly as before; the note is a button on the home screen, and S3) |
@@ -149,6 +150,30 @@ Decided by the owner on 2026-12-24, built, untested on device. Pictures: `docs/d
 | Icon | "fr" from the wordmark on black, adaptive with a monochrome layer; pictures for Android 7. Banner: the wordmark on black. |
 | Start | The wordmark on black from the key press (from Android 12 the system's own splash with the icon), only as long as the start takes. Straight into a profile, the rows of the last time show at once; only when there are none yet, the wordmark stays until the server has sent some. After one second the "rr" then fades and brightens slowly. "Reduce motion": it stays lit. |
 
+Agreed by the owner on 2026-12-29 and 2026-12-30, for milestone 6:
+
+| # | Function | Details | Milestone | Status |
+|---|---|---|---|---|
+| D1 | Title logos instead of text | Jellyfin's Logo image of a film or series on the large picture of Home, the details page, the pause screen, the screensaver and the credits card. The written title stays for screen readers, and comes back when there is no logo, when it does not load or cannot be read on the background. | 6 | agreed |
+| D2 | Colour from the film | When the focus rests, a very dark gradient in the main colour of the title's picture behind the content. Never changes the accent or the contrast rules above. "Reduce motion": no crossfade. Low-power mode and kids' profiles: black. Setting "Colour from the film", on by default. | 6 | agreed |
+| D3 | Foyarr's own profile pictures | About 24 avatars in Foyarr's style, a third of them funny, a few calm colour variants, and friendlier ones for kids. Drawn by a script in `tools/`, nothing copyrighted. Saved as the Jellyfin user image, or only on the device if the server does not allow it. | 6 | agreed |
+
+## Later milestones
+
+Written down by the owner on 2026-12-30. **Not started, do not start.**
+
+**Milestone 7: phone and tablet, Android only**
+
+| Function | Details | Status |
+|---|---|---|
+| Layout | The same look as on the TV: black, champagne, Netflix-like rows. A bar at the bottom instead of the rail. | agreed |
+| Downloads | For watching offline, also through Cloudflare Access, Pangolin and NetBird. "Watch downloads" of I3 comes with them. | agreed |
+| Chromecast | Open question: a Chromecast cannot sign in to a proxy itself. | agreed, way open |
+| "Continue on the TV" (C2) | From the phone to the TV, at the same position. | agreed |
+| The phone as a remote inside the app | In addition to the web page of C1, which stays. | agreed |
+
+**iPhone and iPad:** a milestone of its own after that.
+
 ## Still open
 
-- **Design:** Jellyfin title logos everywhere, designed profile avatars, empty states with one action, optional click sounds. (Icon, banner and start screen are decided, see "Design" above.)
+- **Design:** empty states with one action, optional click sounds. (Icon, banner, start screen, title logos and profile pictures are decided, see "Design" above.)
