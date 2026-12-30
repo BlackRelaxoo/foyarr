@@ -141,6 +141,14 @@ class AppSettingsScreensTest {
         compose.onNodeWithTag("setting-backdrop-dim").performClick()
         assertEquals(BackdropDim.STRONG, device.value.backdropDim)
 
+        scrollTo("setting-film-colour")
+        compose.onNodeWithTag("setting-film-colour-value", useUnmergedTree = true).assertTextEquals("On")
+        assertTrue(Look.of(device.value).colour)
+        assertFalse("low-power mode stays black", Look.of(device.value.copy(smallImages = true)).colour)
+        compose.onNodeWithTag("setting-film-colour").performClick()
+        assertFalse(device.value.filmColour)
+        assertFalse(Look.of(device.value).colour)
+
         scrollTo("setting-clock")
         compose.onNodeWithTag("setting-clock-value", useUnmergedTree = true).assertTextEquals("Never")
         compose.onNodeWithTag("setting-clock").performClick()

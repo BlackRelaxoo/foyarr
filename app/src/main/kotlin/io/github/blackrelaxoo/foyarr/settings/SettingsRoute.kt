@@ -792,6 +792,12 @@ fun SettingsScreen(
                         tag = "setting-backdrop-dim",
                     ) { changeDevice { it.copy(backdropDim = it.backdropDim.next()) } },
                     SettingLine(
+                        label = stringResource(R.string.setting_film_colour),
+                        value = if (device.filmColour) on else off,
+                        tag = "setting-film-colour",
+                        description = stringResource(if (device.smallImages) R.string.setting_film_colour_low_power else R.string.setting_film_colour_text),
+                    ) { changeDevice { it.copy(filmColour = !it.filmColour) } },
+                    SettingLine(
                         label = stringResource(R.string.setting_clock),
                         value = clockName(device.clock),
                         tag = "setting-clock",

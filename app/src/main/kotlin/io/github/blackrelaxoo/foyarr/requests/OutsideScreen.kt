@@ -50,14 +50,17 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 import io.github.blackrelaxoo.foyarr.AppContainer
 import io.github.blackrelaxoo.foyarr.AppViewModel
 import io.github.blackrelaxoo.foyarr.Destination
 import io.github.blackrelaxoo.foyarr.R
 import io.github.blackrelaxoo.foyarr.common.BackdropScrims
+import io.github.blackrelaxoo.foyarr.common.FilmColour
 import io.github.blackrelaxoo.foyarr.common.Images
 import io.github.blackrelaxoo.foyarr.common.ItemMenu
 import io.github.blackrelaxoo.foyarr.common.LocalLook
+import io.github.blackrelaxoo.foyarr.common.Look
 import io.github.blackrelaxoo.foyarr.common.MenuAction
 import io.github.blackrelaxoo.foyarr.common.Tiles
 import io.github.blackrelaxoo.foyarr.common.backdropStyle
@@ -149,8 +152,9 @@ fun OutsideScreen(state: OutsideState, images: Images, actions: OutsideActions) 
         val density = LocalDensity.current
         val width = with(density) { maxWidth.roundToPx() }
         val backdrop = item?.backdrop?.takeIf { look.shown }?.let { images.url(it, look.width(width)) }
+        var loaded by remember { mutableStateOf<String?>(null) }
         if (backdrop != null) {
-            AsyncImage(backdrop, contentDescription = null, imageLoader = images.loader, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd, modifier = Modifier.fillMaxSize().backdropStyle(look))
+            AsyncImage(backdrop, contentDescription = null, imageLoader = images.loader, onState = { if (it is AsyncImagePainter.State.Success) loaded = backdrop }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd, modifier = Modifier.fillMaxSize().backdropStyle(look))
         } else {
             // Many titles that are not out yet have only a poster.
             item?.poster?.let { images.url(it, with(density) { POSTER.roundToPx() }) }?.let { poster ->
@@ -166,6 +170,8 @@ fun OutsideScreen(state: OutsideState, images: Images, actions: OutsideActions) 
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.3f to Color.Transparent, 0.75f to Color.Black.copy(alpha = 0.8f), 1f to Color.Black)))
             }
         }
+        val colourOf = backdrop ?: (item?.backdrop ?: item?.poster)?.let { images.url(it, Look.SOFT_WIDTH) }
+        if (item != null) FilmColour(colourOf, images.loader, ready = backdrop == null || loaded == backdrop)
         FocusFrameHost(Modifier.fillMaxSize(), memory) {
             Column(Modifier.align(Alignment.BottomStart).padding(start = Tiles.Margin, bottom = 58.dp)) {
                 Text(

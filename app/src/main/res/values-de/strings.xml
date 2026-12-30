@@ -806,6 +806,9 @@
     <string name="dim_light">Wenig</string>
     <string name="dim_normal">Normal</string>
     <string name="dim_strong">Stark</string>
+    <string name="setting_film_colour">Farbe aus dem Film</string>
+    <string name="setting_film_colour_text">Der Hintergrund nimmt ganz dunkel die Hauptfarbe des Bildes an.</string>
+    <string name="setting_film_colour_low_power">Nicht im Sparmodus: „Kleinere Bilder“ ist an.</string>
     <string name="setting_clock">Uhr</string>
     <string name="clock_menus">In den Menüs</string>
     <string name="clock_video">Beim Schauen</string>

@@ -806,6 +806,9 @@
     <string name="dim_light">A little</string>
     <string name="dim_normal">Normal</string>
     <string name="dim_strong">A lot</string>
+    <string name="setting_film_colour">Colour from the film</string>
+    <string name="setting_film_colour_text">The background takes on a very dark shade of the picture’s main colour.</string>
+    <string name="setting_film_colour_low_power">Not in low-power mode: “Smaller pictures” is on.</string>
     <string name="setting_clock">Clock</string>
     <string name="clock_menus">In the menus</string>
     <string name="clock_video">While watching</string>

@@ -31,6 +31,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -87,9 +88,13 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
+import coil3.request.SuccessResult
 import io.github.blackrelaxoo.foyarr.R
 import io.github.blackrelaxoo.foyarr.common.BackdropScrims
+import io.github.blackrelaxoo.foyarr.common.FilmColour
+import io.github.blackrelaxoo.foyarr.common.FilmColours
 import io.github.blackrelaxoo.foyarr.common.ItemMenu
 import io.github.blackrelaxoo.foyarr.common.LocalKids
 import io.github.blackrelaxoo.foyarr.common.LocalLook
@@ -97,6 +102,7 @@ import io.github.blackrelaxoo.foyarr.common.LocalPlaylistPicker
 import io.github.blackrelaxoo.foyarr.common.LocalScreenReader
 import io.github.blackrelaxoo.foyarr.common.LogoRoom
 import io.github.blackrelaxoo.foyarr.common.Logos
+import io.github.blackrelaxoo.foyarr.common.Look
 import io.github.blackrelaxoo.foyarr.common.MenuAction
 import io.github.blackrelaxoo.foyarr.common.SeenOnly
 import io.github.blackrelaxoo.foyarr.common.TRACK
@@ -370,6 +376,8 @@ fun HomeScreen(
         }
 
         // The title block and background follow the focus once it rests.
+        val ahead = rememberCoroutineScope()
+        val tinted = look.colour && !LocalKids.current
         var shown by remember { mutableStateOf(focused) }
         LaunchedEffect(focused?.id, focused) {
             if (focused == null) return@LaunchedEffect
@@ -387,13 +395,17 @@ fun HomeScreen(
                 rows.getOrNull(activeRow + 1)?.let { row -> row.items.getOrNull(column(row))?.let(::add) }
             }
             neighbours.forEach { item ->
-                item.backdrop?.takeIf { look.shown }?.let { image(it, look.width(backdropWidth(density, width)), null) }
-                    ?.let { url -> imageLoader.enqueue(ImageRequest.Builder(context).data(url).build()) }
-                logoUrl(item, density, image)?.let { url -> launch { Logos.load(context, imageLoader, url) } }
+                item.backdrop?.takeIf { look.shown }?.let { image(it, look.width(backdropWidth(density, width)), null) }?.let { url ->
+                    // Goes on loading when the focus moves on, for the title it moves to.
+                    val picture = imageLoader.enqueue(ImageRequest.Builder(context).data(url).build()).job
+                    if (tinted) ahead.launch { if (picture.await() is SuccessResult) FilmColours.load(context, imageLoader, url) }
+                }
+                logoUrl(item, density, image)?.let { url -> ahead.launch { Logos.load(context, imageLoader, url) } }
             }
         }
 
         // Background, then the scrims that keep text readable.
+        var loaded by remember { mutableStateOf<String?>(null) }
         Crossfade(
             targetState = shown,
             animationSpec = if (animate) tween(FoyarrMotion.BACKGROUND_CROSSFADE_MS, easing = FoyarrMotion.Standard) else tween(SHORT_FADE_MS),
@@ -407,6 +419,7 @@ fun HomeScreen(
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     alignment = Alignment.TopEnd,
+                    onState = { if (it is AsyncImagePainter.State.Success || it is AsyncImagePainter.State.Error) loaded = url },
                     modifier = Modifier.fillMaxSize().backdropStyle(look).testTag("home-backdrop"),
                 )
             }
@@ -419,6 +432,9 @@ fun HomeScreen(
             Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.85f), 0.5f to Color.Black.copy(alpha = 0.35f), 0.8f to Color.Transparent)))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 0.62f to Color.Black.copy(alpha = 0.75f), 1f to Color.Black)))
         }
+        // Without background pictures a small one is enough for the colour.
+        val colourOf = shown?.backdrop?.let { image(it, if (look.shown) look.width(backdropWidth(density, width)) else Look.SOFT_WIDTH, null) }
+        FilmColour(colourOf, imageLoader, ready = !look.shown || loaded == colourOf, reduceMotion)
 
         // The title block, bottom edge at 570 px.
         Crossfade(

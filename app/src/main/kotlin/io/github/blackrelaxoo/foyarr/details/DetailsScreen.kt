@@ -59,13 +59,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 import io.github.blackrelaxoo.foyarr.R
 import io.github.blackrelaxoo.foyarr.common.BackdropScrims
+import io.github.blackrelaxoo.foyarr.common.FilmColour
 import io.github.blackrelaxoo.foyarr.common.Images
 import io.github.blackrelaxoo.foyarr.common.ItemMenu
 import io.github.blackrelaxoo.foyarr.common.LocalKids
 import io.github.blackrelaxoo.foyarr.common.LocalLook
 import io.github.blackrelaxoo.foyarr.common.LogoRoom
+import io.github.blackrelaxoo.foyarr.common.Look
 import io.github.blackrelaxoo.foyarr.common.MenuAction
 import io.github.blackrelaxoo.foyarr.common.PersonTile
 import io.github.blackrelaxoo.foyarr.common.PosterTile
@@ -176,10 +179,13 @@ fun DetailsScreen(state: DetailsState, images: Images, hideSpoilers: Boolean, ac
         val preview = focusedEpisode?.takeUnless { hideSpoilers && !it.played }
         val look = LocalLook.current
         val background = (preview?.wide ?: item?.backdrop)?.takeIf { look.shown }
+        var loaded by remember { mutableStateOf<String?>(null) }
         Crossfade(background, animationSpec = tween(if (animate) FoyarrMotion.FADE_MS else 0), label = "backdrop") { ref ->
             if (ref != null) {
+                val url = images.url(ref, look.width(width))
                 AsyncImage(
-                    model = images.url(ref, look.width(width)),
+                    model = url,
+                    onState = { if (it is AsyncImagePainter.State.Success || it is AsyncImagePainter.State.Error) loaded = url },
                     imageLoader = images.loader,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
@@ -192,6 +198,9 @@ fun DetailsScreen(state: DetailsState, images: Images, hideSpoilers: Boolean, ac
             Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.85f), 0.5f to Color.Black.copy(alpha = 0.35f), 0.8f to Color.Transparent)))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.3f to Color.Transparent, 0.75f to Color.Black.copy(alpha = 0.8f), 1f to Color.Black)))
         }
+        // Without background pictures a small one is enough for the colour, the same as on Home.
+        val colourOf = (preview?.wide ?: item?.backdrop)?.let { images.url(it, if (look.shown) look.width(width) else Look.SOFT_WIDTH) }
+        if (item != null) FilmColour(colourOf, images.loader, ready = !look.shown || loaded == colourOf)
 
         FocusFrameHost(Modifier.fillMaxSize(), memory) {
             Column(Modifier.fillMaxSize().verticalScroll(scroll).testTag("details-page")) {

@@ -57,6 +57,8 @@ data class DeviceSettings(
     val backdrop: BackdropStyle = BackdropStyle.SHARP,
     /** How much the picture behind the text is darkened. */
     val backdropDim: BackdropDim = BackdropDim.NORMAL,
+    /** "Colour from the film": a dark gradient in the main colour of the title's picture. */
+    val filmColour: Boolean = true,
     /** Where the time of day shows. */
     val clock: ClockMode = ClockMode.NEVER,
     /** Channels as the tuner sends them; off: the server converts them. */

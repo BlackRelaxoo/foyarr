@@ -18,7 +18,7 @@ import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrColors
 import okhttp3.HttpUrl
 
 /** How the large background pictures look on this TV (settings "Appearance"). */
-data class Look(val backdrop: BackdropStyle = BackdropStyle.SHARP, val dim: BackdropDim = BackdropDim.NORMAL) {
+data class Look(val backdrop: BackdropStyle = BackdropStyle.SHARP, val dim: BackdropDim = BackdropDim.NORMAL, /** The colour from the film (D2). */ val colour: Boolean = false) {
     /** Width to ask the server for: a soft picture only needs a small one, which then gets blurred. */
     fun width(full: Int): Int = if (backdrop == BackdropStyle.SOFT) SOFT_WIDTH else full
 
@@ -35,7 +35,8 @@ data class Look(val backdrop: BackdropStyle = BackdropStyle.SHARP, val dim: Back
         /** Small enough that scaling up blurs it, also on Android before 12 where blur() does nothing. */
         const val SOFT_WIDTH = 160
 
-        fun of(device: DeviceSettings) = Look(device.backdrop, device.backdropDim)
+        /** Low-power mode (W22) stays plain black. */
+        fun of(device: DeviceSettings) = Look(device.backdrop, device.backdropDim, device.filmColour && !device.smallImages)
     }
 }
 

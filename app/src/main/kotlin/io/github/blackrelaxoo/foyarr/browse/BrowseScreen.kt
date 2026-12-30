@@ -1,6 +1,7 @@
 package io.github.blackrelaxoo.foyarr.browse
 
 import androidx.lifecycle.createSavedStateHandle
+import io.github.blackrelaxoo.foyarr.common.FilmColour
 import io.github.blackrelaxoo.foyarr.core.designsystem.LocalFocusOverlays
 import io.github.blackrelaxoo.foyarr.core.designsystem.rememberFocusMemory
 import io.github.blackrelaxoo.foyarr.core.designsystem.InitialFocus
@@ -141,6 +142,7 @@ fun BrowseScreen(
     var filterLine by remember { mutableStateOf<String?>(null) }
 
     FocusFrameHost(Modifier.fillMaxSize().background(FoyarrColors.Background).testTag("browse"), memory) {
+        FilmColour(items.get(model.focused), images)
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier.railRow().padding(start = Tiles.Margin, end = Tiles.Margin, top = 28.dp, bottom = 10.dp),
