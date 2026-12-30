@@ -247,7 +247,8 @@ class PlaybackSession(
                 return@launch
             }
             onHomeNetwork = resolved.onHomeNetwork
-            mutableExtras.value = resolved.extras
+            // What another device put next while this was loading stays shown.
+            mutableExtras.update { before -> resolved.extras.copy(next = before.next?.takeIf { it.itemId == queued }) }
             this@PlaybackSession.options = resolved.options
             if (released) return@launch
             AppLog.i(TAG, "PlaybackInfo after ${clock() - startedAt} ms" + if (resolved === prepared) " (fetched ahead)" else "")
