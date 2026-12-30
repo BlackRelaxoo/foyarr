@@ -6,6 +6,18 @@ All notable changes to Foyarr are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0-alpha.4] - 2026-12-30
+
+Untested on devices.
+
+### Added
+
+- **Foyarr's own profile pictures:** 24 drawings, eight of them with a wink, and eight more for kids, each on black or
+  one of four calm colours. Choose one after adding a profile without a picture, or in the profile's options.
+- The picture is stored as the person's picture in Jellyfin, so other apps show it too. If the server does not allow
+  that or does not answer, it stays on this TV, and Foyarr says so.
+- Kids' profiles only get suitable ones. When a profile with a funny picture becomes a kids' profile, it gets the bear.
+
 ## [0.6.0-alpha.3] - 2026-12-30
 
 Untested on devices; its speed on a TV is not measured.

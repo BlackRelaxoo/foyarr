@@ -186,6 +186,20 @@ type in the browser for Jellyfin. Buttons are written in English and (in bracket
 numbers that did not work, what the TV and the phone showed (a photo helps, **without** address, codes and
 passwords), and the log: sign-in screen on the TV → scan the code → "Download log" ("Log herunterladen") on the phone.
 
+# Profile pictures (0.6.0-alpha.4)
+
+Everything here is **untested on device**.
+
+| # | Device | Do this | Expected |
+|---|---|---|---|
+| AV1 | any TV | "Who's watching?" → hold OK on a profile → "Choose a picture". | 24 pictures and 8 for kids; the focused one is shown large on the right. All of them are easy to recognise from the sofa. |
+| AV2 | any TV | Choose one, then a colour. | It is on the profile's tile and in the rail at once. |
+| AV3 | phone or computer | Open Jellyfin in the browser, or another Jellyfin app, with the same user. | The same picture there (reload the page if necessary). |
+| AV4 | any TV | A profile with a photo from Jellyfin: open "Choose a picture", choose one, stop at the colours and press Back twice. | The line under the colours says that your picture in Jellyfin will be replaced. After Back the photo is still there. |
+| AV5 | any TV | Add a new profile for a user without a picture. | Foyarr offers the pictures right away. "Not now" skips them. |
+| AV6 | any TV | In Jellyfin's dashboard, take the user's right to change the own settings away ("Allow this user to manage their own preferences" or similar), then choose a picture. | It shows on this TV, and Foyarr says that the server does not allow more. |
+| AV7 | any TV | A kids' profile → options → "Choose a picture". | The kids' pictures come first; no pig with a cigar and none of the other funny ones. |
+
 # Colour from the film (0.6.0-alpha.3)
 
 Everything here is **untested on device**, and the speed was not measured.

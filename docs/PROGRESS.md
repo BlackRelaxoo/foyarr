@@ -188,7 +188,7 @@ belong to the private archive; the public repository starts with one commit.
 | 3: connecting, curation, watching comfort, settings | `docs/milestones/03-comfort-and-curation.md` | built; partly confirmed, open until the owner confirms |
 | 4: navigation rail, player extras, family and admin, Live TV, music, photos | `docs/milestones/04-navigation-player-family.md` | built, not confirmed on devices |
 | 5: remote control, the TV's search, SyncPlay, Seerr through a plugin (TV only) | `docs/milestones/05-tv-companion-syncplay.md` | built, not confirmed on devices |
-| 6: NetBird sign-in, title logos, colour from the film, profile pictures (TV only) | `docs/milestones/06-netbird-and-design.md` | in progress |
+| 6: NetBird sign-in, title logos, colour from the film, profile pictures (TV only) | `docs/milestones/06-netbird-and-design.md` | built, not confirmed on devices |
 | 7: phone and tablet, Android only, with downloads, Chromecast, "Continue on the TV" (C2), the phone as a remote | none yet; `docs/PARITY.md` and `docs/IDEAS.md` | not started, do not start |
 | later: iPhone and iPad | none yet; `docs/IDEAS.md` | not started, do not start |
 
@@ -200,7 +200,7 @@ belong to the private archive; the public repository starts with one commit.
 | A | NetBird as a third proxy: SSO, password, PIN, header | built, untested on device and with a real NetBird; tried with NetBird's own sign-in page in Chromium; in `0.6.0-alpha.1` |
 | B | Title logos instead of text | built, untested on device; in `0.6.0-alpha.2` |
 | C | Colour from the film | built, untested on device, speed not measured; in `0.6.0-alpha.3` |
-| D | Foyarr's own profile pictures | not started |
+| D | Foyarr's own profile pictures | built, untested on device; storing them tried with a real Jellyfin 12.4; in `0.6.0-alpha.4` |
 
 ### Phase A: NetBird (2026-12-30)
 
@@ -262,6 +262,26 @@ belong to the private archive; the public repository starts with one commit.
 - **Tests:** `FilmColourTest` (9: contrast of 648 tints with all text and accent colours, main colour, crossfade,
   "Reduce motion", no picture asked for twice, black where it has to be). **Untested:** the look on a real screen
   (steps in the gradient on cheap panels) and the **speed on the STRONG box**, which needs the benchmark; ask first.
+
+### Phase D: profile pictures (2026-12-30)
+
+- **32 drawings** from plain shapes in light, champagne and the ground colour: 16 quiet, 8 with a wink (pig with a cigar,
+  cat with sunglasses, sloth with the remote, raccoon with popcorn, owl in a bathrobe, dog in 3D glasses, duck with a
+  swim ring, hedgehog with headphones), 8 for kids, some of them funny too. Grounds: black, night blue, forest green,
+  plum, earth brown. `tools/avatars/make-avatars.py` draws them and writes `AvatarPaths.kt` and `docs/design/avatars`.
+- **Choosing** (`AvatarScreen`): first the picture, then the colour, and only that saves, so one wrong press never
+  replaces a photo in Jellyfin. If there is one, the screen says that it will be replaced. Offered right after adding
+  a profile that has no picture ("Not now" skips it), later in the profile's options.
+- **Stored in Jellyfin** as a PNG of 512 pixels (`POST /UserImage`, as Base64). Not allowed, or no answer: only on this
+  TV, with a message. When the profile signs in again and Jellyfin has another picture by then, that one counts.
+- **Kids:** their own ones and the quiet ones without the coffee, never one with a wink. A profile that becomes a kids'
+  profile with a funny picture gets the bear, in Jellyfin too.
+- **Tests:** `AvatarTest` (9, the whole way through the app), `ProfilePictureTest` (3, also behind Cloudflare Access,
+  Pangolin and NetBird). Once by hand against a **real Jellyfin 12.4** in a container: stored, delivered to other
+  clients, refused with 403 for a user who may not. **Untested:** a TV, and how other Jellyfin apps show them.
+
+**Milestone 6 is built.** Next: the owner's and the tester's device tests (NB, LO, FC and AV in `docs/TESTING.md`). Do
+not start milestone 7.
 
 ## Milestone 5
 
