@@ -200,6 +200,25 @@ class RequestsOnTvTest : FocusOnTv() {
     }
 
     @Test
+    fun `a press before Seerr said what the person may - it waits, and asks for the whole series`() {
+        plugin.people[sam] = Person(wholeSeriesOnly = true)
+        home()
+        val held = java.util.concurrent.CountDownLatch(1)
+        plugin.beforeMe = { held.await(20, java.util.concurrent.TimeUnit.SECONDS) }
+        page(SeerrKind.SERIES, 5)
+        waitText("outside-status", "Season 1 here")
+        returned("outside-request")
+        fake.press(Key.DirectionCenter)
+        compose.waitForIdle()
+        fake.node("season-3").assertDoesNotExist()
+        assertTrue(plugin.requests.isEmpty())
+        held.countDown()
+        waitText("outside-note", "Requested.")
+        fake.node("season-3").assertDoesNotExist()
+        assertEquals(1, plugin.requests.size)
+    }
+
+    @Test
     fun `limits and refusals are said before the press`() {
         plugin.people[sam] = Person(movieQuota = Quota(3, 1))
         home()

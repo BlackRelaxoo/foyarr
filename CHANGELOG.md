@@ -18,6 +18,11 @@ Untested on devices.
   that or does not answer, it stays on this TV, and Foyarr says so.
 - Kids' profiles only get suitable ones. When a profile with a funny picture becomes a kids' profile, it gets the bear.
 
+### Fixed
+
+- Requests: pressing "Request" on a series right after its page opened could offer single seasons although Seerr only
+  allows the whole series. The press now waits for Seerr's answer.
+
 ## [0.6.0-alpha.3] - 2026-12-30
 
 Untested on devices; its speed on a TV is not measured.

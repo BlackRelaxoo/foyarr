@@ -146,7 +146,23 @@ fun OutsideScreen(state: OutsideState, images: Images, actions: OutsideActions) 
     val memory = rememberFocusMemory()
     var choosing by remember { mutableStateOf(false) }
     val look = LocalLook.current
-    Loading((details == null && state.problem == null) || state.sending)
+    // A series: whether single seasons can be asked for is known once Seerr said what the person may.
+    // A press before that waits for it.
+    var early by remember { mutableStateOf(false) }
+    val request = {
+        when {
+            state.kind == SeerrKind.SERIES && state.asksForMe -> early = true
+            // One season or the whole series: nothing to choose.
+            state.choice.size > 1 -> choosing = true
+            else -> actions.request(state.choice.singleOrNull()?.let { listOf(it.number) })
+        }
+    }
+    LaunchedEffect(early, state.asksForMe) {
+        if (!early || state.asksForMe) return@LaunchedEffect
+        early = false
+        if (state.requestable && !state.sending) request()
+    }
+    Loading((details == null && state.problem == null) || state.sending || early)
 
     BoxWithConstraints(Modifier.fillMaxSize().background(FoyarrColors.Background).testTag("outside")) {
         val density = LocalDensity.current
@@ -193,7 +209,7 @@ fun OutsideScreen(state: OutsideState, images: Images, actions: OutsideActions) 
                 Spacer(Modifier.height(16.dp))
                 Status(state)
                 Spacer(Modifier.height(18.dp))
-                Buttons(state, primary, actions, onChoose = { choosing = true })
+                Buttons(state, primary, actions, request)
             }
         }
     }
@@ -253,12 +269,8 @@ private fun Status(state: OutsideState) {
 }
 
 @Composable
-private fun Buttons(state: OutsideState, primary: FocusRequester, actions: OutsideActions, onChoose: () -> Unit) {
+private fun Buttons(state: OutsideState, primary: FocusRequester, actions: OutsideActions, request: () -> Unit) {
     val sending = state.sending && state.outcome == null
-    val request = {
-        // One season or the whole series: nothing to choose.
-        if (state.choice.size > 1) onChoose() else actions.request(state.choice.singleOrNull()?.let { listOf(it.number) })
-    }
     val first = when {
         state.itemId != null -> if (state.kind == SeerrKind.FILM) First.PLAY else First.OPEN
         state.requestable || sending -> First.REQUEST

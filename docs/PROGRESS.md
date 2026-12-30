@@ -280,6 +280,9 @@ belong to the private archive; the public repository starts with one commit.
   Pangolin and NetBird). Once by hand against a **real Jellyfin 12.4** in a container: stored, delivered to other
   clients, refused with 403 for a user who may not. **Untested:** a TV, and how other Jellyfin apps show them.
 
+- **Found by CI on the way:** "Request" on a series, pressed before Seerr had said what the person may, offered single
+  seasons even if only the whole series is allowed. The press now waits for the answer (`RequestsOnTvTest`).
+
 **Milestone 6 is built.** Next: the owner's and the tester's device tests (NB, LO, FC and AV in `docs/TESTING.md`). Do
 not start milestone 7.
 

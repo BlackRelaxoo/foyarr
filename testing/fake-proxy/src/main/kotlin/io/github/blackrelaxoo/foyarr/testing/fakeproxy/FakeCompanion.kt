@@ -27,6 +27,9 @@ import mockwebserver3.RecordedRequest
  * written, so this is what the app is tested against.
  */
 class FakeCompanion(private val jellyfin: FakeJellyfin) {
+    /** Runs before the answer about the person, to hold it back. */
+    @Volatile var beforeMe: () -> Unit = {}
+
     data class Download(val status: String = "downloading", val percent: Int = 0, val secondsLeft: Long? = null, val count: Int = 1)
     data class Release(val date: String, val kind: String, val region: String? = "DE")
     data class Season(
@@ -149,7 +152,10 @@ class FakeCompanion(private val jellyfin: FakeJellyfin) {
             return MockResponse.Builder().code(200).addHeader("Content-Type", "image/png").addHeader("Cache-Control", "private, max-age=86400").body(okio.Buffer().write(jellyfin.pictures("outside") ?: FakeJellyfin.PNG)).build()
         }
         val person = people[userId]
-        if (path == "/v1/me") return me(person)
+        if (path == "/v1/me") {
+            beforeMe()
+            return me(person)
+        }
         if (path == "/v1/trends") return trends(url.queryParameter("type") ?: "all", (url.queryParameter("limit") ?: "10").toIntOrNull()?.takeIf { it in 1..50 } ?: return invalid("limit"))
         trouble?.let { return error(424, it) }
         person ?: return error(403, "user_unknown")

@@ -28,6 +28,8 @@ data class OutsideState(
     val details: SeerrDetails? = null,
     /** What this person may ask for; null until Seerr said so. */
     val me: SeerrMe? = null,
+    /** Seerr is still being asked for [me]; it may answer after the details. */
+    val asksForMe: Boolean = false,
     /** Seerr could not say more about the title. */
     val problem: SeerrProblem? = null,
     val sending: Boolean = false,
@@ -66,6 +68,7 @@ class OutsideViewModel(private val source: SeerrSource?, private val kind: Seerr
 
     private suspend fun read() = coroutineScope {
         val source = source ?: return@coroutineScope mutableState.update { it.copy(problem = SeerrProblem.NOT_SET_UP) }
+        mutableState.update { it.copy(asksForMe = it.me == null) }
         val me = async { if (SeerrAbility.REQUESTS in source.can) source.me().orNull else null }
         val answer = if (SeerrAbility.TITLES in source.can) source.title(kind, id) else SeerrAnswer.No(SeerrProblem.NOT_SET_UP)
         mutableState.update { old ->
@@ -75,7 +78,8 @@ class OutsideViewModel(private val source: SeerrSource?, private val kind: Seerr
                 is SeerrAnswer.No -> if (old.details == null) old.copy(problem = answer.problem) else old
             }
         }
-        me.await()?.let { person -> mutableState.update { it.copy(me = person) } }
+        val person = me.await()
+        mutableState.update { it.copy(me = person ?: it.me, asksForMe = false) }
     }
 
     fun retry() {
