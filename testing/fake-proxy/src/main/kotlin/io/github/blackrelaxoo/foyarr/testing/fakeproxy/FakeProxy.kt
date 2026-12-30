@@ -42,6 +42,9 @@ class FakeProxy(
 
         /** HTTP basic auth. */
         BASIC_AUTH,
+
+        /** NetBird's reverse proxy, set up through [FakeProxy.netBird]. */
+        NETBIRD,
     }
 
     /** What answers behind the proxy. */
@@ -68,6 +71,9 @@ class FakeProxy(
 
     val pangolinPassword = "correct horse"
 
+    /** How NetBird behaves in [Mode.NETBIRD]. */
+    val netBird = FakeNetBird({ appUrl }, { loginUrl })
+
     init {
         listOf(app, login).forEach { it.useHttps(TestTls.server.sslSocketFactory()) }
         app.dispatcher = dispatcher(appRequests, ::handleApp)
@@ -81,9 +87,12 @@ class FakeProxy(
     val loginUrl: HttpUrl get() = login.url("/").newBuilder().host("127.0.0.1").build()
 
     /** Ends every proxy session, as when Cloudflare Access sessions expire. */
-    fun expireSessions() = sessions.clear()
+    fun expireSessions() {
+        sessions.clear()
+        netBird.expireSessions()
+    }
 
-    fun hasSessions() = sessions.isNotEmpty()
+    fun hasSessions() = sessions.isNotEmpty() || netBird.hasSessions()
 
     override fun close() {
         app.close()
@@ -105,6 +114,7 @@ class FakeProxy(
 
     private fun handleApp(request: RecordedRequest): MockResponse {
         appOverride?.invoke(request)?.let { return it }
+        if (mode == Mode.NETBIRD) return netBird.handleApp(request, upstream)
         val path = request.url.encodedPath
         if (path == CF_CALLBACK || path == PANGOLIN_CALLBACK) {
             val session = request.url.queryParameter("token")?.let(pendingTokens::remove) ?: return html(400, "<p>Invalid token</p>")
@@ -122,7 +132,7 @@ class FakeProxy(
             Mode.REDIRECT_ONLY -> redirect("https://auth.example.com/login".toHttpUrl())
             Mode.HTML_LOGIN -> html(200, "<form><label>User <input name=user></label></form>")
             Mode.BASIC_AUTH -> MockResponse.Builder().code(401).addHeader("WWW-Authenticate", "Basic realm=\"proxy\"").build()
-            Mode.NONE -> error("unreachable")
+            Mode.NONE, Mode.NETBIRD -> error("unreachable")
         }
     }
 
@@ -135,6 +145,7 @@ class FakeProxy(
     // --- Login host ----------------------------------------------------------------------------
 
     private fun handleLogin(request: RecordedRequest): MockResponse {
+        if (mode == Mode.NETBIRD) return netBird.handleLogin(request)
         val url = request.url
         val form = if (request.method == "POST") parseForm(request.body?.utf8().orEmpty()) else emptyMap()
         val redirectTo = form["redirect"] ?: url.queryParameter("redirect_url") ?: url.queryParameter("redirect") ?: "/"
@@ -175,7 +186,10 @@ class FakeProxy(
     }
 
     /** Starts a proxy session directly, as if the person had signed in; returns the cookie value. */
-    fun createSession(): String = UUID.randomUUID().toString().also { sessions += it }
+    fun createSession(): String = if (mode == Mode.NETBIRD) netBird.createSession() else UUID.randomUUID().toString().also { sessions += it }
+
+    /** The cookie [createSession]'s value belongs in. */
+    val sessionCookie: String get() = if (mode == Mode.NETBIRD) FakeNetBird.SESSION_COOKIE else SESSION_COOKIE
 
     /** Extra routes on the app host, checked before the proxy. Return null to continue normally. */
     @Volatile var appOverride: ((RecordedRequest) -> MockResponse?)? = null

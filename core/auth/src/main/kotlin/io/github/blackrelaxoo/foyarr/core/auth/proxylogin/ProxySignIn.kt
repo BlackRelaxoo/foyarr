@@ -15,7 +15,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Performs a proxy sign-in in [browser] page by page:
- * 1. load the server; the proxy redirects to its sign-in page,
+ * 1. load the server; the proxy redirects to its sign-in page, or shows it right there,
  * 2. let [login] decide what to ask; the phone answers; fill and submit,
  * 3. when the browser is back on the server host, copy its cookies into the app's cookie jar and
  *    confirm with a real `/System/Info/Public` request through OkHttp. Only then is it done.
@@ -63,13 +63,14 @@ class ProxySignIn(
         browser.load(address.resolve(ServerProbe.INFO_PATH))
         var previous: PageSnapshot? = null
         var step = 0
+        var waits = 0
         while (true) {
             if (remote) {
                 remoteLoop()
             } else {
                 val page = browser.awaitPage(previous, pageTimeoutMs)
                 lastPage = page
-                if (onServerHost()) {
+                if (onServerHost() && !(login.signsInOnServer && (page == null || login.ownsServerPage(page)))) {
                     verify()?.let { return it }
                     previous = page
                     continue
@@ -79,7 +80,9 @@ class ProxySignIn(
                     mutableState.value = State.RemoteKeyboard(unreadable = true)
                     continue
                 }
-                when (val next = login.interpret(page)) {
+                val next = login.interpret(page)
+                if (next !is LoginStep.Wait) waits = 0
+                when (next) {
                     is LoginStep.Auto -> {
                         AppLog.i(TAG, "Choosing a sign-in method automatically")
                         browser.apply(next.plan)
@@ -87,11 +90,29 @@ class ProxySignIn(
                     is LoginStep.Ask -> {
                         step++
                         mutableState.value = State.Asking(step, next, login.stepTwoHint(page))
-                        if (!answer(page)) continue
-                        mutableState.value = State.Submitting
+                        when (answer(page)) {
+                            Answer.APPLIED -> mutableState.value = State.Submitting
+                            Answer.MOVED_ON -> continue
+                            // Asked again at once, not after waiting for a page that will not change.
+                            Answer.NO_MATCH -> {
+                                previous = null
+                                continue
+                            }
+                        }
+                    }
+                    LoginStep.Wait -> if (++waits > MAX_WAITS) {
+                        remote = true
+                        mutableState.value = State.RemoteKeyboard(unreadable = true)
+                    }
+                    LoginStep.Show -> {
+                        mutableState.value = State.RemoteKeyboard(unreadable = false)
+                        show(page)
+                        if (!remote) mutableState.value = State.Submitting
                     }
                     is LoginStep.Unsupported -> {
                         AppLog.w(TAG, "Unsupported sign-in method: ${next.reason.code}")
+                        // Signed in as somebody who may not in: the next try starts with another person.
+                        if (login.signsInOnServer) browser.clearCookies()
                         mutableState.value = State.Unsupported(next.reason)
                         return state.value
                     }
@@ -106,39 +127,63 @@ class ProxySignIn(
         }
     }
 
-    /** Waits for the phone's form answer and applies it. False if remote mode was chosen meanwhile. */
-    private suspend fun answer(page: PageSnapshot): Boolean {
+    private enum class Answer { APPLIED, NO_MATCH, MOVED_ON }
+
+    /** Waits for the phone's form answer and applies it. [Answer.MOVED_ON] if remote mode was chosen or the page changed meanwhile. */
+    private suspend fun answer(page: PageSnapshot): Answer {
         while (true) {
             val action = withTimeoutOrNull(POLL_MS) { answers.receive() }
             if (remote) {
                 action?.let { keyboard(it) }
-                return false
+                return Answer.MOVED_ON
             }
             when (action) {
                 is PhoneAction.SubmitForm -> {
                     val plan = login.plan(page, action)
                     if (plan == null) {
                         AppLog.w(TAG, "Answer did not match the page")
-                        return true
+                        return if (login.signsInOnServer) Answer.NO_MATCH else Answer.APPLIED
                     }
                     browser.apply(plan)
-                    return true
+                    return Answer.APPLIED
                 }
-                null -> Unit
-                else -> Unit // other actions are not meant for this step
+                // Other actions are not meant for this step. Only a page without fields is watched:
+                // nobody is typing then.
+                else -> if (login.signsInOnServer && page.fields.isEmpty() && movedOn(page)) return Answer.MOVED_ON
             }
         }
     }
 
+    /** The TV shows [page] itself, with the phone as its keyboard, until the page changes. */
+    private suspend fun show(page: PageSnapshot) {
+        while (!remote && !movedOn(page)) {
+            withTimeoutOrNull(POLL_MS) { answers.receive() }?.let { keyboard(it) }
+        }
+    }
+
+    private suspend fun movedOn(page: PageSnapshot): Boolean {
+        val now = browser.awaitPage(null, 0) ?: return false
+        if (now.sameStateAs(page)) return false
+        delay(POLL_MS)
+        return browser.awaitPage(null, 0)?.sameStateAs(page) == false
+    }
+
     private suspend fun remoteLoop() {
         while (remote) {
-            if (onServerHost()) {
+            if (onServerHost() && leavesRemote()) {
                 remote = false
                 mutableState.value = State.Loading
                 return
             }
             withTimeoutOrNull(POLL_MS) { answers.receive() }?.let { keyboard(it) }
         }
+    }
+
+    /** On the server's address: through, unless the proxy's own page stands there and still has something to ask. */
+    private suspend fun leavesRemote(): Boolean {
+        if (!login.signsInOnServer) return true
+        val page = browser.awaitPage(null, 0) ?: return false
+        return !login.ownsServerPage(page) || login.refusal(page) != null
     }
 
     private suspend fun keyboard(action: PhoneAction) {
@@ -181,5 +226,8 @@ class ProxySignIn(
         const val POLL_MS = 500L
         const val VERIFY_ATTEMPTS = 3
         const val VERIFY_RETRY_MS = 700L
+
+        /** So often a page may stay busy for the whole time limit before the TV shows it. */
+        const val MAX_WAITS = 2
     }
 }

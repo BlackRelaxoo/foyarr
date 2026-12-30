@@ -180,6 +180,21 @@ class WebViewSignInTest {
     }
 
     @Test
+    fun netBird_pageDrawnByScripts_wrongPasswordThenTheRightOne() {
+        proxy.mode = FakeProxy.Mode.NETBIRD
+        startTv()
+        assertTrue(flow.enterAddress(proxy.appUrl.toString()))
+        val first = awaitScreen { it is PhoneScreen.Form } as PhoneScreen.Form
+        assertEquals("netbird_password", first.purpose)
+        answer(first, "wrong")
+        val again = awaitScreen { it is PhoneScreen.Form && it.step > first.step } as PhoneScreen.Form
+        assertEquals("netbird_wrong", again.error)
+        answer(again, proxy.netBird.password)
+        awaitTv { it.phase == SignInState.Phase.SIGNED_IN }
+        assertTrue(apiCallWorks())
+    }
+
+    @Test
     fun unreachableServer_isReported() {
         val port = proxy.app.port
         proxy.close()

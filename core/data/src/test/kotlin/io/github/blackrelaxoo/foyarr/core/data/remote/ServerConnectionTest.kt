@@ -151,7 +151,7 @@ class ServerConnectionTest {
 
     @Test
     fun `an expired proxy session asks for the sign-in, and it goes on after it`() {
-        for (mode in listOf(FakeProxy.Mode.CLOUDFLARE_ACCESS, FakeProxy.Mode.PANGOLIN)) {
+        for (mode in listOf(FakeProxy.Mode.CLOUDFLARE_ACCESS, FakeProxy.Mode.PANGOLIN, FakeProxy.Mode.NETBIRD)) {
             proxy.mode = mode
             proxy.expireSessions()
             challenges.clear()
@@ -159,7 +159,7 @@ class ServerConnectionTest {
             val job = keep(connection)
             until("$mode asks") { challenges.isNotEmpty() }
             assertFalse(connection.connected.value)
-            cookieJar.importFromWebView(proxy.appUrl, "${FakeProxy.SESSION_COOKIE}=${proxy.createSession()}")
+            cookieJar.importFromWebView(proxy.appUrl, "${proxy.sessionCookie}=${proxy.createSession()}")
             Thread.sleep(200)
             connection.retryNow()
             until("$mode connected") { connection.connected.value }

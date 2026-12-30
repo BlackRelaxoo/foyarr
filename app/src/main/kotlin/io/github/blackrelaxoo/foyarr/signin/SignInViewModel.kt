@@ -224,6 +224,9 @@ class SignInViewModel(
         mutableState.update { it.copy(enteringLogin = false) }
     }
 
+    /** The server this sign-in is at, for "Advanced"; null while no address was entered. */
+    val serverAddress: String? get() = flow.address?.toString()
+
     fun enterAddress(text: String) {
         val accepted = flow.enterAddress(text)
         mutableState.update { it.copy(enteringAddress = !accepted, addressError = !accepted && it.flow.problem !is Problem.InvitationExpired) }

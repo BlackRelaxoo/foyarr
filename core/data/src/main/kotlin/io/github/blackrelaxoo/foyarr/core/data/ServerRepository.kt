@@ -226,4 +226,7 @@ class SecretServerRepository(
 enum class HeaderPreset(val headerNames: List<String>) {
     PANGOLIN(listOf("P-Access-Token-Id", "P-Access-Token")),
     CLOUDFLARE(listOf("CF-Access-Client-Id", "CF-Access-Client-Secret")),
+
+    /** NetBird checks one header whose name the admin chooses; this one is a suggestion. */
+    NETBIRD(listOf("X-Foyarr-Token", "")),
 }

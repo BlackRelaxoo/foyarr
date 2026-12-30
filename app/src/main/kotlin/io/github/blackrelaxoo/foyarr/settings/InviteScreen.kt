@@ -71,7 +71,7 @@ fun isHomeOnly(host: String): Boolean {
     val bytes = address.address
     return address.isSiteLocalAddress || address.isLinkLocalAddress || address.isLoopbackAddress ||
         (bytes.size == 16 && (bytes[0].toInt() and 0xFE) == 0xFC) || // IPv6 unique local, fc00::/7
-        (bytes.size == 4 && bytes[0].toInt() and 0xFF == 100 && bytes[1].toInt() and 0xC0 == 64) // CGNAT, e.g. Tailscale
+        (bytes.size == 4 && bytes[0].toInt() and 0xFF == 100 && bytes[1].toInt() and 0xC0 == 64) // CGNAT, e.g. NetBird or Tailscale
 }
 
 private val HOME_SUFFIXES = listOf(".local", ".lan", ".home", ".home.arpa", ".internal", ".localdomain")
@@ -81,6 +81,7 @@ fun invitationFor(server: ServerConfig, validDays: Int?, today: LocalDate): Invi
     serverName = server.name ?: server.label,
     proxy = when (server.proxy) {
         "CLOUDFLARE_ACCESS" -> ProxyHint.CLOUDFLARE_ACCESS
+        "NETBIRD" -> ProxyHint.NETBIRD
         null -> ProxyHint.NONE
         else -> ProxyHint.OTHER
     },

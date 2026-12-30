@@ -65,7 +65,7 @@ class ProcessDeathTest : FocusOnTv() {
         Destination.Settings(profile.id, Destination.Home(profile.id)),
         Destination.Diagnostics(Destination.Home(profile.id)),
         Destination.Servers,
-        Destination.Advanced,
+        Destination.Advanced(),
         Destination.ProfileMenu(profile.id),
         Destination.Pin(profile.id, PinPurpose.CHOOSE),
         Destination.Profiles(profile.id),

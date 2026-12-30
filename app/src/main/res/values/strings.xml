@@ -7,6 +7,8 @@
     <string name="setup_step_credentials">Enter your user name and password</string>
     <string name="setup_step_code">Enter the code from your authenticator app</string>
     <string name="setup_step_generic">Answer the questions of the sign-in page</string>
+    <string name="setup_step_password">Enter the server\'s password</string>
+    <string name="setup_step_pin">Enter the server\'s PIN</string>
     <string name="setup_step_done">Done, the TV does the rest</string>
     <string name="setup_use_remote">Enter with the remote</string>
     <string name="setup_advanced">Advanced</string>
@@ -23,6 +25,7 @@
     <string name="expired_title">Sign in once more</string>
     <string name="expired_text">Your sign-in has expired. Scan the code, then \"%1$s\" continues at %2$s.</string>
     <string name="expired_text_plain">Your sign-in has expired. Scan the code to continue.</string>
+    <string name="expired_netbird">NetBird ends every sign-in after 24 hours. With a header under “Advanced” this TV stays signed in.</string>
     <string name="expired_later">Later</string>
 
     <!-- Server address with the remote -->
@@ -40,12 +43,22 @@
     <string name="problem_tls">The secure connection failed (certificate problem).</string>
     <string name="problem_refused">The server refused the connection. Check the address and port.</string>
     <string name="problem_unreachable">The server cannot be reached.</string>
+    <string name="problem_private_network">This address only works inside a private network such as NetBird. The TV would need the NetBird app and has to be connected there.</string>
     <string name="problem_not_jellyfin">Something answered, but it is not Jellyfin. Check the address.</string>
     <string name="problem_old_server">This Jellyfin server is version %1$s. Foyarr needs Jellyfin 12 or newer.</string>
     <string name="problem_still_blocking">The sign-in finished, but the server still asks for a sign-in. Try again.</string>
     <string name="problem_google">This server only allows Google sign-in, which does not work in TV apps. Ask for sign-in with an email code, or use a service token in Advanced options.</string>
     <string name="problem_passkey">This sign-in needs a passkey or security key, which does not work on the TV. Ask for sign-in with an email code, or use a service token in Advanced options.</string>
     <string name="problem_basic_auth">This server asks for a password in a browser prompt (HTTP basic auth). Foyarr cannot use it, because Jellyfin needs that header itself. Use a service token in Advanced options.</string>
+    <string name="problem_netbird_google">Behind NetBird, this server only allows a sign-in with Google or a passkey, which does not work in TV apps. Ask for a password, a PIN or a header for this TV.</string>
+    <string name="problem_netbird_header">NetBird only lets devices in that send a header. Enter its name and value under “Advanced”.</string>
+    <string name="problem_netbird_header_wrong">NetBird did not accept the header. Check its name and value under “Advanced”. In NetBird it has to be a “Custom Header”.</string>
+    <string name="problem_netbird_authorization">NetBird checks the header “Authorization” here (Basic Auth or Bearer), but Jellyfin needs it for its own sign-in. In NetBird, choose “Custom Header” with a name of its own.</string>
+    <string name="problem_netbird_too_many">Too many wrong tries. NetBird lets this TV try again in about 15 minutes.</string>
+    <string name="problem_netbird_denied">The sign-in worked, but NetBird does not let this person use the server. Ask its owner for access, or try again with another account.</string>
+    <string name="problem_netbird_pending">The sign-in worked, but the server\'s owner still has to approve this person in NetBird.</string>
+    <string name="problem_netbird_not_found">NetBird has nothing for this TV at this address. Check the address. If it is only for devices inside NetBird, the TV needs the NetBird app.</string>
+    <string name="problem_netbird_forbidden">A rule in NetBird keeps this TV out, for example one for countries or addresses. Ask the server\'s owner.</string>
     <string name="problem_try_again">Try again</string>
 
     <!-- Advanced options -->
@@ -55,9 +68,12 @@
     <string name="advanced_preset_none">None</string>
     <string name="advanced_preset_pangolin">Pangolin</string>
     <string name="advanced_preset_cloudflare">Cloudflare</string>
+    <string name="advanced_preset_netbird">NetBird</string>
     <string name="advanced_header_name">Header name</string>
     <string name="advanced_header_value">Value</string>
     <string name="advanced_note">A service token replaces the proxy\'s sign-in, including the second factor. Anyone with this token can reach your server, so keep it secret.</string>
+    <string name="advanced_header_refused">“Authorization” cannot be used: Jellyfin needs this header for its own sign-in. In NetBird, choose “Custom Header” with another name.</string>
+    <string name="advanced_netbird">In NetBird: the service → Authentication → Header → “Custom Header”, with this name and a long value of your own, best a different one for each TV.</string>
     <string name="advanced_save">Save and connect</string>
     <string name="advanced_cancel">Cancel</string>
 
@@ -127,6 +143,7 @@
     <string name="diag_proxy">Proxy</string>
     <string name="diag_proxy_none">None</string>
     <string name="diag_proxy_cloudflare">Cloudflare Access</string>
+    <string name="diag_proxy_netbird">NetBird</string>
     <string name="diag_proxy_generic">Other sign-in page (for example Pangolin)</string>
     <string name="diag_proxy_token">Service token</string>
     <string name="diag_playback">Playback</string>
@@ -969,6 +986,7 @@
     <string name="seerr_key_kept">API key (saved; leave empty to keep it)</string>
     <string name="seerr_headers">Is there a proxy of its own in front of Seerr? Its service token:</string>
     <string name="seerr_header_kept">Saved; leave empty to keep it</string>
+    <string name="seerr_header_refused">“X-Api-Key” cannot be used for the proxy: Seerr needs this header for its own key. Choose another name.</string>
     <string name="seerr_incomplete">Enter the address and the API key.</string>
     <string name="seerr_checking">Checking…</string>
     <string name="seerr_wrong_key">Seerr does not accept this API key.</string>

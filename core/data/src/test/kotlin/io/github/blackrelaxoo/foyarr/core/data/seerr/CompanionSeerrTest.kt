@@ -56,14 +56,14 @@ class CompanionSeerrTest {
     fun `looking for it behind an expired proxy session stays quiet, using it does not`() = runBlocking {
         val asked = CopyOnWriteArrayList<ProxyChallenge>()
         val watching = launch(Dispatchers.Unconfined) { setup.monitor.challenges.collect { asked += it } }
-        for (mode in listOf(FakeProxy.Mode.CLOUDFLARE_ACCESS, FakeProxy.Mode.PANGOLIN)) {
+        for (mode in listOf(FakeProxy.Mode.CLOUDFLARE_ACCESS, FakeProxy.Mode.PANGOLIN, FakeProxy.Mode.NETBIRD)) {
             setup.jellyfinHost.mode = mode
             asked.clear()
             assertEquals(CompanionAnswer.Unknown, setup.find())
             assertTrue(asked.isEmpty())
             assertEquals(SeerrProblem.PROXY, setup.plugin().search("sternwarte").problem)
             assertEquals(1, asked.size)
-            setup.cookies.importFromWebView(setup.jellyfinHost.appUrl, "${FakeProxy.SESSION_COOKIE}=${setup.jellyfinHost.createSession()}")
+            setup.cookies.importFromWebView(setup.jellyfinHost.appUrl, "${setup.jellyfinHost.sessionCookie}=${setup.jellyfinHost.createSession()}")
             plugin.titles += Title("movie", 1, "Sternwarte")
             assertEquals("Sternwarte", setup.plugin().search("sternwarte").value.first().name)
             assertTrue(setup.find() is CompanionAnswer.There)

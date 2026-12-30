@@ -164,6 +164,7 @@ private fun proxyText(server: ServerConfig?): String = when {
     server == null -> "–"
     server.customHeaders.isNotEmpty() -> stringResource(R.string.diag_proxy_token)
     server.proxy == "CLOUDFLARE_ACCESS" -> stringResource(R.string.diag_proxy_cloudflare)
+    server.proxy == "NETBIRD" -> stringResource(R.string.diag_proxy_netbird)
     server.proxy == "GENERIC" -> stringResource(R.string.diag_proxy_generic)
     else -> stringResource(R.string.diag_proxy_none)
 }

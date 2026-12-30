@@ -24,6 +24,40 @@ sealed interface ProxyChallenge {
             BASIC_AUTH,
         }
     }
+
+    /**
+     * NetBird's reverse proxy. Unlike the others it shows its sign-in page on the server's own
+     * address, and with a header there is no page at all, only an answer in plain text.
+     */
+    data class NetBird(override val loginUrl: HttpUrl?, val kind: Kind, val methods: Set<Method> = emptySet()) : ProxyChallenge {
+        enum class Kind {
+            /** Only single sign-on: straight to the identity provider. */
+            REDIRECT,
+
+            /** NetBird's own page, with the [methods] it offers. */
+            LOGIN_PAGE,
+
+            /**
+             * A header came that is not right. Without one of our own it was `Authorization`, which
+             * NetBird was told to check and which Jellyfin needs itself.
+             */
+            HEADER_REJECTED,
+
+            /** Too many wrong headers, passwords or PINs; NetBird does not check any more for some minutes. */
+            TOO_MANY_ATTEMPTS,
+
+            /** Signed in, but not allowed to use this service. */
+            ACCESS_DENIED,
+
+            /** NetBird has nothing for this TV here: a wrong address, or one for devices inside NetBird only. */
+            NOT_FOUND,
+
+            /** A rule for addresses or countries keeps this TV out. */
+            FORBIDDEN,
+        }
+
+        enum class Method { PASSWORD, PIN, OIDC, HEADER }
+    }
 }
 
 /** Thrown for a server request that the proxy intercepted, so it is never mistaken for a Jellyfin error. */
@@ -48,6 +82,7 @@ object ProxyChallengeDetector {
         if (response.isRedirect) {
             val location = response.header("Location")?.let(requestUrl::resolve) ?: return null
             if (isCloudflareAccess(location)) return ProxyChallenge.CloudflareAccess(location)
+            if (NetBirdPages.isSingleSignOn(location)) return ProxyChallenge.NetBird(location, ProxyChallenge.NetBird.Kind.REDIRECT)
             if (!location.host.equals(requestUrl.host, ignoreCase = true)) {
                 return ProxyChallenge.OtherProxy(location, ProxyChallenge.OtherProxy.Kind.REDIRECT)
             }
@@ -56,12 +91,14 @@ object ProxyChallengeDetector {
         if (response.code == 401 && response.header("WWW-Authenticate")?.startsWith("Basic", ignoreCase = true) == true) {
             return ProxyChallenge.OtherProxy(null, ProxyChallenge.OtherProxy.Kind.BASIC_AUTH)
         }
+        NetBirdPages.plainRefusal(response)?.let { return ProxyChallenge.NetBird(null, it) }
         // nginx, Cloudflare and others say in HTML that the server behind them is down; no login page.
         if (response.code >= 500) return null
         if (isHtml(response) && !isJellyfinWebPath(requestUrl)) {
             if (isCloudflareAccess(requestUrl) || response.header("CF-Access-Domain") != null) {
                 return ProxyChallenge.CloudflareAccess(requestUrl)
             }
+            NetBirdPages.page(response)?.let { return it }
             return ProxyChallenge.OtherProxy(requestUrl, ProxyChallenge.OtherProxy.Kind.LOGIN_PAGE)
         }
         return null

@@ -29,7 +29,29 @@
     return value;
   }
 
-  var forms = Array.prototype.slice.call(document.forms);
+  // Some sign-in pages (Authentik) are built from components that keep their form in a shadow tree.
+  var roots = [document];
+  for (var r = 0; r < roots.length && roots.length < 200; r++) {
+    var hosts = roots[r].querySelectorAll('*');
+    for (var n = 0; n < hosts.length; n++) if (hosts[n].shadowRoot) roots.push(hosts[n].shadowRoot);
+  }
+  function all(selector) {
+    var found = [];
+    roots.forEach(function (root) { found.push.apply(found, Array.prototype.slice.call(root.querySelectorAll(selector))); });
+    return found;
+  }
+
+  // NetBird's reverse proxy shows its own page on the server's address. Its error line has no role
+  // to find it by, and a wrong password leaves the same page as before: count every new turn.
+  var netbird = !!document.querySelector('script[src^="/__netbird__/"], link[href^="/__netbird__/"]');
+  if (netbird && !window.__foyarrTurns) {
+    window.__foyarrTurns = 1;
+    new MutationObserver(function (changes) {
+      if (changes.some(function (c) { return c.target.tagName === 'INPUT' && !c.target.disabled; })) window.__foyarrTurns += 1;
+    }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['disabled'] });
+  }
+
+  var forms = all('form');
   function formIndex(el) {
     var form = el.form || (el.closest && el.closest('form'));
     var index = form ? forms.indexOf(form) : -1;
@@ -51,7 +73,7 @@
     var labelledBy = el.getAttribute('aria-labelledby');
     if (labelledBy) {
       labelledBy.split(/\s+/).forEach(function (id) {
-        var target = document.getElementById(id);
+        var target = (el.getRootNode().getElementById ? el.getRootNode() : document).getElementById(id);
         if (target) parts.push(text(target));
       });
     }
@@ -61,7 +83,7 @@
 
   var FIELD_TYPES = ['', 'text', 'email', 'password', 'tel', 'number', 'search', 'url'];
   var fields = [];
-  var inputs = document.querySelectorAll('input, textarea');
+  var inputs = all('input, textarea');
   for (var i = 0; i < inputs.length && fields.length < 12; i++) {
     var el = inputs[i];
     var type = (el.getAttribute('type') || (el.tagName === 'TEXTAREA' ? 'text' : '')).toLowerCase();
@@ -82,7 +104,7 @@
   }
 
   var buttons = [];
-  var clickables = document.querySelectorAll('button, input[type=submit], input[type=button], a[href], [role=button]');
+  var clickables = all('button, input[type=submit], input[type=button], a[href], [role=button]');
   for (var k = 0; k < clickables.length && buttons.length < 20; k++) {
     var b = clickables[k];
     if (b.disabled || !visible(b)) continue;
@@ -104,14 +126,16 @@
   }
 
   var errors = [];
-  var errorNodes = document.querySelectorAll('[role=alert], [aria-live=assertive], .error, .alert-danger, .alert-error, .errors, [data-error]');
+  // .nb-error: NetBird's built-in identity provider; #input-error: Keycloak; .pf-m-error: Authentik; .lgn-error: Zitadel.
+  var errorNodes = all('[role=alert], [aria-live=assertive], .error, .alert-danger, .alert-error, .errors, [data-error], ' +
+    '.nb-error, #input-error, .pf-m-error, .lgn-error' + (netbird ? ', [class*="text-red"]' : ''));
   for (var e = 0; e < errorNodes.length && errors.length < 3; e++) {
     var message = text(errorNodes[e]);
     if (message && visible(errorNodes[e]) && errors.indexOf(message) < 0) errors.push(message.slice(0, 200));
   }
 
   var headings = [];
-  var hs = document.querySelectorAll('h1, h2');
+  var hs = all('h1, h2');
   for (var h = 0; h < hs.length && headings.length < 3; h++) {
     if (visible(hs[h]) && text(hs[h])) headings.push(text(hs[h]).slice(0, 120));
   }
@@ -121,12 +145,15 @@
   var passkey = /passkey|security key|sicherheitsschl|webauthn/i.test(allClickText) ||
     !!document.querySelector('input[autocomplete*=webauthn]');
 
+  // A QR code to scan with an authenticator app, or the number Microsoft's app wants to hear.
+  var toSee = all('img[alt*="qr code" i], img[id*="qr" i], img[class*="qr" i], #idRichContext_DisplaySign').filter(visible);
+
   document.documentElement.setAttribute('data-foyarr-counter', String(counter));
   // Every loaded document gets its own id, so a reloaded page that looks the same (the same
   // error twice, "send the code again") still counts as a new page.
   if (!window.__foyarrLoad) window.__foyarrLoad = String(Date.now()) + '-' + String(Math.random()).slice(2, 10);
   return JSON.stringify({
-    load: window.__foyarrLoad,
+    load: window.__foyarrLoad + (netbird ? '-' + window.__foyarrTurns : ''),
     url: location.href,
     title: document.title || '',
     headings: headings,
@@ -134,6 +161,10 @@
     buttons: buttons,
     errors: errors,
     passkey: passkey,
-    google: google
+    google: google,
+    netbird: netbird,
+    busy: netbird && (!!document.querySelector('input:disabled') || !!document.querySelector('[class*="animate-spin"]')),
+    text: netbird ? text(document.body).slice(0, 400) : '',
+    showOnTv: toSee.length > 0
   });
 })();

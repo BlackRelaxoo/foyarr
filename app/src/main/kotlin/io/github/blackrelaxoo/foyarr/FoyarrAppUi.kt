@@ -52,6 +52,7 @@ import io.github.blackrelaxoo.foyarr.common.rememberPlaylistPicker
 import io.github.blackrelaxoo.foyarr.common.rememberScreenReader
 import io.github.blackrelaxoo.foyarr.common.screensaverKey
 import io.github.blackrelaxoo.foyarr.core.auth.signin.SignInState
+import io.github.blackrelaxoo.foyarr.core.data.ServerConfig
 import io.github.blackrelaxoo.foyarr.core.data.profiles.Profile
 import io.github.blackrelaxoo.foyarr.core.data.profiles.ProfileSignIn
 import io.github.blackrelaxoo.foyarr.core.data.remote.RemoteCommand
@@ -335,10 +336,13 @@ private fun Destinations(
             RenameServerScreen(target, onSave = { app.renameServer(target.key, it) }, onBack = { app.go(Destination.Servers) })
         }
         is Destination.SignInAgain -> SignInRoute(container, app, mode = SignInMode.EXPIRED, address = server?.address, returnTo = current.returnTo)
-        Destination.Advanced -> AdvancedOptionsScreen(
-            current = server,
+        is Destination.Advanced -> AdvancedOptionsScreen(
+            current = current.address?.let(ServerAddress::parse)?.let { at -> servers.firstOrNull { it.address == at } ?: ServerConfig(at) } ?: server,
             onSave = app::saveAdvanced,
-            onCancel = { app.go(if (servers.isEmpty()) Destination.Setup else Destination.AddServer) },
+            onCancel = {
+                val back = current.returnTo?.let { Destination.SignInAgain(it) }
+                app.go(back ?: if (servers.isEmpty()) Destination.Setup else Destination.AddServer)
+            },
         )
         is Destination.Profiles -> {
             val model: ProfilesViewModel = viewModel(factory = viewModelFactory { initializer { ProfilesViewModel(container) } })
@@ -586,7 +590,7 @@ private fun SignInRoute(container: AppContainer, app: AppViewModel, mode: SignIn
         onUseRemote = model::useRemote,
         onAddress = model::enterAddress,
         onRestart = model::restart,
-        onAdvanced = { app.go(Destination.Advanced) },
+        onAdvanced = { app.go(Destination.Advanced(returnTo.takeIf { mode == SignInMode.EXPIRED } ?: Destination.Profiles().takeIf { mode == SignInMode.EXPIRED }, model.serverAddress)) },
         onLater = { if (mode == SignInMode.ADD_PROFILE || mode == SignInMode.ADD_SERVER) app.leaveAdding() else app.backToProfiles(container.profiles.lastUsed()?.id) },
         addingProfile = mode == SignInMode.ADD_PROFILE,
         addingServer = mode == SignInMode.ADD_SERVER,

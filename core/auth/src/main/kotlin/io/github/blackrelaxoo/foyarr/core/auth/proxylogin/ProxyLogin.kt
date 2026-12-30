@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 /**
  * Knowledge about one kind of proxy sign-in page. All proxy-specific rules live behind this
  * interface, so a fix after a real-world test touches one implementation only:
- * [CloudflareAccessLogin] and [GenericProxyLogin] (Pangolin and others).
+ * [CloudflareAccessLogin], [NetBirdLogin] and [GenericProxyLogin] (Pangolin and others).
  */
 interface ProxyLogin {
     val kind: Kind
@@ -23,18 +23,31 @@ interface ProxyLogin {
     /** Wording for step 2 on the TV, which depends on what the proxy asks for. */
     fun stepTwoHint(page: PageSnapshot?): StepTwoHint
 
-    enum class Kind { CLOUDFLARE_ACCESS, GENERIC }
+    /**
+     * The proxy shows pages of its own on the server's address, so being there is not enough to be
+     * signed in: [ownsServerPage] tells such a page from the server's. Its pages may also move on
+     * without an answer (a sign-in approved in an app), so they are watched while waiting.
+     */
+    val signsInOnServer: Boolean get() = false
+
+    fun ownsServerPage(page: PageSnapshot): Boolean = false
+
+    /** The page says that nobody gets in this way, or null. */
+    fun refusal(page: PageSnapshot): UnsupportedReason? = null
+
+    enum class Kind { CLOUDFLARE_ACCESS, GENERIC, NETBIRD }
 
     companion object {
         fun forChallenge(challenge: ProxyChallenge): ProxyLogin = when (challenge) {
             is ProxyChallenge.CloudflareAccess -> CloudflareAccessLogin()
             is ProxyChallenge.OtherProxy -> GenericProxyLogin()
+            is ProxyChallenge.NetBird -> NetBirdLogin(challenge.methods)
         }
     }
 }
 
 /** Step 2 on the setup screen, so it matches what the person will type. */
-enum class StepTwoHint { EMAIL_AND_CODE, CREDENTIALS, CODE, GENERIC }
+enum class StepTwoHint { EMAIL_AND_CODE, CREDENTIALS, CODE, GENERIC, PASSWORD, PIN }
 
 sealed interface LoginStep {
     /** Ask the phone to fill these fields. */
@@ -52,11 +65,44 @@ sealed interface LoginStep {
     /** A method that cannot work in a WebView, with the reason for the person. */
     data class Unsupported(val reason: UnsupportedReason) : LoginStep
 
+    /** The page is busy, or not drawn completely yet. */
+    data object Wait : LoginStep
+
+    /** A person has to see this page (a QR code, a number to compare): show it on the TV until it changes. */
+    data object Show : LoginStep
+
     /** The page cannot be read: show it on the TV and use the phone as a keyboard. */
     data object Unreadable : LoginStep
 }
 
-enum class UnsupportedReason(val code: String) { GOOGLE("google"), PASSKEY("passkey"), BASIC_AUTH("basic_auth") }
+enum class UnsupportedReason(val code: String) {
+    GOOGLE("google"),
+    PASSKEY("passkey"),
+    BASIC_AUTH("basic_auth"),
+
+    /** Behind NetBird only a sign-in with Google or a passkey is left. */
+    NETBIRD_GOOGLE("netbird_google"),
+
+    /** Only a header opens the server, and none is entered. */
+    NETBIRD_HEADER("netbird_header"),
+
+    /** The header entered is not right. */
+    NETBIRD_HEADER_WRONG("netbird_header_wrong"),
+
+    /** NetBird was told to check `Authorization`, which Jellyfin needs itself. */
+    NETBIRD_AUTHORIZATION("netbird_authorization"),
+    NETBIRD_TOO_MANY("netbird_too_many"),
+
+    /** Signed in, but this person may not use the server. */
+    NETBIRD_DENIED("netbird_denied"),
+    NETBIRD_PENDING("netbird_pending"),
+    NETBIRD_NOT_FOUND("netbird_not_found"),
+    NETBIRD_FORBIDDEN("netbird_forbidden"),
+    ;
+
+    /** Something to enter under "Advanced" helps. */
+    val needsHeader: Boolean get() = this == NETBIRD_HEADER || this == NETBIRD_HEADER_WRONG
+}
 
 /** Values to put into the page, then what to click. Interpreted by `login/fill.js`. */
 @Serializable

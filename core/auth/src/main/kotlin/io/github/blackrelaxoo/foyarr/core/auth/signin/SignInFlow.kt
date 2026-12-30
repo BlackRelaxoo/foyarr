@@ -191,6 +191,9 @@ class SignInFlow(
         if (challenge is ProxyChallenge.OtherProxy && challenge.kind == ProxyChallenge.OtherProxy.Kind.BASIC_AUTH) {
             return problem(Problem.Unsupported(UnsupportedReason.BASIC_AUTH))
         }
+        if (challenge is ProxyChallenge.NetBird) {
+            refusal(challenge, headerSent = customHeaders(target).isNotEmpty())?.let { return problem(Problem.Unsupported(it)) }
+        }
         val login = ProxyLogin.forChallenge(challenge)
         AppLog.i(TAG, "Proxy sign-in with ${login.kind}")
         // A TV without a working web view throws here, Android's own errors included.
@@ -226,6 +229,22 @@ class SignInFlow(
             is ProxySignIn.State.Unsupported -> problem(Problem.Unsupported(final.reason))
             else -> Unit
         }
+    }
+
+    /** What NetBird already said without a page to answer. */
+    private fun refusal(challenge: ProxyChallenge.NetBird, headerSent: Boolean): UnsupportedReason? = when (challenge.kind) {
+        ProxyChallenge.NetBird.Kind.REDIRECT -> null
+        ProxyChallenge.NetBird.Kind.LOGIN_PAGE -> when {
+            challenge.methods != setOf(ProxyChallenge.NetBird.Method.HEADER) -> null
+            // NetBird looks for a header of another name.
+            headerSent -> UnsupportedReason.NETBIRD_HEADER_WRONG
+            else -> UnsupportedReason.NETBIRD_HEADER
+        }
+        ProxyChallenge.NetBird.Kind.HEADER_REJECTED -> if (headerSent) UnsupportedReason.NETBIRD_HEADER_WRONG else UnsupportedReason.NETBIRD_AUTHORIZATION
+        ProxyChallenge.NetBird.Kind.TOO_MANY_ATTEMPTS -> UnsupportedReason.NETBIRD_TOO_MANY
+        ProxyChallenge.NetBird.Kind.ACCESS_DENIED -> UnsupportedReason.NETBIRD_DENIED
+        ProxyChallenge.NetBird.Kind.NOT_FOUND -> UnsupportedReason.NETBIRD_NOT_FOUND
+        ProxyChallenge.NetBird.Kind.FORBIDDEN -> UnsupportedReason.NETBIRD_FORBIDDEN
     }
 
     private fun mirror(state: ProxySignIn.State, signIn: ProxySignIn) {

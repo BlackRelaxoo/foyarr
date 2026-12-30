@@ -93,6 +93,11 @@ fun SeerrScreen(
             message = R.string.seerr_incomplete
             return
         }
+        // Seerr reads its own key from this one, and NetBird would take it away.
+        if (config.headers.any { it.name.equals("X-Api-Key", ignoreCase = true) }) {
+            message = R.string.seerr_header_refused
+            return
+        }
         checking = true
         message = R.string.seerr_checking
         scope.launch {
@@ -138,6 +143,7 @@ fun SeerrScreen(
                 FoyarrButton(stringResource(R.string.advanced_preset_none), { preset(null) }, primary = false, modifier = Modifier.focusRequester(presets).testTag("preset-none"))
                 FoyarrButton(stringResource(R.string.advanced_preset_pangolin), { preset(HeaderPreset.PANGOLIN) }, primary = false, modifier = Modifier.testTag("preset-pangolin"))
                 FoyarrButton(stringResource(R.string.advanced_preset_cloudflare), { preset(HeaderPreset.CLOUDFLARE) }, primary = false, modifier = Modifier.testTag("preset-cloudflare"))
+                FoyarrButton(stringResource(R.string.advanced_preset_netbird), { preset(HeaderPreset.NETBIRD) }, primary = false, modifier = Modifier.testTag("preset-netbird"))
             }
             if (name1.isNotEmpty() || name2.isNotEmpty()) {
                 val kept = stringResource(R.string.seerr_header_kept)

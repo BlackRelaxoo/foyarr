@@ -30,6 +30,8 @@ class InvitationTest {
         // Nothing of the server before the hash: the page's host never sees it.
         assertFalse(link.substringBefore('#').contains("jellyfin"))
         assertEquals(invitation, InvitationLink.parse(link))
+        val behindNetBird = invitation.copy(proxy = ProxyHint.NETBIRD)
+        assertEquals(behindNetBird, InvitationLink.parse(InvitationLink.create(page, behindNetBird)))
         assertEquals(invitation, InvitationLink.parse("  " + link.substringAfter('#') + " "))
     }
 

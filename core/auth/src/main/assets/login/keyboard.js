@@ -2,14 +2,23 @@
 // FOYARR_COMMAND is replaced with {"op":"type"|"next"|"submit","text":"..."}.
 (function (command) {
   'use strict';
+  // Also inside shadow trees, like snapshot.js.
+  function inputs(root) {
+    var found = Array.prototype.slice.call(root.querySelectorAll('input, textarea'));
+    Array.prototype.forEach.call(root.querySelectorAll('*'), function (host) {
+      if (host.shadowRoot) found = found.concat(inputs(host.shadowRoot));
+    });
+    return found;
+  }
   function fields() {
-    return Array.prototype.slice.call(document.querySelectorAll('input, textarea')).filter(function (el) {
+    return inputs(document).filter(function (el) {
       var type = (el.getAttribute('type') || 'text').toLowerCase();
       var rect = el.getBoundingClientRect();
       return ['hidden', 'submit', 'button', 'checkbox', 'radio', 'file'].indexOf(type) < 0 && !el.disabled && rect.width > 1 && rect.height > 1;
     });
   }
   var active = document.activeElement;
+  while (active && active.shadowRoot && active.shadowRoot.activeElement) active = active.shadowRoot.activeElement;
   var list = fields();
   if (list.indexOf(active) < 0) active = null;
   if (command.op === 'type') {

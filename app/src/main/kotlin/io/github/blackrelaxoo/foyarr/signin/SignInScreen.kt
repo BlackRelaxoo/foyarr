@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -51,6 +52,7 @@ import io.github.blackrelaxoo.foyarr.core.designsystem.Wordmark
 import io.github.blackrelaxoo.foyarr.core.designsystem.focusFrame
 import io.github.blackrelaxoo.foyarr.core.designsystem.rememberFocusMemory
 import io.github.blackrelaxoo.foyarr.core.designsystem.remoteClickable
+import io.github.blackrelaxoo.foyarr.core.auth.proxylogin.ProxyLogin
 import io.github.blackrelaxoo.foyarr.core.network.DiscoveredServer
 import io.github.blackrelaxoo.foyarr.core.network.UnreachableReason
 
@@ -105,7 +107,7 @@ fun SignInScreen(
         )
         state.enteringLogin -> JellyfinLoginScreen(state.profile, onSignIn, onQuickConnect, onBack = onCloseLogin)
         // Kept while the address or the sign-in is typed: Back returns to the button it was opened with.
-        expired -> screens.SaveableStateProvider("expired") { ExpiredLayout(state, resume, onUseRemote, onRestart, onLater, modifier, seerr) }
+        expired -> screens.SaveableStateProvider("expired") { ExpiredLayout(state, resume, onUseRemote, onRestart, onAdvanced, onLater, modifier, seerr) }
         else -> screens.SaveableStateProvider("setup") { SetupLayout(state, addingProfile, addingServer, onUseRemote, onRestart, onAdvanced, onLater, onFound, onInvitation, modifier) }
     }
 }
@@ -199,7 +201,9 @@ private fun SetupLayout(
 }
 
 @Composable
-private fun ExpiredLayout(state: SignInUiState, resume: ResumeHint?, onUseRemote: () -> Unit, onRestart: () -> Unit, onLater: () -> Unit, modifier: Modifier, seerr: Boolean) {
+private fun ExpiredLayout(state: SignInUiState, resume: ResumeHint?, onUseRemote: () -> Unit, onRestart: () -> Unit, onAdvanced: () -> Unit, onLater: () -> Unit, modifier: Modifier, seerr: Boolean) {
+    // NetBird ends every sign-in after a day, so the header that avoids it is one press away.
+    val netBird = !seerr && (state.flow.proxyKind == ProxyLogin.Kind.NETBIRD || (state.flow.problem as? Problem.Unsupported)?.reason?.needsHeader == true)
     val first = remember { FocusRequester() }
     val memory = rememberFocusMemory()
     FocusFrameHost(modifier.fillMaxSize().background(FoyarrColors.Background), memory = memory) {
@@ -220,9 +224,13 @@ private fun ExpiredLayout(state: SignInUiState, resume: ResumeHint?, onUseRemote
                     } else {
                         FoyarrButton(stringResource(R.string.setup_use_remote), onUseRemote, Modifier.focusRequester(first).testTag("use-remote"))
                     }
+                    if (netBird) FoyarrButton(stringResource(R.string.setup_advanced), onAdvanced, primary = false, modifier = Modifier.testTag("advanced"))
                     FoyarrButton(stringResource(R.string.expired_later), onLater, primary = false, modifier = Modifier.testTag("later"))
                 }
                 Status(state, Modifier.padding(top = 16.dp))
+                if (netBird && state.flow.phase != Phase.PROBLEM) {
+                    Text(stringResource(R.string.expired_netbird), style = FoyarrType.Body, color = FoyarrColors.TextMuted, modifier = Modifier.widthIn(max = 420.dp).testTag("expired-netbird"))
+                }
             }
             QrCard(state, Modifier.padding(end = 32.dp).size(220.dp))
         }
@@ -296,7 +304,7 @@ private fun Status(state: SignInUiState, modifier: Modifier = Modifier) {
         flow.phoneConnected -> stringResource(R.string.setup_phone_connected)
         else -> null
     }
-    Box(modifier.height(40.dp).widthIn(max = 460.dp).testTag("status")) {
+    Box(modifier.heightIn(min = 40.dp).widthIn(max = 460.dp).testTag("status")) {
         // The proxy's sign-in, or the profile's, is through.
         val done = flow.phase == Phase.SIGNED_IN && (state.profile == null || state.profile is ProfileSignIn.State.Done)
         if (text != null) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -347,6 +355,8 @@ private fun stepTwo(hint: StepTwoHint) = when (hint) {
     StepTwoHint.CREDENTIALS -> R.string.setup_step_credentials
     StepTwoHint.CODE -> R.string.setup_step_code
     StepTwoHint.GENERIC -> R.string.setup_step_generic
+    StepTwoHint.PASSWORD -> R.string.setup_step_password
+    StepTwoHint.PIN -> R.string.setup_step_pin
 }
 
 @Composable
@@ -359,6 +369,7 @@ fun problemText(problem: Problem): String = when (problem) {
             UnreachableReason.TLS -> R.string.problem_tls
             UnreachableReason.CONNECTION_REFUSED -> R.string.problem_refused
             UnreachableReason.OTHER -> R.string.problem_unreachable
+            UnreachableReason.PRIVATE_NETWORK -> R.string.problem_private_network
         },
     )
     is Problem.NotJellyfin -> stringResource(R.string.problem_not_jellyfin)
@@ -374,6 +385,15 @@ fun problemText(problem: Problem): String = when (problem) {
             UnsupportedReason.GOOGLE -> R.string.problem_google
             UnsupportedReason.PASSKEY -> R.string.problem_passkey
             UnsupportedReason.BASIC_AUTH -> R.string.problem_basic_auth
+            UnsupportedReason.NETBIRD_GOOGLE -> R.string.problem_netbird_google
+            UnsupportedReason.NETBIRD_HEADER -> R.string.problem_netbird_header
+            UnsupportedReason.NETBIRD_HEADER_WRONG -> R.string.problem_netbird_header_wrong
+            UnsupportedReason.NETBIRD_AUTHORIZATION -> R.string.problem_netbird_authorization
+            UnsupportedReason.NETBIRD_TOO_MANY -> R.string.problem_netbird_too_many
+            UnsupportedReason.NETBIRD_DENIED -> R.string.problem_netbird_denied
+            UnsupportedReason.NETBIRD_PENDING -> R.string.problem_netbird_pending
+            UnsupportedReason.NETBIRD_NOT_FOUND -> R.string.problem_netbird_not_found
+            UnsupportedReason.NETBIRD_FORBIDDEN -> R.string.problem_netbird_forbidden
         },
     )
 }

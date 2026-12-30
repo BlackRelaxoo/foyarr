@@ -67,6 +67,7 @@ class ServerHeadersInterceptor(
             "CF-Access-Client-Secret",
             "P-Access-Token-Id",
             "P-Access-Token",
+            "X-Foyarr-Token",
         )
     }
 }

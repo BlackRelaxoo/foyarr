@@ -3,6 +3,7 @@ package io.github.blackrelaxoo.foyarr.core.data.seerr
 import io.github.blackrelaxoo.foyarr.core.network.CustomHeader
 import io.github.blackrelaxoo.foyarr.core.network.ServerAddress
 import io.github.blackrelaxoo.foyarr.core.network.ServerSession
+import io.github.blackrelaxoo.foyarr.testing.fakeproxy.FakeNetBird
 import io.github.blackrelaxoo.foyarr.testing.fakeproxy.FakeProxy
 import io.github.blackrelaxoo.foyarr.testing.fakeproxy.FakeSeerr
 import io.github.blackrelaxoo.foyarr.testing.fakeproxy.FakeSeerr.Download
@@ -232,6 +233,27 @@ class DirectSeerrTest {
             assertEquals("seerr-token", own.appRequests.last().headers["P-Access-Token"])
             setup.direct(library = null).search("sternwarte")
             assertNull("another host never sees them", seerr.received.last().headers["P-Access-Token"])
+        }
+    }
+
+    /** Unlike Jellyfin, Seerr has no use for `Authorization`: NetBird's "Basic Auth" works here. */
+    @Test
+    fun `behind NetBird with a header, also Basic Auth`() = runBlocking {
+        FakeProxy().use { own ->
+            own.upstream = seerr::handle
+            own.mode = FakeProxy.Mode.NETBIRD
+            own.netBird.methods = setOf(FakeNetBird.Method.HEADER)
+            for (name in listOf("X-Foyarr-Token", "Authorization")) {
+                own.netBird.headerName = name
+                own.netBird.headerValues += "Basic c2FtOnNlY3JldA=="
+                val config = SeerrConfig(ServerAddress.of(own.appUrl), seerr.apiKey, listOf(CustomHeader(name, "Basic c2FtOnNlY3JldA==")))
+                setup.session.set(null)
+                setup.session.setSaved(listOf(ServerSession(config.address)))
+                assertEquals(SeerrProblem.PROXY, setup.direct(config, library = null).search("sternwarte").problem)
+                setup.session.setSaved(listOf(ServerSession(config.address, customHeaders = config.headers)))
+                assertEquals(name, 2, setup.direct(config, library = null).search("sternwarte").value.size)
+                assertNull(seerr.received.last().headers[name])
+            }
         }
     }
 

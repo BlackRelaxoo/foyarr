@@ -20,7 +20,16 @@ import okhttp3.Request
 data class ServerInfo(val id: String, val name: String, val version: String)
 
 /** Why a server could not be reached, most telling first. Each gets its own message in the UI. */
-enum class UnreachableReason { TLS, HOST_NOT_FOUND, TIMEOUT, CONNECTION_REFUSED, OTHER }
+enum class UnreachableReason {
+    TLS,
+    HOST_NOT_FOUND,
+    TIMEOUT,
+    CONNECTION_REFUSED,
+    OTHER,
+
+    /** The address only works inside a private network such as NetBird's, and this TV is not in it. */
+    PRIVATE_NETWORK,
+}
 
 /** What sits at a server address. */
 sealed interface ProbeResult {
@@ -66,6 +75,9 @@ class ServerProbe(
             try {
                 client.newCall(Request.Builder().url(url).header("Accept", "application/json").apply { if (!forJellyfin) tag(NoJellyfinAuthorization::class.java, NoJellyfinAuthorization) }.build()).execute().use { response ->
                     ProxyChallengeDetector.detect(response)?.let { return ProbeResult.ProxySignInRequired(current, it) }
+                    if (NetBirdPages.isForbidden(response)) {
+                        return ProbeResult.ProxySignInRequired(current, ProxyChallenge.NetBird(null, ProxyChallenge.NetBird.Kind.FORBIDDEN))
+                    }
                     if (response.isRedirect) {
                         val location = response.header("Location")?.let(url::resolve)
                             ?: return ProbeResult.NotJellyfin(current, response.code)
@@ -84,7 +96,9 @@ class ServerProbe(
                 }
             } catch (e: IOException) {
                 e.findProxyChallenge()?.let { return ProbeResult.ProxySignInRequired(current, it) }
-                return ProbeResult.Unreachable(current, reasonFor(e))
+                val reason = reasonFor(e)
+                val private = reason != UnreachableReason.TLS && PrivateNetwork.isInside(current.host, client.dns)
+                return ProbeResult.Unreachable(current, if (private) UnreachableReason.PRIVATE_NETWORK else reason)
             }
         }
         return ProbeResult.NotJellyfin(current, 310)

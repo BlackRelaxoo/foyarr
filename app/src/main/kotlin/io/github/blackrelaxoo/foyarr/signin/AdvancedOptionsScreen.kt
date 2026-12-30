@@ -40,11 +40,12 @@ import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrDimens
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrTextField
 import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrType
 import io.github.blackrelaxoo.foyarr.core.network.CustomHeader
+import io.github.blackrelaxoo.foyarr.core.network.JellyfinAuthorization
 import io.github.blackrelaxoo.foyarr.core.network.ServerAddress
 
 /**
  * Server address plus a service token (custom headers) that replaces the proxy's interactive
- * sign-in. Presets fill in the header names of Pangolin and Cloudflare.
+ * sign-in. Presets fill in the header names of Pangolin, Cloudflare and NetBird.
  */
 @Composable
 fun AdvancedOptionsScreen(current: ServerConfig?, onSave: (ServerConfig) -> Unit, onCancel: () -> Unit) {
@@ -55,6 +56,7 @@ fun AdvancedOptionsScreen(current: ServerConfig?, onSave: (ServerConfig) -> Unit
     var name2 by rememberSaveable { mutableStateOf(current?.customHeaders?.getOrNull(1)?.name.orEmpty()) }
     var value2 by rememberSaveable { mutableStateOf(current?.customHeaders?.getOrNull(1)?.value.orEmpty()) }
     var invalid by remember { mutableStateOf(false) }
+    var refused by remember { mutableStateOf(false) }
     val first = remember { FocusRequester() }
     val presets = remember { FocusRequester() }
 
@@ -73,7 +75,12 @@ fun AdvancedOptionsScreen(current: ServerConfig?, onSave: (ServerConfig) -> Unit
         val headers = listOf(name1 to value1, name2 to value2)
             .map { (n, v) -> CustomHeader(n, v).cleaned() }
             .filter { it.name.isNotEmpty() && it.value.isNotEmpty() }
-        onSave(ServerConfig(parsed, headers))
+        // Jellyfin's own sign-in travels in this one; NetBird offers it as "Basic Auth" and "Bearer".
+        if (headers.any { it.name.equals(JellyfinAuthorization.HEADER, ignoreCase = true) }) {
+            refused = true
+            return
+        }
+        onSave(current?.takeIf { it.address == parsed }?.copy(customHeaders = headers) ?: ServerConfig(parsed, headers))
     }
 
     FocusFrameHost(Modifier.fillMaxSize().background(FoyarrColors.Background)) {
@@ -96,12 +103,17 @@ fun AdvancedOptionsScreen(current: ServerConfig?, onSave: (ServerConfig) -> Unit
                 FoyarrButton(stringResource(R.string.advanced_preset_none), { preset(null) }, primary = false, modifier = Modifier.focusRequester(presets).testTag("preset-none"))
                 FoyarrButton(stringResource(R.string.advanced_preset_pangolin), { preset(HeaderPreset.PANGOLIN) }, primary = false, modifier = Modifier.testTag("preset-pangolin"))
                 FoyarrButton(stringResource(R.string.advanced_preset_cloudflare), { preset(HeaderPreset.CLOUDFLARE) }, primary = false, modifier = Modifier.testTag("preset-cloudflare"))
+                FoyarrButton(stringResource(R.string.advanced_preset_netbird), { preset(HeaderPreset.NETBIRD) }, primary = false, modifier = Modifier.testTag("preset-netbird"))
             }
             Spacer(Modifier.height(12.dp))
-            HeaderRow(name1, { name1 = it }, value1, { value1 = it }, "header-1")
+            HeaderRow(name1, { name1 = it; refused = false }, value1, { value1 = it }, "header-1")
             Spacer(Modifier.height(10.dp))
-            HeaderRow(name2, { name2 = it }, value2, { value2 = it }, "header-2")
+            HeaderRow(name2, { name2 = it; refused = false }, value2, { value2 = it }, "header-2")
             Spacer(Modifier.height(12.dp))
+            if (refused) Text(stringResource(R.string.advanced_header_refused), style = FoyarrType.Body, color = FoyarrColors.Text, modifier = Modifier.widthIn(max = 560.dp).padding(bottom = 8.dp).testTag("advanced-refused"))
+            if (name1 == HeaderPreset.NETBIRD.headerNames[0]) {
+                Text(stringResource(R.string.advanced_netbird), style = FoyarrType.Body, color = FoyarrColors.Text, modifier = Modifier.widthIn(max = 560.dp).padding(bottom = 8.dp).testTag("advanced-netbird"))
+            }
             Text(stringResource(R.string.advanced_note), style = FoyarrType.Body, color = FoyarrColors.TextSecondary, modifier = Modifier.widthIn(max = 560.dp))
             Spacer(Modifier.height(22.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

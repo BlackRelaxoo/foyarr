@@ -15,11 +15,16 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
+import io.github.blackrelaxoo.foyarr.core.auth.proxylogin.ProxyLogin
 import io.github.blackrelaxoo.foyarr.core.auth.proxylogin.StepTwoHint
+import io.github.blackrelaxoo.foyarr.core.auth.proxylogin.UnsupportedReason
 import io.github.blackrelaxoo.foyarr.core.auth.signin.Problem
 import io.github.blackrelaxoo.foyarr.core.auth.signin.SignInState
 import io.github.blackrelaxoo.foyarr.core.data.ServerConfig
@@ -34,6 +39,7 @@ import io.github.blackrelaxoo.foyarr.signin.ResumeHint
 import io.github.blackrelaxoo.foyarr.signin.SignInScreen
 import io.github.blackrelaxoo.foyarr.signin.SignInUiState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -98,6 +104,69 @@ class TvScreensTest {
         compose.onNodeWithTag("use-remote").assertIsFocused()
         press(Key.DirectionDown)
         compose.onNodeWithTag("use-remote").assertIsFocused()
+    }
+
+    // --- NetBird (milestone 6) --------------------------------------------------------------------
+
+    private val behindNetBird = SignInState(proxyKind = ProxyLogin.Kind.NETBIRD)
+
+    @Test
+    fun `NetBird ends every sign-in after a day - said there, with the way to a header`() {
+        var advanced = 0
+        show { SignInScreen(waiting.copy(flow = behindNetBird), null, true, ResumeHint("Sandmeer", "1:09:12"), {}, {}, {}, { advanced++ }, {}) }
+        compose.onNodeWithTag("expired-netbird").assertExists()
+        shot("03-expired-netbird-en")
+        press(Key.DirectionRight)
+        press(Key.DirectionCenter)
+        assertEquals(1, advanced)
+    }
+
+    @Test
+    fun `other proxies - signing in once more stays as it was`() {
+        show { Setup(waiting.copy(flow = SignInState(proxyKind = ProxyLogin.Kind.CLOUDFLARE_ACCESS)), expired = true) }
+        compose.onNodeWithTag("expired-netbird").assertDoesNotExist()
+        compose.onNodeWithTag("advanced").assertDoesNotExist()
+    }
+
+    @Test
+    fun `NetBird - what the phone asks for and every problem fits on the screen, german`() {
+        var state by mutableStateOf(waiting.copy(flow = behindNetBird.copy(stepTwoHint = StepTwoHint.PIN)))
+        var expired by mutableStateOf(false)
+        show("de") { Setup(state, expired) }
+        shot("01-setup-netbird-pin-de")
+        val height = compose.onRoot().fetchSemanticsNode().boundsInRoot.bottom
+        for (again in listOf(false, true)) {
+            expired = again
+            for (reason in UnsupportedReason.entries.filter { it.name.startsWith("NETBIRD") }) {
+                state = waiting.copy(flow = behindNetBird.copy(phase = SignInState.Phase.PROBLEM, problem = Problem.Unsupported(reason)))
+                compose.waitForIdle()
+                val status = compose.onNodeWithTag("status").fetchSemanticsNode().boundsInRoot
+                val button = compose.onNodeWithTag("advanced").fetchSemanticsNode().boundsInRoot
+                assertTrue("$reason runs into the buttons", status.top >= button.bottom)
+                assertTrue("$reason ends below the screen", status.bottom <= height - 40)
+                if (reason == UnsupportedReason.NETBIRD_AUTHORIZATION) shot(if (again) "03-expired-netbird-problem-de" else "01-setup-netbird-problem-de")
+            }
+        }
+    }
+
+    @Test
+    fun `advanced - the preset for NetBird, and Authorization is refused with the reason`() {
+        val saved = mutableListOf<ServerConfig>()
+        show("de") { AdvancedOptionsScreen(ServerConfig(ServerAddress.parse("https://media.example.com")!!), onSave = { saved += it }, onCancel = {}) }
+        compose.onNodeWithTag("preset-netbird").performClick()
+        compose.onNodeWithTag("advanced-netbird").assertExists()
+        compose.onNodeWithTag("header-1-value").performTextInput("a-long-value")
+        shot("04-advanced-netbird-de")
+        compose.onNodeWithTag("header-1-name").performTextClearance()
+        compose.onNodeWithTag("header-1-name").performTextInput("authorization")
+        compose.onNodeWithTag("advanced-save").performClick()
+        compose.onNodeWithTag("advanced-refused").assertExists()
+        assertTrue(saved.isEmpty())
+        compose.onNodeWithTag("header-1-name").performTextClearance()
+        compose.onNodeWithTag("header-1-name").performTextInput("X-Foyarr-Token")
+        compose.onNodeWithTag("advanced-refused").assertDoesNotExist()
+        compose.onNodeWithTag("advanced-save").performClick()
+        assertEquals(listOf(CustomHeader("X-Foyarr-Token", "a-long-value")), saved.single().customHeaders)
     }
 
     @Test

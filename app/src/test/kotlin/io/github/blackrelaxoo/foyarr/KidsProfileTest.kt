@@ -108,7 +108,7 @@ class KidsProfileTest {
         val gate = Destination.Pin(kid.id, PinPurpose.LEAVE_KIDS)
         listOf<Destination>(
             Destination.Settings(kid.id, home), Destination.MyMedia(kid.id), Destination.Servers, Destination.AddServer, Destination.AddProfile,
-            Destination.Profiles(), Destination.ProfileMenu(kid.id), Destination.Diagnostics(home), Destination.Advanced, Destination.Setup,
+            Destination.Profiles(), Destination.ProfileMenu(kid.id), Destination.Diagnostics(home), Destination.Advanced(), Destination.Setup,
             Destination.Home(adult.id), Destination.Pin(adult.id, PinPurpose.UNLOCK), Destination.Pin(kid.id, PinPurpose.OPTIONS), Destination.Pin(kid.id, PinPurpose.CHOOSE),
             Destination.ForgotPin(adult.id, PinPurpose.UNLOCK), Destination.RenameServer("x"), Destination.ChooseServer,
         ).forEach { way ->

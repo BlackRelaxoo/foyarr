@@ -20,11 +20,19 @@ data class PageSnapshot(
     val google: Boolean = false,
     /** Id of the loaded document; changes with every page load, even if the page looks the same. */
     val load: String? = null,
+    /** One of NetBird's own pages, which stand on the server's address. */
+    val netbird: Boolean = false,
+    /** NetBird is checking what was typed. */
+    val busy: Boolean = false,
+    /** What NetBird's page says about why nobody gets in. */
+    val text: String = "",
+    /** A person has to see this page: a QR code for an authenticator app, or a number to compare. */
+    val showOnTv: Boolean = false,
 ) {
     /** Two snapshots show the same state: used to wait for the page to react. */
     fun sameStateAs(other: PageSnapshot?): Boolean =
         other != null && load == other.load && url == other.url && fields.map { it.name to it.type } == other.fields.map { it.name to it.type } &&
-            errors == other.errors && buttons.map { it.label } == other.buttons.map { it.label }
+            errors == other.errors && busy == other.busy && buttons.map { it.label } == other.buttons.map { it.label }
 }
 
 @Serializable

@@ -7,6 +7,8 @@
     <string name="setup_step_credentials">Benutzername und Passwort eintippen</string>
     <string name="setup_step_code">Code aus deiner Authenticator-App eintippen</string>
     <string name="setup_step_generic">Die Fragen der Anmeldeseite beantworten</string>
+    <string name="setup_step_password">Das Passwort des Servers eintippen</string>
+    <string name="setup_step_pin">Die PIN des Servers eintippen</string>
     <string name="setup_step_done">Fertig, der Fernseher macht den Rest</string>
     <string name="setup_use_remote">Mit der Fernbedienung eingeben</string>
     <string name="setup_advanced">Erweitert</string>
@@ -23,6 +25,7 @@
     <string name="expired_title">Einmal neu anmelden</string>
     <string name="expired_text">Deine Anmeldung ist abgelaufen. Scanne den Code, danach läuft „%1$s“ bei %2$s weiter.</string>
     <string name="expired_text_plain">Deine Anmeldung ist abgelaufen. Scanne den Code, dann geht es weiter.</string>
+    <string name="expired_netbird">NetBird beendet jede Anmeldung nach 24 Stunden. Mit einem Header unter „Erweitert“ bleibt dieser Fernseher angemeldet.</string>
     <string name="expired_later">Später</string>
 
     <!-- Serveradresse mit der Fernbedienung -->
@@ -40,12 +43,22 @@
     <string name="problem_tls">Die sichere Verbindung ist fehlgeschlagen (Zertifikatsproblem).</string>
     <string name="problem_refused">Der Server hat die Verbindung abgelehnt. Prüf Adresse und Port.</string>
     <string name="problem_unreachable">Der Server ist nicht erreichbar.</string>
+    <string name="problem_private_network">Diese Adresse geht nur in einem privaten Netz wie NetBird. Der Fernseher bräuchte dafür die NetBird-App und muss dort verbunden sein.</string>
     <string name="problem_not_jellyfin">Da antwortet etwas, aber nicht Jellyfin. Prüf die Adresse.</string>
     <string name="problem_old_server">Dieser Jellyfin-Server hat Version %1$s. Foyarr braucht Jellyfin 12 oder neuer.</string>
     <string name="problem_still_blocking">Die Anmeldung ist durch, aber der Server fragt trotzdem noch. Versuch es noch mal.</string>
     <string name="problem_google">Dieser Server erlaubt nur die Anmeldung mit Google, und die geht in TV-Apps nicht. Frag nach einer Anmeldung per Mail-Code oder nutze ein Service-Token in den Erweiterten Optionen.</string>
     <string name="problem_passkey">Diese Anmeldung braucht einen Passkey oder Sicherheitsschlüssel, und das geht auf dem Fernseher nicht. Frag nach einer Anmeldung per Mail-Code oder nutze ein Service-Token in den Erweiterten Optionen.</string>
     <string name="problem_basic_auth">Dieser Server fragt das Passwort über ein Browser-Fenster ab (HTTP Basic Auth). Das kann Foyarr nicht nutzen, weil Jellyfin diesen Header selbst braucht. Nutze ein Service-Token in den Erweiterten Optionen.</string>
+    <string name="problem_netbird_google">Hinter NetBird erlaubt dieser Server nur die Anmeldung mit Google oder Passkey, und die geht in TV-Apps nicht. Frag nach einem Passwort, einer PIN oder einem Header für diesen Fernseher.</string>
+    <string name="problem_netbird_header">NetBird lässt nur Geräte durch, die einen Header mitschicken. Trag Name und Wert unter „Erweitert“ ein.</string>
+    <string name="problem_netbird_header_wrong">NetBird hat den Header nicht angenommen. Prüf Name und Wert unter „Erweitert“. In NetBird muss es ein „Custom Header“ sein.</string>
+    <string name="problem_netbird_authorization">NetBird prüft hier den Header „Authorization“ (Basic Auth oder Bearer), aber den braucht Jellyfin für die eigene Anmeldung. Wähl in NetBird „Custom Header“ mit einem eigenen Namen.</string>
+    <string name="problem_netbird_too_many">Zu viele falsche Versuche. In etwa 15 Minuten lässt NetBird diesen Fernseher wieder ran.</string>
+    <string name="problem_netbird_denied">Die Anmeldung hat geklappt, aber NetBird lässt diese Person nicht auf den Server. Bitte den Betreiber um Zugang oder versuch es mit einem anderen Konto.</string>
+    <string name="problem_netbird_pending">Die Anmeldung hat geklappt, aber der Betreiber muss dich in NetBird noch freigeben.</string>
+    <string name="problem_netbird_not_found">NetBird hat unter dieser Adresse nichts für diesen Fernseher. Prüf die Adresse. Ist sie nur für Geräte in NetBird, braucht der Fernseher die NetBird-App.</string>
+    <string name="problem_netbird_forbidden">Eine Regel in NetBird sperrt diesen Fernseher aus, zum Beispiel für Länder oder Adressen. Frag den Betreiber des Servers.</string>
     <string name="problem_try_again">Noch mal versuchen</string>
 
     <!-- Erweiterte Optionen -->
@@ -55,9 +68,12 @@
     <string name="advanced_preset_none">Keins</string>
     <string name="advanced_preset_pangolin">Pangolin</string>
     <string name="advanced_preset_cloudflare">Cloudflare</string>
+    <string name="advanced_preset_netbird">NetBird</string>
     <string name="advanced_header_name">Header-Name</string>
     <string name="advanced_header_value">Wert</string>
     <string name="advanced_note">Ein Service-Token ersetzt die Anmeldung beim Proxy, auch den zweiten Faktor. Wer das Token hat, kommt an deinen Server, also halte es geheim.</string>
+    <string name="advanced_header_refused">„Authorization“ geht nicht: Diesen Header braucht Jellyfin für die eigene Anmeldung. Wähl in NetBird „Custom Header“ mit einem anderen Namen.</string>
+    <string name="advanced_netbird">In NetBird: Service → Authentication → Header → „Custom Header“, mit diesem Namen und einem langen eigenen Wert, am besten für jeden Fernseher einen anderen.</string>
     <string name="advanced_save">Speichern und verbinden</string>
     <string name="advanced_cancel">Abbrechen</string>
 
@@ -127,6 +143,7 @@
     <string name="diag_proxy">Proxy</string>
     <string name="diag_proxy_none">Keiner</string>
     <string name="diag_proxy_cloudflare">Cloudflare Access</string>
+    <string name="diag_proxy_netbird">NetBird</string>
     <string name="diag_proxy_generic">Andere Anmeldeseite (zum Beispiel Pangolin)</string>
     <string name="diag_proxy_token">Service-Token</string>
     <string name="diag_playback">Wiedergabe</string>
@@ -967,6 +984,7 @@
     <string name="seerr_key_kept">API-Schlüssel (gespeichert; leer lassen, um ihn zu behalten)</string>
     <string name="seerr_headers">Steht vor Seerr ein eigener Proxy? Dessen Service-Token:</string>
     <string name="seerr_header_kept">Gespeichert; leer lassen, um ihn zu behalten</string>
+    <string name="seerr_header_refused">„X-Api-Key“ geht für den Proxy nicht: Diesen Header braucht Seerr für den eigenen Schlüssel. Nimm einen anderen Namen.</string>
     <string name="seerr_incomplete">Gib die Adresse und den API-Schlüssel ein.</string>
     <string name="seerr_checking">Wird geprüft …</string>
     <string name="seerr_wrong_key">Seerr nimmt diesen API-Schlüssel nicht an.</string>

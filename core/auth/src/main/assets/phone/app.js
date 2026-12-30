@@ -61,6 +61,28 @@
       unsupported_google: 'This server only allows Google sign-in. Google does not allow sign-in on TV apps. Ask the server owner to enable sign-in with an email code, or use a service token (Advanced options on the TV).',
       unsupported_passkey: 'This sign-in needs a passkey or security key, which does not work on the TV. Ask the server owner for sign-in with an email code, or use a service token.',
       unsupported_basic_auth: 'This server uses a browser password prompt (HTTP basic auth). Foyarr cannot use it, because Jellyfin needs that header itself. Use a service token instead.',
+      unsupported_netbird_google: 'Behind NetBird, this server only allows a sign-in with Google or a passkey, which does not work in TV apps. Ask for a password, a PIN or a header for this TV.',
+      unsupported_netbird_header: 'NetBird only lets devices in that send a header. Enter its name and value under “Advanced”.',
+      unsupported_netbird_header_wrong: 'NetBird did not accept the header. Check its name and value under “Advanced”. In NetBird it has to be a “Custom Header”.',
+      unsupported_netbird_authorization: 'NetBird checks the header “Authorization” here (Basic Auth or Bearer), but Jellyfin needs it for its own sign-in. In NetBird, choose “Custom Header” with a name of its own.',
+      unsupported_netbird_too_many: 'Too many wrong tries. NetBird lets this TV try again in about 15 minutes.',
+      unsupported_netbird_denied: 'The sign-in worked, but NetBird does not let this person use the server. Ask its owner for access, or try again with another account.',
+      unsupported_netbird_pending: 'The sign-in worked, but the server’s owner still has to approve this person in NetBird.',
+      unsupported_netbird_not_found: 'NetBird has nothing for this TV at this address. Check the address. If it is only for devices inside NetBird, the TV needs the NetBird app.',
+      unsupported_netbird_forbidden: 'A rule in NetBird keeps this TV out, for example one for countries or addresses. Ask the server’s owner.',
+      refusedTitle: 'NetBird does not let the TV in',
+      e_unreachable_private_network: 'This address only works inside a private network such as NetBird. The TV would need the NetBird app and has to be connected there.',
+      netbirdPasswordTitle: 'The server’s password',
+      netbirdPinTitle: 'The server’s PIN',
+      netbirdText: 'NetBird asks for it before Jellyfin. The TV remembers the sign-in, not what you type.',
+      netbirdPassword: 'Password',
+      netbirdPin: 'Six-digit PIN',
+      b_netbird_use_pin: 'Use the PIN instead',
+      b_netbird_use_password: 'Use the password instead',
+      b_netbird_use_sso: 'Sign in with your account instead (SSO)',
+      e_netbird_wrong: 'That was not right. Try again.',
+      e_netbird_wait: 'Too many tries. Try again in {n} seconds.',
+      e_netbird_pin_length: 'The PIN has six digits.',
       unsupportedTitle: 'This sign-in cannot work on a TV',
       jellyfinTitle: 'Sign in to Jellyfin',
       jellyfinText: 'Use your Jellyfin user name and password. The password is not stored.',
@@ -144,6 +166,28 @@
       unsupported_google: 'Dieser Server erlaubt nur die Anmeldung mit Google. Google lässt keine Anmeldung in TV-Apps zu. Bitte den Server-Betreiber, die Anmeldung per Mail-Code zu erlauben, oder nutze ein Service-Token (Erweiterte Optionen auf dem Fernseher).',
       unsupported_passkey: 'Diese Anmeldung braucht einen Passkey oder Sicherheitsschlüssel. Das klappt auf dem Fernseher nicht. Bitte den Server-Betreiber um eine Anmeldung per Mail-Code, oder nutze ein Service-Token.',
       unsupported_basic_auth: 'Dieser Server fragt das Passwort über ein Browser-Fenster ab (HTTP Basic Auth). Das kann Foyarr nicht nutzen, weil Jellyfin diesen Header selbst braucht. Nutze stattdessen ein Service-Token.',
+      unsupported_netbird_google: 'Hinter NetBird erlaubt dieser Server nur die Anmeldung mit Google oder Passkey, und die geht in TV-Apps nicht. Frag nach einem Passwort, einer PIN oder einem Header für diesen Fernseher.',
+      unsupported_netbird_header: 'NetBird lässt nur Geräte durch, die einen Header mitschicken. Trag Name und Wert unter „Erweitert“ ein.',
+      unsupported_netbird_header_wrong: 'NetBird hat den Header nicht angenommen. Prüf Name und Wert unter „Erweitert“. In NetBird muss es ein „Custom Header“ sein.',
+      unsupported_netbird_authorization: 'NetBird prüft hier den Header „Authorization“ (Basic Auth oder Bearer), aber den braucht Jellyfin für die eigene Anmeldung. Wähl in NetBird „Custom Header“ mit einem eigenen Namen.',
+      unsupported_netbird_too_many: 'Zu viele falsche Versuche. In etwa 15 Minuten lässt NetBird diesen Fernseher wieder ran.',
+      unsupported_netbird_denied: 'Die Anmeldung hat geklappt, aber NetBird lässt diese Person nicht auf den Server. Bitte den Betreiber um Zugang oder versuch es mit einem anderen Konto.',
+      unsupported_netbird_pending: 'Die Anmeldung hat geklappt, aber der Betreiber muss dich in NetBird noch freigeben.',
+      unsupported_netbird_not_found: 'NetBird hat unter dieser Adresse nichts für diesen Fernseher. Prüf die Adresse. Ist sie nur für Geräte in NetBird, braucht der Fernseher die NetBird-App.',
+      unsupported_netbird_forbidden: 'Eine Regel in NetBird sperrt diesen Fernseher aus, zum Beispiel für Länder oder Adressen. Frag den Betreiber des Servers.',
+      refusedTitle: 'NetBird lässt den Fernseher nicht durch',
+      e_unreachable_private_network: 'Diese Adresse geht nur in einem privaten Netz wie NetBird. Der Fernseher bräuchte dafür die NetBird-App und muss dort verbunden sein.',
+      netbirdPasswordTitle: 'Das Passwort des Servers',
+      netbirdPinTitle: 'Die PIN des Servers',
+      netbirdText: 'NetBird fragt danach, noch vor Jellyfin. Der Fernseher merkt sich die Anmeldung, nicht deine Eingabe.',
+      netbirdPassword: 'Passwort',
+      netbirdPin: 'Sechsstellige PIN',
+      b_netbird_use_pin: 'Lieber die PIN nutzen',
+      b_netbird_use_password: 'Lieber das Passwort nutzen',
+      b_netbird_use_sso: 'Lieber mit deinem Konto anmelden (SSO)',
+      e_netbird_wrong: 'Das stimmt nicht. Versuch es noch mal.',
+      e_netbird_wait: 'Zu viele Versuche. Versuch es in {n} Sekunden noch mal.',
+      e_netbird_pin_length: 'Die PIN hat sechs Ziffern.',
       unsupportedTitle: 'Diese Anmeldung geht auf dem Fernseher nicht',
       jellyfinTitle: 'Bei Jellyfin anmelden',
       jellyfinText: 'Mit deinem Jellyfin-Benutzernamen und Passwort. Das Passwort wird nicht gespeichert.',
@@ -295,6 +339,7 @@
     if (!code) return null;
     if (code.indexOf('old_server:') === 0) return t('e_old_server', { v: code.slice(11) });
     if (code.indexOf('invitation_expired:') === 0) return t('e_invitation_expired', { d: code.slice(19) });
+    if (code.indexOf('netbird_wait:') === 0) return t('e_netbird_wait', { n: code.slice(13) });
     return T[lang]['e_' + code] ? t('e_' + code) : code;
   }
 
@@ -344,7 +389,7 @@
       case 'remote_keyboard':
         return renderRemote(screen);
       case 'unsupported':
-        return screenView(t('unsupportedTitle'), t('unsupported_' + screen.reason));
+        return screenView(t(/^netbird_(?!google)/.test(screen.reason) ? 'refusedTitle' : 'unsupportedTitle'), t('unsupported_' + screen.reason));
       case 'jellyfin_login': {
         var user = input('user', 'text', t('user'), 'username');
         var pw = input('password', 'password', t('password'));
@@ -383,13 +428,17 @@
         button: t('signInTv'),
         other: t('resend')
       };
+    } else if (screen.purpose === 'netbird_password') {
+      known = { title: t('netbirdPasswordTitle'), text: t('netbirdText'), label: t('netbirdPassword'), button: t('signIn') };
+    } else if (screen.purpose === 'netbird_pin') {
+      known = { title: t('netbirdPinTitle'), text: t('netbirdText'), label: t('netbirdPin'), button: t('signIn') };
     }
     var title = known ? known.title : (screen.purpose === 'choose' ? t('chooseTitle') : (screen.title || t('formTitle')));
     var children = [];
     screen.fields.forEach(function (f) {
       children = children.concat(input('f_' + f.id, f.kind, known ? known.label : (f.label || f.kind), f.autocomplete, f.length));
     });
-    children.push(errorBox(screen.error));
+    children.push(errorBox(errorText(screen.error)));
     var primary = screen.buttons.filter(function (b) { return b.primary; })[0];
     if (screen.fields.length) {
       children.push(el('button', { type: 'submit', 'class': 'primary', text: known ? known.button : (primary ? primary.label : t('next')) }));
@@ -406,7 +455,7 @@
     // Without fields every button is a choice; with fields, other buttons are small links
     // (for example "Send the code again").
     screen.buttons.filter(function (b) { return !screen.fields.length || !b.primary; }).forEach(function (b) {
-      var label = screen.fields.length && known && known.other ? known.other : b.label;
+      var label = screen.fields.length && known && known.other ? known.other : (T[lang]['b_' + b.label] ? t('b_' + b.label) : b.label);
       form.appendChild(el('button', { type: 'button', 'class': screen.fields.length ? 'link' : 'secondary', text: label, onclick: function () {
         busy(form);
         send({ type: 'submit_form', step: screen.step, values: {}, button: b.id });

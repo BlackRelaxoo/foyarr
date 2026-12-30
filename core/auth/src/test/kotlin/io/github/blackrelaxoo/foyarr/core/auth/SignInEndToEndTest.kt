@@ -58,95 +58,11 @@ import io.github.blackrelaxoo.foyarr.core.auth.proxylogin.LoginBrowser
  * unreachable server, Pangolin-like login, Google-only and passkey-only pages, unreadable pages.
  */
 @RunWith(Parameterized::class)
-class SignInEndToEndTest(private val engine: String) {
+class SignInEndToEndTest(engine: String) : SignInSetup(engine) {
     companion object {
         @JvmStatic
         @Parameterized.Parameters(name = "{0}")
         fun engines(): List<String> = listOf("jsoup") + BrowserDriver.enabledBrowsers
-    }
-
-    private lateinit var proxy: FakeProxy
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val session = MutableServerSession()
-    private val storage = InMemoryCookieStorage()
-    private val cookieJar = HostBoundCookieJar(session, storage)
-    private val monitor = ProxySessionMonitor()
-    private lateinit var client: OkHttpClient
-    private lateinit var probe: ServerProbe
-    private lateinit var server: PairingHttpServer
-    private lateinit var pairing: PairingSession
-    private lateinit var flow: SignInFlow
-    private lateinit var phone: TestPhone
-    private lateinit var browser: LoginBrowser
-    private val browsers = mutableListOf<AutoCloseable>()
-
-    @Before
-    fun setUp() {
-        proxy = FakeProxy()
-        client = FoyarrHttpClient.create(session, cookieJar, ClientIdentity("Foyarr", "test", "TV", "dev1"), monitor, "Foyarr/test")
-            .newBuilder()
-            .sslSocketFactory(TestTls.client.sslSocketFactory(), TestTls.client.trustManager)
-            .proxy(Proxy.NO_PROXY)
-            .connectTimeout(2, TimeUnit.SECONDS)
-            .readTimeout(5, TimeUnit.SECONDS)
-            .build()
-        probe = ServerProbe(client)
-    }
-
-    @After
-    fun tearDown() {
-        if (::server.isInitialized) server.stop()
-        scope.cancel()
-        browsers.forEach(AutoCloseable::close)
-        proxy.close()
-    }
-
-    private fun startTv(knownAddress: ServerAddress? = null, today: java.time.LocalDate = java.time.LocalDate.now()) {
-        browser = if (engine == "jsoup") JsoupBrowser() else ChromiumLoginBrowser(engine).also { browsers += it }
-        flow = SignInFlow(scope, session, cookieJar, probe, { browser }, knownAddress, today = { today })
-        pairing = PairingSession()
-        server = PairingHttpServer(InetAddress.getByName("127.0.0.1"), PhonePageEndpoint(pairing, flow, AssetSource { null }), firstPort = 18300)
-        server.start()
-        phone = TestPhone("http://127.0.0.1:${server.port}/".toHttpUrl())
-        flow.start()
-    }
-
-    /** Polls like the phone page does until [predicate] matches. */
-    private fun awaitScreen(timeoutMs: Long = 30_000, predicate: (PhoneScreen) -> Boolean): PhoneScreen {
-        val end = System.currentTimeMillis() + timeoutMs
-        var last: PhoneReply? = null
-        while (System.currentTimeMillis() < end) {
-            last = phone.send(PhoneAction.Poll)
-            if (last != null && predicate(last.screen)) return last.screen
-            Thread.sleep(50)
-        }
-        fail("Phone never showed the expected screen; last: ${last?.screen}, TV: ${flow.state.value}")
-        error("unreachable")
-    }
-
-    private fun awaitTv(timeoutMs: Long = 30_000, predicate: (SignInState) -> Boolean): SignInState {
-        val end = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < end) {
-            flow.state.value.let { if (predicate(it)) return it }
-            Thread.sleep(20)
-        }
-        fail("TV never reached the expected state; last: ${flow.state.value}")
-        error("unreachable")
-    }
-
-    private fun connectAndEnterAddress(address: String = proxy.appUrl.toString()) {
-        assertEquals(PhoneScreen.ServerAddress(), phone.connect(pairing.code)!!.screen)
-        phone.send(PhoneAction.ServerAddress(address))
-    }
-
-    private fun answer(form: PhoneScreen.Form, vararg values: String, button: String? = null) {
-        phone.send(PhoneAction.SubmitForm(form.step, form.fields.map { it.id }.zip(values).toMap(), button))
-    }
-
-    private fun apiCallWorks(): Boolean {
-        val token = proxy.jellyfin.issueToken("demo")
-        session.set(session.current()!!.copy(accessToken = token))
-        return client.newCall(Request.Builder().url(proxy.appUrl.resolve("/Users/Me")!!).build()).execute().use { it.code == 200 }
     }
 
     // --- Acceptance cases --------------------------------------------------------------------------

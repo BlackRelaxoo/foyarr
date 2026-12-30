@@ -15,13 +15,22 @@ class SilentSignIn(private val cookies: HostBoundCookieJar, private val timeoutM
     /** True when [url]'s host was reached and its cookies are in the app's jar now. */
     suspend fun signIn(browser: LoginBrowser, url: HttpUrl): Boolean {
         browser.load(url)
+        val netBird = NetBirdLogin()
+        var previous: PageSnapshot? = null
         var waited = 0L
         var elsewhere = 0L
         while (waited < timeoutMs) {
             val page = browser.awaitPage(null, STEP_MS)
             val host = browser.currentUrl()?.host
             if (page != null && host != null) {
-                if (host.equals(url.host, ignoreCase = true)) {
+                if (page.netbird) {
+                    // NetBird asks on the host itself. With single sign-on alone it is one press; a
+                    // password or PIN wants a person.
+                    if (!page.sameStateAs(previous)) (netBird.interpret(page) as? LoginStep.Auto)?.let { browser.apply(it.plan) }
+                    previous = page
+                    elsewhere += STEP_MS
+                    if (elsewhere >= REST_MS) break
+                } else if (host.equals(url.host, ignoreCase = true)) {
                     val header = browser.cookieHeader(url)
                     if (header != null) {
                         cookies.importFromWebView(url, header)

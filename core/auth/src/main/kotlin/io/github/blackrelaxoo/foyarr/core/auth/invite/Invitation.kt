@@ -28,6 +28,7 @@ data class Invitation(
 enum class ProxyHint(val code: String) {
     NONE("none"),
     CLOUDFLARE_ACCESS("cf"),
+    NETBIRD("nb"),
     OTHER("other"),
     ;
 

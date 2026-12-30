@@ -18,6 +18,7 @@ import io.github.blackrelaxoo.foyarr.core.network.MutableServerSession
 import io.github.blackrelaxoo.foyarr.core.network.ProxySessionMonitor
 import io.github.blackrelaxoo.foyarr.core.network.ServerProbe
 import io.github.blackrelaxoo.foyarr.core.network.log.AppLog
+import io.github.blackrelaxoo.foyarr.testing.fakeproxy.FakeNetBird
 import io.github.blackrelaxoo.foyarr.testing.fakeproxy.FakeProxy
 import io.github.blackrelaxoo.foyarr.testing.fakeproxy.TestTls
 import java.io.File
@@ -76,6 +77,11 @@ class PhonePageBrowserTest(private val browserType: String, private val lang: St
             "remote" to mapOf("en" to "Type for the TV", "de" to "Für den Fernseher tippen"),
             "nothing" to mapOf("en" to "Nothing is playing", "de" to "Gerade läuft nichts"),
             "bye" to mapOf("en" to "Disconnected from the TV", "de" to "Vom Fernseher getrennt"),
+            "nbPassword" to mapOf("en" to "The server’s password", "de" to "Das Passwort des Servers"),
+            "nbPin" to mapOf("en" to "Six-digit PIN", "de" to "Sechsstellige PIN"),
+            "nbWrong" to mapOf("en" to "That was not right", "de" to "Das stimmt nicht"),
+            "nbRefused" to mapOf("en" to "NetBird does not let the TV in", "de" to "NetBird lässt den Fernseher nicht durch"),
+            "nbHeader" to mapOf("en" to "devices in that send a header", "de" to "die einen Header mitschicken"),
             "credentials" to mapOf("en" to "Authentication required", "de" to "Authentication required"),
         )
     }
@@ -244,6 +250,56 @@ class PhonePageBrowserTest(private val browserType: String, private val lang: St
         page.call("click", "sel" to "button.primary")
         page.see("google")
         page.shot("unsupported-google")
+    }
+
+    /** Password, an error, the PIN and a refusal: Foyarr's own words in both languages. */
+    @Test
+    fun `NetBird - password, PIN and what it refuses`() {
+        proxy.mode = FakeProxy.Mode.NETBIRD
+        startTv()
+        val page = phone()
+        page.see("server")
+        page.call("fill", "sel" to "#server", "value" to proxy.appUrl.toString())
+        page.call("click", "sel" to "button.primary")
+        page.see("nbPassword")
+        assertEquals("password", page.call("attr", "sel" to "input", "name" to "type").string("value"))
+        page.shot("netbird-password")
+        page.call("fill", "sel" to "input", "value" to "wrong")
+        page.call("click", "sel" to "button.primary")
+        page.see("nbWrong")
+        page.shot("netbird-wrong")
+        page.call("fill", "sel" to "input", "value" to proxy.netBird.password)
+        page.call("click", "sel" to "button.primary")
+        page.see("done")
+        proxy.expireSessions()
+        flow.cancel()
+        server.stop()
+
+        proxy.netBird.methods = setOf(FakeNetBird.Method.PIN)
+        startTv()
+        val pin = phone()
+        pin.see("server")
+        pin.call("fill", "sel" to "#server", "value" to proxy.appUrl.toString())
+        pin.call("click", "sel" to "button.primary")
+        pin.see("nbPin")
+        assertEquals("6", pin.call("attr", "sel" to "input", "name" to "maxlength").string("value"))
+        pin.shot("netbird-pin")
+        pin.call("fill", "sel" to "input", "value" to proxy.netBird.pin)
+        pin.call("click", "sel" to "button.primary")
+        pin.see("done")
+        proxy.expireSessions()
+        flow.cancel()
+        server.stop()
+
+        proxy.netBird.methods = setOf(FakeNetBird.Method.HEADER)
+        startTv()
+        val refused = phone()
+        refused.see("server")
+        refused.call("fill", "sel" to "#server", "value" to proxy.appUrl.toString())
+        refused.call("click", "sel" to "button.primary")
+        refused.see("nbRefused")
+        refused.see("nbHeader")
+        refused.shot("netbird-header")
     }
 
     @Test

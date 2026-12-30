@@ -49,8 +49,12 @@ sealed interface Destination {
     /** First setup, or after signing out of the server. */
     @Serializable
     data object Setup : Destination
+    /**
+     * [returnTo]: opened from "Sign in once more" on the way there. [address]: the server the
+     * sign-in was at, when it is not saved yet.
+     */
     @Serializable
-    data object Advanced : Destination
+    data class Advanced(val returnTo: Destination? = null, val address: String? = null) : Destination
 
     /** Server set from Advanced options: check it right away. */
     @Serializable
@@ -544,7 +548,7 @@ class AppViewModel(private val container: AppContainer, saved: SavedStateHandle?
         is Destination.RenameServer -> listOf(Destination.Servers)
         Destination.AddServer -> listOfNotNull(addServerFrom)
         Destination.AddProfile -> listOf(Destination.ChooseServer)
-        Destination.Advanced -> listOf(Destination.Setup, Destination.AddServer)
+        is Destination.Advanced -> screen.returnTo?.let { listOf(Destination.SignInAgain(it)) } ?: listOf(Destination.Setup, Destination.AddServer)
         is Destination.Pin -> if (screen.purpose.fromMenu) listOf(Destination.ProfileMenu(screen.profileId)) else emptyList()
         is Destination.ForgotPin -> listOf(Destination.Pin(screen.askedFor, screen.purpose))
         else -> emptyList()
@@ -620,7 +624,9 @@ class AppViewModel(private val container: AppContainer, saved: SavedStateHandle?
     fun saveAdvanced(config: ServerConfig) {
         val saved = container.servers.save(config)
         container.session.set(container.serverSession(saved))
-        go(Destination.Connect)
+        // Everybody is known already after "Sign in once more": only the way to the server is new.
+        val returnTo = (destination.value as? Destination.Advanced)?.returnTo
+        go(if (returnTo != null) Destination.SignInAgain(returnTo) else Destination.Connect)
     }
 
     /** "+" on the picker: a new profile on the server in use, or first the choice of server. */

@@ -66,6 +66,9 @@ class JsoupBrowser : LoginBrowser {
         plan.values.forEach { values[it.ref] = it.value }
         val target = plan.click?.let(refs::get)
         when {
+            // What NetBird's page does with its own script: the button for single sign-on, and the last digit of the PIN.
+            target != null && target.hasAttr("data-oidc") -> navigate(Request.Builder().url(target.attr("data-oidc")).build())
+            target == null && plan.submitFormOf == null && plan.values.size == 6 -> submit(refs[plan.values.first().ref]?.closest("form") ?: return false, null)
             target != null && target.tagName() == "a" -> navigate(Request.Builder().url(url!!.resolve(target.attr("href"))!!).build())
             target != null -> submit(target.closest("form") ?: return false, target)
             plan.submitFormOf != null -> submit(refs[plan.submitFormOf]?.closest("form") ?: return false, null)
@@ -117,9 +120,14 @@ class JsoupBrowser : LoginBrowser {
     private suspend fun submit(form: Element, button: Element?) {
         val body = FormBody.Builder()
         form.select("input, textarea").forEach { input ->
+            // Six fields without a name are one PIN.
+            if (input.id().startsWith("pin-")) return@forEach
             val name = input.attr("name").ifEmpty { return@forEach }
             val ref = refs.entries.firstOrNull { it.value == input }?.key
             body.add(name, ref?.let(values::get) ?: input.attr("value"))
+        }
+        form.select("input[id^=pin-]").takeIf { it.isNotEmpty() }?.let { digits ->
+            body.add("pin", digits.joinToString("") { digit -> refs.entries.firstOrNull { it.value == digit }?.key?.let(values::get).orEmpty() })
         }
         if (button != null && button.attr("name").isNotEmpty()) body.add(button.attr("name"), button.attr("value"))
         val action = url!!.resolve(form.attr("action").ifEmpty { url!!.encodedPath })!!
@@ -175,6 +183,7 @@ class JsoupBrowser : LoginBrowser {
             }
             PageButton(ref(el), label, kind, href = if (el.tagName() == "a") el.absUrl("href") else null, form = formIndex(el))
         }
+        val netbird = doc.select("script[src^=/__netbird__/]").isNotEmpty()
         val clickText = buttons.joinToString(" ") { it.label + " " + it.href.orEmpty() }
         return PageSnapshot(
             url = url.toString(),
@@ -182,9 +191,14 @@ class JsoupBrowser : LoginBrowser {
             headings = doc.select("h1, h2").map { it.text() }.take(3),
             fields = fields,
             buttons = buttons,
-            errors = doc.select("[role=alert], .error").map { it.text() }.filter { it.isNotBlank() }.distinct().take(3),
+            errors = doc.select("[role=alert], .error, .nb-error, #input-error, .lgn-error" + if (netbird) ", [class*=text-red]" else "").map { it.text() }.filter { it.isNotBlank() }.distinct().take(3),
             passkey = Regex("passkey|security key", RegexOption.IGNORE_CASE).containsMatchIn(clickText),
             google = Regex("google", RegexOption.IGNORE_CASE).containsMatchIn(clickText),
+            // The real script knows a reloaded page; here every page has its number.
+            load = if (netbird) version.toString() else null,
+            netbird = netbird,
+            text = if (netbird) doc.body().text() else "",
+            showOnTv = doc.select("img[alt=QR code]").any(::visible),
         )
     }
 }

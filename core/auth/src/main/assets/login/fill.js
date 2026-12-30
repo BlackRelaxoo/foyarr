@@ -4,8 +4,19 @@
 (function (plan) {
   'use strict';
   var values = plan.values || [];
+  // Also inside shadow trees, like snapshot.js.
+  function search(root, selector) {
+    var found = root.querySelector(selector);
+    if (found) return found;
+    var hosts = root.querySelectorAll('*');
+    for (var i = 0; i < hosts.length; i++) {
+      found = hosts[i].shadowRoot && search(hosts[i].shadowRoot, selector);
+      if (found) return found;
+    }
+    return null;
+  }
   function find(ref) {
-    return ref ? document.querySelector('[data-foyarr-ref="' + ref + '"]') : null;
+    return ref ? search(document, '[data-foyarr-ref="' + ref + '"]') : null;
   }
   function setValue(el, value) {
     var proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
