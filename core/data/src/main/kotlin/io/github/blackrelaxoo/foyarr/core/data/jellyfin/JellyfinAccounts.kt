@@ -15,13 +15,17 @@ import org.jellyfin.sdk.api.client.RawResponse
 import org.jellyfin.sdk.api.sockets.SocketApi
 import org.jellyfin.sdk.api.client.exception.InvalidStatusException
 import org.jellyfin.sdk.api.client.extensions.authenticationApi
+import org.jellyfin.sdk.api.client.extensions.imageApi
 import org.jellyfin.sdk.api.client.extensions.sessionApi
+import org.jellyfin.sdk.api.client.extensions.userApi
 import org.jellyfin.sdk.api.okhttp.OkHttpFactory
 import org.jellyfin.sdk.model.ClientInfo
 import org.jellyfin.sdk.model.DeviceInfo
+import org.jellyfin.sdk.model.FileInfo
 import org.jellyfin.sdk.model.api.AuthenticateUserByName
 import org.jellyfin.sdk.model.api.AuthenticationResult
 import org.jellyfin.sdk.model.api.QuickConnectDto
+import org.jellyfin.sdk.model.serializer.toUUID
 
 /**
  * Creates Jellyfin SDK clients on top of the app's single [OkHttpClient], so the SDK's calls get
@@ -93,6 +97,7 @@ sealed interface AccountResult<out T> {
     data class Success<T>(val value: T) : AccountResult<T>
     data object WrongCredentials : AccountResult<Nothing>
     data object ProxyExpired : AccountResult<Nothing>
+    data object NotAllowed : AccountResult<Nothing>
     data class Failed(val reason: String) : AccountResult<Nothing>
 }
 
@@ -109,6 +114,12 @@ interface JellyfinAccounts {
     /** True once the code was approved on another device. */
     suspend fun quickConnectApproved(secret: String): AccountResult<Boolean>
     suspend fun finishQuickConnect(secret: String): AccountResult<SignedInUser>
+
+    /**
+     * Stores [png] as the picture of the user [id], whose [token] this is. Returns Jellyfin's tag for it;
+     * [AccountResult.NotAllowed] when the server does not let the user change it.
+     */
+    suspend fun setPicture(id: String, token: String, png: ByteArray): AccountResult<String>
 
     /** Ends this token's session on the server. Best effort: failures are logged, not thrown. */
     suspend fun signOut(token: String)
@@ -138,6 +149,13 @@ class SdkJellyfinAccounts(private val apis: JellyfinApiFactory, private val addr
         apis.create(address).authenticationApi.authenticateWithQuickConnect(QuickConnectDto(secret = secret)).content.toUser()
     }
 
+    override suspend fun setPicture(id: String, token: String, png: ByteArray): AccountResult<String> = call("profile picture") {
+        val api = apis.create(address, token)
+        // Jellyfin wants the picture as Base64 text, under the type of the picture itself.
+        api.imageApi.postUserImage(id.toUUID(), FileInfo(java.util.Base64.getEncoder().encode(png), "image/png"))
+        requireNotNull(api.userApi.getCurrentUser().content.primaryImageTag) { "No picture after storing it" }
+    }
+
     override suspend fun signOut(token: String) {
         val result = call("sign-out") { apis.create(address, token).sessionApi.reportSessionEnded() }
         if (result !is AccountResult.Success) AppLog.w(TAG, "Server sign-out failed; the token is deleted here anyway")
@@ -164,6 +182,7 @@ class SdkJellyfinAccounts(private val apis: JellyfinApiFactory, private val addr
         when {
             e.proxyChallenge() -> AccountResult.ProxyExpired.also { AppLog.w(TAG, "$what: proxy asks for a new sign-in") }
             e is InvalidStatusException && e.status == 401 -> AccountResult.WrongCredentials
+            e is InvalidStatusException && e.status == 403 -> AccountResult.NotAllowed
             else -> AccountResult.Failed(e::class.simpleName ?: "error").also { AppLog.w(TAG, "$what failed", e) }
         }
     }

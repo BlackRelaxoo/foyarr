@@ -40,7 +40,7 @@ import io.github.blackrelaxoo.foyarr.core.designsystem.FoyarrType
 private enum class Confirm { PROFILE, SERVER }
 
 /**
- * A profile's options: PIN, remove the profile, remove its whole server, Diagnostics. Removing
+ * A profile's options: PIN, picture, remove the profile, remove its whole server, Diagnostics. Removing
  * asks once more. "Remove server" shows only when [serverName] is given.
  */
 @Composable
@@ -55,6 +55,7 @@ fun ProfileMenuScreen(
     serverProfiles: Int = 0,
     onRemoveServer: () -> Unit = {},
     kids: Boolean = false,
+    onPicture: () -> Unit = {},
     onKids: suspend (on: Boolean, confirmed: Boolean) -> KidsSwitch = { _, _ -> KidsSwitch.DONE },
 ) {
     val scope = rememberCoroutineScope()
@@ -128,6 +129,8 @@ fun ProfileMenuScreen(
                     primary = false,
                     modifier = Modifier.testTag("menu-kids"),
                 )
+                // Last, so that the others stay where people know them.
+                FoyarrButton(stringResource(R.string.menu_picture), onPicture, primary = false, modifier = Modifier.testTag("menu-picture"))
             }
             val text = when (answer) {
                 KidsSwitch.NEEDS_ADULT_PIN -> stringResource(R.string.kids_needs_adult_pin)

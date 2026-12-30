@@ -30,6 +30,7 @@ with a release build on 2026-12-27:
 | SIL Open Font License 1.1 | Albert Sans, the app's font, and the logo: its letters are drawn from Albert Sans SemiBold as vector paths (`tools/logo/make-logo.py`) | yes; the OFL does not restrict pictures made with a font, and the OFL allows bundling the font with any software | keep the OFL text with the font (done); the font may not be sold on its own |
 | The Unlicense (public domain) | TweetNaCl.js, on the phone page | yes | nothing; the text is shipped anyway |
 | Foyarr's own (Apache-2.0) | The sound check's test sounds (`assets/soundcheck/*.mka`): a tone made by `tools/soundcheck/make-sounds.sh` and encoded with FFmpeg's own encoders | yes | nothing: FFmpeg's licence covers FFmpeg, not what it makes; no FFmpeg code is in the app. The files are data, no encoder or decoder ships with them |
+| Foyarr's own (Apache-2.0) | The profile pictures (`AvatarPaths.kt`, `docs/design/avatars`), drawn from plain shapes by `tools/avatars/make-avatars.py`; no stock art and nobody's characters | yes | nothing |
 | TMDB's logo (a trademark of TMDB, no licence) | `drawable/tmdb.xml`, unchanged, only in About | not part of Foyarr's Apache-2.0 code | see "TMDB" below |
 | GPL without an exception | **none.** The text of the GPL-3.0 is bundled only because the LGPL-3.0 is written as additions to it | — | — |
 

@@ -96,6 +96,7 @@ import io.github.blackrelaxoo.foyarr.profiles.ForgotPinScreen
 import io.github.blackrelaxoo.foyarr.profiles.NEW_PROFILE
 import io.github.blackrelaxoo.foyarr.profiles.PinScreen
 import io.github.blackrelaxoo.foyarr.profiles.ProfileImage
+import io.github.blackrelaxoo.foyarr.profiles.AvatarScreen
 import io.github.blackrelaxoo.foyarr.profiles.ProfileMenuScreen
 import io.github.blackrelaxoo.foyarr.profiles.ProfilesScreen
 import io.github.blackrelaxoo.foyarr.profiles.ProfilesViewModel
@@ -417,6 +418,7 @@ private fun Destinations(
                 profile = profile,
                 onSetPin = { app.go(Destination.Pin(profile.id, PinPurpose.CHOOSE)) },
                 onRemovePin = { app.removePin(profile) },
+                onPicture = { app.go(Destination.ChoosePicture(profile.id)) },
                 onRemove = { app.requestRemove(profile) },
                 onDiagnostics = { app.go(Destination.Diagnostics(current)) },
                 onBack = { app.backToProfiles(profile.id) },
@@ -425,6 +427,16 @@ private fun Destinations(
                 onRemoveServer = { owner?.let { app.removeServer(it.key) } },
                 kids = container.settings.profile(profile.id).collectAsStateWithLifecycle().value.kids,
                 onKids = { on, confirmed -> app.switchKids(profile, on, confirmed) },
+            )
+        }
+        is Destination.ChoosePicture -> {
+            val profile = profile(current.profileId) ?: return Gone(app)
+            AvatarScreen(
+                profile = profile,
+                kids = container.settings.profile(profile.id).collectAsStateWithLifecycle().value.kids,
+                added = current.added,
+                onChoose = { choice -> app.choosePicture(profile, choice) },
+                onDone = { if (current.added) app.backToProfiles(profile.id) else app.go(Destination.ProfileMenu(profile.id)) },
             )
         }
         is Destination.Diagnostics -> DiagnosticsScreen(

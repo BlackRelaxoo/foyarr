@@ -26,6 +26,10 @@ data class Profile(
     val pin: PinHash? = null,
     val pinLock: PinLock = PinLock(),
     val lastUsedAt: Long = 0,
+    /** One of Foyarr's own pictures, chosen on this TV; the app knows the names. */
+    val avatar: String? = null,
+    /** The [imageTag] under which Jellyfin has the [avatar]; null: it is only on this TV. */
+    val avatarTag: String? = null,
 ) {
     val locked: Boolean get() = pin != null
     val initial: String get() = name.trim().firstOrNull()?.uppercase() ?: "?"
@@ -50,6 +54,9 @@ interface ProfileRepository {
     fun removeAll()
     fun markUsed(id: String)
     fun setPin(id: String, pin: String?)
+
+    /** One of Foyarr's own pictures; [tag] is Jellyfin's for it, or null when the server does not have it. */
+    fun setAvatar(id: String, avatar: String, tag: String?)
     fun checkPin(id: String, pin: String): PinCheck
 
     /**
@@ -76,7 +83,10 @@ class SecretProfileRepository(
         val list = state.value
         val existing = list.firstOrNull { it.id == profile.id && it.serverId == profile.serverId }
         val saved = if (existing != null) {
-            existing.copy(name = profile.name, imageTag = profile.imageTag)
+            existing.copy(name = profile.name, imageTag = profile.imageTag).let {
+                // Another picture in Jellyfin since then: that one counts again.
+                if (it.avatarTag != null && it.avatarTag != it.imageTag) it.copy(avatar = null, avatarTag = null) else it
+            }
         } else {
             profile.copy(colorIndex = nextColour(list))
         }
@@ -104,6 +114,9 @@ class SecretProfileRepository(
 
     @Synchronized
     override fun setPin(id: String, pin: String?) = update(id) { it.copy(pin = pin?.let(hashPin), pinLock = PinLock()) }
+
+    @Synchronized
+    override fun setAvatar(id: String, avatar: String, tag: String?) = update(id) { it.copy(avatar = avatar, avatarTag = tag, imageTag = tag ?: it.imageTag) }
 
     @Synchronized
     override fun checkPin(id: String, pin: String): PinCheck {

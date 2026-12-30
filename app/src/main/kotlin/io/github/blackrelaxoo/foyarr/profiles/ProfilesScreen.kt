@@ -215,9 +215,10 @@ private fun ProfileTile(
     }
 }
 
-/** The Jellyfin profile picture, or the coloured tile with the initial. */
+/** The picture chosen from Foyarr's own, the Jellyfin profile picture, or the coloured tile with the initial. */
 @Composable
 internal fun ProfileImage(profile: Profile, server: ServerAddress?, imageLoader: ImageLoader, initial: androidx.compose.ui.unit.TextUnit = 50.sp) {
+    AvatarChoice.of(profile.avatar)?.let { return AvatarPicture(it) }
     val colour = FoyarrColors.Profile[profile.colorIndex.mod(FoyarrColors.Profile.size)]
     Box(Modifier.fillMaxSize().background(colour), contentAlignment = Alignment.Center) {
         Text(profile.initial, style = InitialStyle.copy(fontSize = initial, lineHeight = initial), color = FoyarrColors.Text)

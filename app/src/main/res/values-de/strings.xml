@@ -1367,4 +1367,56 @@
         <item quantity="one">%1$d Sekunde</item>
         <item quantity="other">%1$d Sekunden</item>
     </plurals>
+
+    <!-- Foyarr's own profile pictures -->
+    <string name="menu_picture">Bild aussuchen</string>
+    <string name="avatar_title">Such dir ein Bild aus</string>
+    <string name="avatar_title_for">Ein Bild für %1$s</string>
+    <string name="avatar_later">Jetzt nicht</string>
+    <string name="avatar_ground">Welche Farbe?</string>
+    <string name="avatar_hint">Andere Jellyfin-Apps zeigen das Bild auch, wenn dein Server es erlaubt.</string>
+    <string name="avatar_replaces">Das ersetzt dein Bild in Jellyfin, auch andere Apps zeigen dann das neue.</string>
+    <string name="avatar_only_here">Dein Server lässt dich dein Bild nicht ändern, deshalb ist es nur auf diesem Fernseher zu sehen.</string>
+    <string name="avatar_no_answer">Der Server hat nicht geantwortet, deshalb ist das Bild erst mal nur auf diesem Fernseher zu sehen. Such es später noch mal aus, dann zeigen es auch andere Apps.</string>
+    <string name="avatar_done">OK</string>
+    <string name="avatar_group_calm">Ruhige</string>
+    <string name="avatar_group_funny">Mit Augenzwinkern</string>
+    <string name="avatar_group_kids">Für Kinder</string>
+    <string name="ground_black">Schwarz</string>
+    <string name="ground_night">Nachtblau</string>
+    <string name="ground_forest">Waldgrün</string>
+    <string name="ground_plum">Pflaume</string>
+    <string name="ground_earth">Erdbraun</string>
+    <string name="avatar_reel">Filmrolle</string>
+    <string name="avatar_popcorn">Popcorn</string>
+    <string name="avatar_moon">Mond</string>
+    <string name="avatar_fox">Fuchs</string>
+    <string name="avatar_mountain">Berg</string>
+    <string name="avatar_wave">Welle</string>
+    <string name="avatar_clapper">Filmklappe</string>
+    <string name="avatar_planet">Planet</string>
+    <string name="avatar_boat">Segelboot</string>
+    <string name="avatar_lighthouse">Leuchtturm</string>
+    <string name="avatar_balloon">Heißluftballon</string>
+    <string name="avatar_pine">Tanne</string>
+    <string name="avatar_ticket">Kinokarte</string>
+    <string name="avatar_cup">Kaffee</string>
+    <string name="avatar_campfire">Lagerfeuer</string>
+    <string name="avatar_whale">Wal</string>
+    <string name="avatar_pig">Schwein mit Zigarre</string>
+    <string name="avatar_cat">Katze mit Sonnenbrille</string>
+    <string name="avatar_sloth">Faultier mit Fernbedienung</string>
+    <string name="avatar_raccoon">Waschbär mit Popcorn</string>
+    <string name="avatar_owl">Eule im Bademantel</string>
+    <string name="avatar_dog">Hund mit 3D-Brille</string>
+    <string name="avatar_duck">Ente mit Schwimmring</string>
+    <string name="avatar_hedgehog">Igel mit Kopfhörern</string>
+    <string name="avatar_bear">Bär</string>
+    <string name="avatar_bunny">Hase</string>
+    <string name="avatar_rocket">Rakete</string>
+    <string name="avatar_octopus">Krake</string>
+    <string name="avatar_dino">Dino auf der Party</string>
+    <string name="avatar_penguin">Pinguin mit Eis</string>
+    <string name="avatar_snail">Schnecke mit Bommelmützen</string>
+    <string name="avatar_chick">Küken im Ei</string>
 </resources>

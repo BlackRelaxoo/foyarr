@@ -51,6 +51,8 @@ class FakeJellyfin(var version: String = "12.4.0") {
         val name: String,
         val password: String,
         val hasImage: Boolean = false,
+        /** May change the own settings and picture (Jellyfin's policy "EnableUserPreferenceAccess"). */
+        val ownSettings: Boolean = true,
         val audioLanguage: String = "",
         val subtitleLanguage: String = "",
         val subtitleMode: String = "Default",
@@ -227,6 +229,9 @@ class FakeJellyfin(var version: String = "12.4.0") {
 
     /** Pictures by item id, for screenshots; the others are one empty pixel. */
     @Volatile var pictures: (String) -> ByteArray? = { null }
+    /** Pictures users chose themselves, with how often they did; by user id. */
+    val userPictures = java.util.concurrent.ConcurrentHashMap<String, Pair<Int, ByteArray>>()
+
     /** The Logo of an item as a picture; without one the server has none (404). */
     @Volatile var logos: (String) -> ByteArray? = { null }
 
@@ -410,6 +415,7 @@ class FakeJellyfin(var version: String = "12.4.0") {
         // Images need no token, like in Jellyfin.
         if (path.matches(Regex("/Items/[^/]+/Images/.+")) || path.matches(Regex("/Users/[^/]+/Images/Primary"))) {
             val id = path.split('/')[2]
+            if (path.startsWith("/Users/")) userPictures[id]?.let { return MockResponse.Builder().code(200).addHeader("Content-Type", "image/png").body(okio.Buffer().write(it.second)).build() }
             val picture = if (path.endsWith("/Images/Logo")) logos(id) ?: return status(404) else pictures(id) ?: PNG
             return MockResponse.Builder().code(200).addHeader("Content-Type", "image/png").body(okio.Buffer().write(picture)).build()
         }
@@ -465,6 +471,17 @@ class FakeJellyfin(var version: String = "12.4.0") {
             }
             path == "/Sessions/Logout" -> {
                 tokens.remove(token)
+                status(204)
+            }
+            // As Jellyfin 12.4 answered: Base64 text or an error 500, and 403 for others and without the right.
+            path == "/UserImage" && request.method == "POST" -> {
+                val id = url.queryParameter("userId").orEmpty().replace("-", "")
+                val user = users.firstOrNull { it.id == userId } ?: return status(401)
+                if ((id != user.id && !user.admin) || !user.ownSettings) return status(403)
+                val picture = runCatching { java.util.Base64.getDecoder().decode(body) }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return status(500)
+                if (request.headers["Content-Type"] != "image/png") return status(400)
+                userPictures[id] = (userPictures[id]?.first ?: 0) + 1 to picture
+                users.replaceAll { if (it.id == id) it.copy(hasImage = true) else it }
                 status(204)
             }
             path == "/Users/Me" -> json(userDto(users.first { it.id == userId }).toString())
@@ -1210,9 +1227,9 @@ class FakeJellyfin(var version: String = "12.4.0") {
 
     private fun userDto(user: User): JsonObject = parse(
         """{"Name":"${user.name}","ServerId":"$serverId","Id":"${user.id}",""" +
-            (if (user.hasImage) """"PrimaryImageTag":"tag${user.id.take(6)}",""" else "") +
+            (if (user.hasImage) """"PrimaryImageTag":"tag${userPictures[user.id]?.first ?: user.id.take(6)}",""" else "") +
             """"HasPassword":${user.password.isNotEmpty()},"HasConfiguredPassword":${user.password.isNotEmpty()},"HasConfiguredEasyPassword":false,"EnableAutoLogin":false,""" +
-            """"Policy":{"IsAdministrator":${user.admin},"EnableSubtitleManagement":${user.subtitles},"IsHidden":false,"IsDisabled":false,${user.maxAge?.let { "\"MaxParentalRating\":$it," }.orEmpty()}"EnableUserPreferenceAccess":true,"EnableRemoteControlOfOtherUsers":false,""" +
+            """"Policy":{"IsAdministrator":${user.admin},"EnableSubtitleManagement":${user.subtitles},"IsHidden":false,"IsDisabled":false,${user.maxAge?.let { "\"MaxParentalRating\":$it," }.orEmpty()}"EnableUserPreferenceAccess":${user.ownSettings},"EnableRemoteControlOfOtherUsers":false,""" +
             """"EnableSharedDeviceControl":true,"EnableRemoteAccess":true,"EnableLiveTvManagement":${user.id in liveTv?.recordingUsers.orEmpty()},"EnableLiveTvAccess":true,"EnableMediaPlayback":true,""" +
             """"EnableAudioPlaybackTranscoding":true,"EnableVideoPlaybackTranscoding":true,"EnablePlaybackRemuxing":true,"ForceRemoteSourceTranscoding":false,""" +
             """"EnableContentDeletion":false,"EnableContentDownloading":true,"EnableSyncTranscoding":true,"EnableMediaConversion":true,"EnableAllDevices":true,""" +

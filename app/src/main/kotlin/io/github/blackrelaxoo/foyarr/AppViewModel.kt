@@ -24,8 +24,13 @@ import io.github.blackrelaxoo.foyarr.core.player.NextPreload
 import io.github.blackrelaxoo.foyarr.details.itemDestination
 import io.github.blackrelaxoo.foyarr.home.railEntry
 import io.github.blackrelaxoo.foyarr.player.SleepTimer
+import io.github.blackrelaxoo.foyarr.profiles.Avatar
+import io.github.blackrelaxoo.foyarr.profiles.AvatarChoice
+import io.github.blackrelaxoo.foyarr.profiles.AvatarDrawing
+import io.github.blackrelaxoo.foyarr.profiles.AvatarSaved
 import io.github.blackrelaxoo.foyarr.profiles.NEW_PROFILE
 import io.github.blackrelaxoo.foyarr.profiles.PinResetResult
+import io.github.blackrelaxoo.foyarr.profiles.forKids
 import io.github.blackrelaxoo.foyarr.rail.RailEntry
 import io.github.blackrelaxoo.foyarr.search.SystemRequest
 import io.github.blackrelaxoo.foyarr.search.SystemSearch
@@ -95,6 +100,10 @@ sealed interface Destination {
     data class ForgotPin(val profileId: String, val purpose: PinPurpose, val askedFor: String = profileId) : Destination
     @Serializable
     data class ProfileMenu(val profileId: String) : Destination
+
+    /** Foyarr's own profile pictures, from the options or right after the profile was [added]. */
+    @Serializable
+    data class ChoosePicture(val profileId: String, val added: Boolean = false) : Destination
     @Serializable
     data class Diagnostics(val returnTo: Destination) : Destination
 
@@ -327,7 +336,7 @@ class AppViewModel(private val container: AppContainer, saved: SavedStateHandle?
             container.proxyMonitor.challenges.collect {
                 val current = destination.value
                 val signedInScreen = current is Destination.Profiles || current is ProfileScreen ||
-                    current is Destination.Pin || current is Destination.ProfileMenu || current is Destination.Diagnostics ||
+                    current is Destination.Pin || current is Destination.ProfileMenu || current is Destination.ChoosePicture || current is Destination.Diagnostics ||
                     current is Destination.ForgotPin
                 if (container.servers.server.value != null && signedInScreen) go(Destination.SignInAgain(resumePoint?.takeIf { current.fullScreen }?.invoke() ?: current))
             }
@@ -469,6 +478,9 @@ class AppViewModel(private val container: AppContainer, saved: SavedStateHandle?
 
     private fun setKids(profile: Profile, on: Boolean) {
         container.settings.updateProfile(profile.id) { it.copy(kids = on) }
+        // A pig with a cigar is nothing for a child.
+        val picture = AvatarChoice.of(container.profiles.profiles.value.firstOrNull { it.id == profile.id }?.avatar)
+        if (on && picture != null && !picture.avatar.forKids) viewModelScope.launch { choosePicture(profile, picture.copy(avatar = Avatar.BEAR)) }
         AppLog.i(TAG, if (on) "Kids' profile switched on" else "Kids' profile switched off")
     }
 
@@ -551,6 +563,7 @@ class AppViewModel(private val container: AppContainer, saved: SavedStateHandle?
         is Destination.Advanced -> screen.returnTo?.let { listOf(Destination.SignInAgain(it)) } ?: listOf(Destination.Setup, Destination.AddServer)
         is Destination.Pin -> if (screen.purpose.fromMenu) listOf(Destination.ProfileMenu(screen.profileId)) else emptyList()
         is Destination.ForgotPin -> listOf(Destination.Pin(screen.askedFor, screen.purpose))
+        is Destination.ChoosePicture -> if (screen.added) emptyList() else listOf(Destination.ProfileMenu(screen.profileId))
         else -> emptyList()
     }
 
@@ -663,8 +676,28 @@ class AppViewModel(private val container: AppContainer, saved: SavedStateHandle?
     }
 
 
-    /** A profile was added through the phone: back to the picker with it focused. */
-    fun profileAdded(profile: Profile) = go(Destination.Profiles(profile.id))
+    /** A profile was added: a picture for it if it has none, then the picker with it focused. */
+    fun profileAdded(profile: Profile) =
+        go(if (profile.imageTag == null && profile.avatar == null) Destination.ChoosePicture(profile.id, added = true) else Destination.Profiles(profile.id))
+
+    /**
+     * One of Foyarr's own pictures for [profile]: stored as its picture in Jellyfin, so that other apps
+     * show it too, and in any case here.
+     */
+    suspend fun choosePicture(profile: Profile, choice: AvatarChoice): AvatarSaved {
+        val address = container.serverOf(profile)?.address
+        val token = container.profiles.token(profile.id)
+        val result = if (address == null || token == null) null else {
+            val png = withContext(Dispatchers.Default) { AvatarDrawing.png(choice) }
+            container.accounts(address).setPicture(profile.id, token, png)
+        }
+        container.profiles.setAvatar(profile.id, choice.toString(), (result as? AccountResult.Success)?.value)
+        return when (result) {
+            is AccountResult.Success -> AvatarSaved.EVERYWHERE
+            AccountResult.NotAllowed -> AvatarSaved.ONLY_HERE
+            else -> AvatarSaved.NO_ANSWER
+        }
+    }
 
     /** OK on a profile tile. */
     fun choose(profile: Profile) {
