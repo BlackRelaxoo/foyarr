@@ -186,6 +186,20 @@ type in the browser for Jellyfin. Buttons are written in English and (in bracket
 numbers that did not work, what the TV and the phone showed (a photo helps, **without** address, codes and
 passwords), and the log: sign-in screen on the TV → scan the code → "Download log" ("Log herunterladen") on the phone.
 
+# Colour from the film (0.6.0-alpha.3)
+
+Everything here is **untested on device**, and the speed was not measured.
+
+| # | Device | Do this | Expected |
+|---|---|---|---|
+| FC1 | any TV | Home: rest on a title with a colourful picture, then move to the next one and wait. | The lower part of the screen softly turns a very dark shade of the picture's main colour. It stays nearly black, and the focus frame stays white. |
+| FC2 | STRONG box, Fire TV | Hold Right and Down for a while, then let go. | As smooth as before; the colour only comes when the focus rests. **Please say so if it got slower.** |
+| FC3 | any TV, dark room | Look at the dark gradient from close up. | No clear stripes. **If there are, a photo helps.** |
+| FC4 | any TV | Open the title, go back; open "Films A to Z" and move around. | The details page keeps the colour. The list takes it on too. |
+| FC5 | any TV | Settings → "Reduce motion" on, then move on Home. | The colour changes at once, without fading. |
+| FC6 | any TV | Settings → "Appearance" → "Colour from the film" off; then on again and "Smaller pictures" on. | Plain black both times. With "Smaller pictures" the line says why. |
+| FC7 | any TV | A kids' profile. | Plain black. |
+
 # Title logos (0.6.0-alpha.2)
 
 Everything here is **untested on device**. Logos come from Jellyfin; a title without one keeps its written title.

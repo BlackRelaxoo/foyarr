@@ -199,7 +199,7 @@ belong to the private archive; the public repository starts with one commit.
 | Brief | `docs/milestones/06-netbird-and-design.md`, PARITY, IDEAS | written |
 | A | NetBird as a third proxy: SSO, password, PIN, header | built, untested on device and with a real NetBird; tried with NetBird's own sign-in page in Chromium; in `0.6.0-alpha.1` |
 | B | Title logos instead of text | built, untested on device; in `0.6.0-alpha.2` |
-| C | Colour from the film | not started |
+| C | Colour from the film | built, untested on device, speed not measured; in `0.6.0-alpha.3` |
 | D | Foyarr's own profile pictures | not started |
 
 ### Phase A: NetBird (2026-12-30)
@@ -245,6 +245,23 @@ belong to the private archive; the public repository starts with one commit.
   episode keeps the episode's own name.
 - **Tests:** `TitleArtTest` (6: which logos are readable, sizes, the shadow's contrast, and the five places with wide,
   tall, unreadable, missing and broken logos). **Untested:** real logos of a real library, and the look on a TV.
+
+### Phase C: colour from the film (2026-12-30)
+
+- **`common/FilmColour.kt`:** one layer over the picture and its dark gradients, behind all content, from 30 % of the
+  height down. Because it is laid over them, a place is never brighter than before or than the tint itself. The tint's
+  brightest channel is 38 of 255, on which even muted text keeps more than 4.5:1.
+- **The colour** is the hue that covers most of the picture (strong colours count more, a small bright dot does not
+  win); hardly any colour means black. Worked out off the main thread from a picture of 48 pixels read from the disk
+  after the large one has loaded, so it costs no request; kept per picture. The neighbours' colours are ready
+  before the focus gets there.
+- **Where:** Home, category pages, "My list", Discover, details, titles from Seerr and the A to Z lists. Not in
+  settings, search, music, Live TV and the player.
+- **Black:** kids' profiles, low-power mode (W22, "Smaller pictures"), the setting switched off. "Reduce motion": the
+  colour changes at once. While changing, only this one layer is drawn again.
+- **Tests:** `FilmColourTest` (9: contrast of 648 tints with all text and accent colours, main colour, crossfade,
+  "Reduce motion", no picture asked for twice, black where it has to be). **Untested:** the look on a real screen
+  (steps in the gradient on cheap panels) and the **speed on the STRONG box**, which needs the benchmark; ask first.
 
 ## Milestone 5
 

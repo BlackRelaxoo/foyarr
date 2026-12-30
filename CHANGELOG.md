@@ -6,6 +6,17 @@ All notable changes to Foyarr are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0-alpha.3] - 2026-12-30
+
+Untested on devices; its speed on a TV is not measured.
+
+### Added
+
+- **Colour from the film:** once the focus rests on a title, the background softly takes on a very dark shade of its
+  picture's main colour, on Home, the category pages, the details and the A to Z lists. Black and white pictures stay
+  black, and so do "Smaller pictures" (low-power mode) and kids' profiles. "Reduce motion" changes it at once.
+- Setting "Colour from the film" under "Appearance", on by default.
+
 ## [0.6.0-alpha.2] - 2026-12-30
 
 Untested on devices.
