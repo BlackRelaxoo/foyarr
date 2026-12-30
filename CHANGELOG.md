@@ -6,6 +6,26 @@ All notable changes to Foyarr are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0-alpha.1] - 2026-12-30
+
+Untested on devices and with a real NetBird.
+
+### Added
+
+- **Jellyfin behind the NetBird Reverse Proxy.** Sign in with the phone or the remote: the server's password, its
+  PIN, or your account (SSO), with a code from an authenticator app where one is asked for. Works for everything:
+  pictures, films, subtitles, remote control, watching together, invitations and Seerr's direct connection.
+- **"Advanced" → "NetBird":** a header instead of a sign-in, because NetBird ends every sign-in after 24 hours.
+- "Sign in once more" offers "Advanced" when the server is behind NetBird.
+- Clear messages when NetBird refuses a person, a header or a country, and when an address only works inside a
+  private network such as NetBird's.
+- Sign-in pages can show a QR code or a number on the TV when it has to be seen.
+
+### Fixed
+
+- The address typed on the first start is no longer lost when "Advanced" is opened afterwards.
+- A title put next from another device while a film was still loading could disappear for a moment.
+
 ## [0.5.0-alpha.4] - 2026-12-28
 
 Untested on devices and with a real Seerr.
