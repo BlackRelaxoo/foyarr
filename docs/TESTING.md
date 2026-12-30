@@ -186,6 +186,21 @@ type in the browser for Jellyfin. Buttons are written in English and (in bracket
 numbers that did not work, what the TV and the phone showed (a photo helps, **without** address, codes and
 passwords), and the log: sign-in screen on the TV → scan the code → "Download log" ("Log herunterladen") on the phone.
 
+# Title logos (0.6.0-alpha.2)
+
+Everything here is **untested on device**. Logos come from Jellyfin; a title without one keeps its written title.
+
+| # | Device | Do this | Expected |
+|---|---|---|---|
+| LO1 | any TV | Home: move slowly through a row, then hold Right for a while and let go. | Titles with a logo show it instead of the written title, others show the written one. Nothing jumps, and it stays as smooth as before. |
+| LO2 | any TV | Look at a very wide logo (one line) and at a tall one (an emblem, several lines). | Both look about equally large. None is cut off or touches the line below. |
+| LO3 | any TV | Look for a title whose logo is black or very dark (in Jellyfin web you see it on the title's page). | Foyarr writes the title instead. **If a logo is hard to read, or a good one is missing, please send the title's name.** |
+| LO4 | any TV | Open a film and a series. | The same logo above the buttons, in the same place; buttons do not move while it loads. |
+| LO5 | any TV | Play an episode and pause for a while, until the pause screen comes. | The logo of the series, below it season, episode and its name. |
+| LO6 | any TV | Wait for the screensaver, also at a bright picture. | The logo is readable on bright pictures too, with a soft dark shadow. |
+| LO7 | any TV | Watch to the end credits of a film. | The card on the left starts with the film's logo or its name. |
+| LO8 | TV with TalkBack or VoiceView | Go through Home and a details page. | The title is still spoken. |
+
 # Requests through Seerr (from 0.5.0-alpha.4)
 
 Everything here is **untested on device**, and Foyarr was never connected to a real Seerr. First install the plugin

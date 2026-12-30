@@ -198,7 +198,7 @@ belong to the private archive; the public repository starts with one commit.
 |---|---|---|
 | Brief | `docs/milestones/06-netbird-and-design.md`, PARITY, IDEAS | written |
 | A | NetBird as a third proxy: SSO, password, PIN, header | built, untested on device and with a real NetBird; tried with NetBird's own sign-in page in Chromium; in `0.6.0-alpha.1` |
-| B | Title logos instead of text | not started |
+| B | Title logos instead of text | built, untested on device; in `0.6.0-alpha.2` |
 | C | Colour from the film | not started |
 | D | Foyarr's own profile pictures | not started |
 
@@ -229,6 +229,22 @@ belong to the private archive; the public repository starts with one commit.
   Android TV. Known gap, as with the other proxies: if the admin lets `/System/Info/Public` through without a sign-in,
   the first check sees no proxy.
 - **Found on the way:** a title put next while a film was still loading could disappear for a moment; fixed.
+
+### Phase B: title logos (2026-12-30)
+
+- **One component** (`common/TitleArt.kt`) for Home, details, pause screen, screensaver, credits card and the card for
+  the next film: the logo, or the written title when there is none, it does not load or cannot be read. The title is
+  its description for screen readers. A slow server: after 0.7 s the written title stands there until the logo comes.
+- **Size:** the transparent edge is cut off, then every logo gets about the same area within a largest width and
+  height, so that a long line and a tall emblem look equally large.
+- **Readable:** checked once per logo against the dark ground every title stands on (at least 3:1, the rule for large
+  letters, for enough of the logo and of its width). Black logos, made for paper, fail and are written instead. A soft
+  dark shadow is painted behind each logo for bright places in a picture; the pixels right beside the letters keep
+  4.5:1 on white in the middle and 3:1 for 95 in 100. All of it off the main thread, kept in the picture memory.
+- **Episodes** show the logo of their series; the pause screen writes the episode below it. The card for the next
+  episode keeps the episode's own name.
+- **Tests:** `TitleArtTest` (6: which logos are readable, sizes, the shadow's contrast, and the five places with wide,
+  tall, unreadable, missing and broken logos). **Untested:** real logos of a real library, and the look on a TV.
 
 ## Milestone 5
 

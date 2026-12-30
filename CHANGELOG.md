@@ -6,6 +6,22 @@ All notable changes to Foyarr are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0-alpha.2] - 2026-12-30
+
+Untested on devices.
+
+### Added
+
+- **Title logos instead of written titles,** where Jellyfin has one: on the large picture of Home, on the details
+  page, the pause screen, the screensaver, the credits card and the card for the next film. Wide and tall logos look
+  equally large, with a soft shadow for bright pictures.
+- The credits card names what is ending.
+
+### Changed
+
+- The written title comes back when a logo does not load or could not be read on a dark picture, such as black
+  letters. Before, such a logo left the title empty or invisible. Screen readers always hear the title.
+
 ## [0.6.0-alpha.1] - 2026-12-30
 
 Untested on devices and with a real NetBird.

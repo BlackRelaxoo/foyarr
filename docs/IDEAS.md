@@ -154,7 +154,7 @@ Agreed by the owner on 2026-12-29 and 2026-12-30, for milestone 6:
 
 | # | Function | Details | Milestone | Status |
 |---|---|---|---|---|
-| D1 | Title logos instead of text | Jellyfin's Logo image of a film or series on the large picture of Home, the details page, the pause screen, the screensaver and the credits card. The written title stays for screen readers, and comes back when there is no logo, when it does not load or cannot be read on the background. | 6 | agreed |
+| D1 | Title logos instead of text | Jellyfin's Logo image of a film or series on the large picture of Home, the details page, the pause screen, the screensaver and the credits card. The written title stays for screen readers, and comes back when there is no logo, when it does not load or cannot be read on the background. | 6 | built, untested on device (`0.6.0-alpha.2`) |
 | D2 | Colour from the film | When the focus rests, a very dark gradient in the main colour of the title's picture behind the content. Never changes the accent or the contrast rules above. "Reduce motion": no crossfade. Low-power mode and kids' profiles: black. Setting "Colour from the film", on by default. | 6 | agreed |
 | D3 | Foyarr's own profile pictures | About 24 avatars in Foyarr's style, a third of them funny, a few calm colour variants, and friendlier ones for kids. Drawn by a script in `tools/`, nothing copyrighted. Saved as the Jellyfin user image, or only on the device if the server does not allow it. | 6 | agreed |
 
