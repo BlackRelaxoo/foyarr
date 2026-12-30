@@ -59,8 +59,9 @@ If that matters on your network, use "Enter with the remote" on the TV instead, 
 ## Device tokens (custom headers)
 
 The advanced options can add headers to every request to the server, with presets for Pangolin
-(`P-Access-Token-Id`, `P-Access-Token`) and Cloudflare service tokens (`CF-Access-Client-Id`,
-`CF-Access-Client-Secret`). Whoever holds such a token gets past the proxy without a second
+(`P-Access-Token-Id`, `P-Access-Token`), Cloudflare service tokens (`CF-Access-Client-Id`,
+`CF-Access-Client-Secret`) and NetBird (`X-Foyarr-Token`, or any name the admin chooses there except
+`Authorization`). Whoever holds such a token gets past the proxy without a second
 factor; the screen says so. The values are stored encrypted (below) and never logged.
 
 ## Seerr (requests)

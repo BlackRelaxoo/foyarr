@@ -15,7 +15,7 @@ Status: `planned`, `partly built`, `built` (automated tests pass), `confirmed` (
 | User and password, Quick Connect | 1 | built |
 | Account picker, sort accounts, remove account or server | 1, sorting 3, complete removal 0.3.0-alpha.3 | built, untested on device (profiles grouped by server; order as added, last used first or A to Z; "Remove server" in the profile menu, Settings → Server (every profile, not only admins), Diagnostics and "Servers and profiles", with a confirmation and the PIN of each locked profile: signs every profile of that server out on the server if it answers, deletes their tokens, settings and home rows, the proxy cookies, the sign-in page's cookies, all cached images, preloaded episodes and the server's own settings, then the first-start screen if no server is left; "Reset app" in Diagnostics deletes everything like a fresh install) |
 | Start with the last account, or always ask for credentials | 3 | built, untested on device ("When the app starts": Who's watching (skipped with one profile without PIN), always ask, the last profile; a PIN is always asked. After Android closed the app in the background it always asks who is watching, IDEAS C7. Back twice at the top of the home screen closes the app, IDEAS C8) |
-| Sign-in through a proxy (beyond the official app): Cloudflare Access, Pangolin, NetBird | 1, NetBird 6 | Cloudflare Access and Pangolin built; NetBird planned |
+| Sign-in through a proxy (beyond the official app): Cloudflare Access, Pangolin, NetBird | 1, NetBird 6 | built; NetBird untested on device and with a real NetBird |
 | Clear messages for TLS, timeout, outdated or unfinished server | 1 | built |
 
 ## Browsing

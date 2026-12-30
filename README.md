@@ -1,7 +1,7 @@
 # Foyarr
 
 A native [Jellyfin](https://jellyfin.org) client for Android TV and Fire TV that can also sign in to a
-server behind an authenticating reverse proxy, such as **Cloudflare Access** or **Pangolin**. The TV
+server behind an authenticating reverse proxy, such as **Cloudflare Access**, **Pangolin** or **NetBird**. The TV
 opens the proxy's sign-in page itself, your phone is only the keyboard: scan a code, type, done. The
 phone needs no app, and an iPhone works too.
 
@@ -99,6 +99,10 @@ address, then for the code that Cloudflare sends you, and after that for your Je
 **Behind Pangolin.** The same: the phone shows the fields of Pangolin's sign-in page (user and password,
 PIN, or an emailed code, whatever your server asks for), then your Jellyfin sign-in.
 
+**Behind the NetBird Reverse Proxy.** Type the address you use in the browser. The phone then asks for whatever
+the server wants: its password, its PIN, or your account (SSO). A code from an authenticator app works too. NetBird
+ends every sign-in after 24 hours, so a header is more comfortable for a TV, see below.
+
 **When the proxy's session ends,** Foyarr says "Sign in once more". Afterwards it continues where you
 were.
 
@@ -109,6 +113,15 @@ If that does not work:
   sign-in with an emailed code, or for a service token.
 - **Service token instead of a sign-in page:** "Advanced" has presets for Cloudflare (a service token) and
   Pangolin (an access token). Whoever has the token gets past the proxy, so give each TV its own.
+- **NetBird without signing in every day:** in NetBird's dashboard open the service → Authentication → Header, choose
+  "Custom Header", name it for example `X-Foyarr-Token` and enter a long random value. On the TV: "Advanced" →
+  "NetBird", the same name and value. "Basic Auth" and "Bearer" do not work here, because both use the header
+  `Authorization`, which Jellyfin needs for its own sign-in.
+- **An address that only works inside NetBird** ("NetBird-Only access"): the TV itself then has to be in your NetBird
+  network. NetBird has an app for Android TV (Android 8 or newer, in the Play Store and as an APK on
+  [GitHub](https://github.com/netbirdio/android-client/releases)); its makers call it a beta. Connect it, then use
+  Foyarr as at home. On Fire TV it is not confirmed; a Fire TV with Android 7 (such as the Fire TV Stick 4K of the
+  1st generation) is too old for it.
 - **Invitation:** someone who already uses Foyarr can make an invitation (Settings → "Invite someone").
   It fills in the server's address. You still sign in yourself.
 
@@ -183,4 +196,4 @@ full text under Settings → "About and licences", and [docs/LICENSING.md](docs/
 Foyarr contains no GPL code beyond that.
 
 This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by
-TMDB. Jellyfin, Android TV, Google TV, Fire TV, Cloudflare and Pangolin are names of their owners.
+TMDB. Jellyfin, Android TV, Google TV, Fire TV, Cloudflare, Pangolin and NetBird are names of their owners.

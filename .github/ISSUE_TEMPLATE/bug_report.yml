@@ -65,6 +65,7 @@ body:
         - Directly at home
         - Through Cloudflare Access, with its sign-in page
         - Through Pangolin, with its sign-in page
+        - Through the NetBird Reverse Proxy, with its sign-in page
         - Through a proxy, with a service token ("Advanced")
         - Through another proxy
         - I do not know

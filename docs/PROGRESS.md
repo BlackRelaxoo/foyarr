@@ -197,10 +197,38 @@ belong to the private archive; the public repository starts with one commit.
 | Phase | Content | State |
 |---|---|---|
 | Brief | `docs/milestones/06-netbird-and-design.md`, PARITY, IDEAS | written |
-| A | NetBird as a third proxy: SSO, password, PIN, header | in progress |
+| A | NetBird as a third proxy: SSO, password, PIN, header | built, untested on device and with a real NetBird; tried with NetBird's own sign-in page in Chromium; in `0.6.0-alpha.1` |
 | B | Title logos instead of text | not started |
 | C | Colour from the film | not started |
 | D | Foyarr's own profile pictures | not started |
+
+### Phase A: NetBird (2026-12-30)
+
+- **Recognised** (`core:network` `NetBirdPages`): the redirect to an identity provider whose way back is
+  `/api/reverse-proxy/callback`, and pages whose files are under `/__netbird__/`. Plain `401 Unauthorized` and `429`
+  are told apart from Jellyfin's own answers by type, `nosniff` and text. A plain `403 Forbidden` counts only when
+  the server itself is asked, never for a single path.
+- **Sign-in** (`core:auth` `NetBirdLogin`): password, PIN (one field on the phone, six on the page), the way to
+  the other methods, SSO pressed by itself when it is the only one. Pages of identity providers go the general way,
+  now also with fields inside components (Authentik), waiting pages, and a QR code or a number that has to be
+  seen: then the page itself shows on the TV (setting up an authenticator, Microsoft's number).
+- **24 hours:** NetBird ends every sign-in after a day and nobody can change that, so "Sign in once more" says so
+  and offers "Advanced". The typed address is no longer lost on the way there.
+- **Header:** preset "NetBird" with the suggested name `X-Foyarr-Token`. `Authorization` is refused with the
+  reason (Jellyfin needs it; NetBird takes away the header it checks). For Seerr's direct connection
+  `Authorization` works, `X-Api-Key` is refused for the same reason.
+- **NetBird-Only access:** names under `netbird.cloud` and `netbird.selfhosted` and addresses in 100.64.0.0/10 get
+  a message of their own when they cannot be reached; the README names NetBird's app for Android TV.
+- **Google** refuses sign-ins inside apps, also behind NetBird. If it is the only way, Foyarr says so.
+- **Tests:** `NetBirdSignInTest` (23 cases, each without scripts or in Chromium with the app's own login scripts),
+  `NetBirdNetworkTest` (8: API, images, video, HLS, SyncPlay, WebSocket; session, header, expiry), and NetBird
+  added to the tests of remote control, the plugin, Seerr's direct connection, the phone page and the TV
+  screens. The 23 cases also passed once against NetBird's **own** built page (v0.84, not in this repository). The
+  checks for Cloudflare Access and Pangolin are unchanged.
+- **Untested:** a real NetBird, real identity providers, the WebView of a TV with these pages, NetBird's app for
+  Android TV. Known gap, as with the other proxies: if the admin lets `/System/Info/Public` through without a sign-in,
+  the first check sees no proxy.
+- **Found on the way:** a title put next while a film was still loading could disappear for a moment; fixed.
 
 ## Milestone 5
 

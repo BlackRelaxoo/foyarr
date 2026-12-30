@@ -154,6 +154,38 @@ version, also if you did them with alpha.3.
 | Y12 | TV box | Play a large 4K film to the end, also with "Erweiterte Wiedergabe" → "Vorausladen: Viel mehr". | No closing, no stutter that was not there before. |
 | Y13 | TV box | Open and close the menu on the left, then hold Down through the home screen. | Smoother than in 0.4.0-alpha.2. Diagnose → write down the "Tempo" lines. |
 
+# Jellyfin behind NetBird (from 0.6.0-alpha.1)
+
+For a tester whose Jellyfin is behind the **NetBird Reverse Proxy** with a sign-in in front. Foyarr was only tried
+with a copy of NetBird's answers and with NetBird's own sign-in page on a computer, **never with a real NetBird and
+never on a TV**. What you see on your server therefore counts more than anything written here.
+
+You need: a TV box or stick with Foyarr 0.6.0-alpha.1 or newer, a phone in the same network, and the address you
+type in the browser for Jellyfin. Buttons are written in English and (in brackets) in German.
+
+| # | Do this | You should see |
+|---|---|---|
+| NB1 | Open Foyarr. Scan the code on the TV with your phone. Type Jellyfin's address. | The phone asks for what NetBird asks for in the browser: password, PIN, or your account. |
+| NB2 | Type something **wrong** once, then the right thing. | The phone says it was wrong and asks again. Then it asks for your Jellyfin name and password, and "Who's watching?" ("Wer schaut?") appears on the TV. |
+| NB3 | Look at the home screen, open a film, play it, turn subtitles on. | Pictures, film and subtitles all appear. |
+| NB4 | In Jellyfin's dashboard on a computer, find the TV under "Active devices" and send it a message or press pause. | It arrives on the TV within a second or two. |
+| NB5 | Close Foyarr, switch the TV off and on, open Foyarr. | No new sign-in. |
+| NB6 | **The next day** (more than 24 hours later) open Foyarr again. | "Sign in once more" ("Einmal neu anmelden") with a code. NetBird ends every sign-in after 24 hours. After scanning and typing you are back where you were. |
+| NB7 | Do NB6 once **while a film is playing**: start it shortly before the 24 hours are over. | The film pauses and asks. After signing in it goes on at the same place. |
+| NB8 | Settings of the sign-in: on the screen from NB6 choose "Enter with the remote" ("Mit der Fernbedienung eingeben") instead of the phone. | NetBird's own page opens on the TV and can be used with the remote. |
+
+**Without signing in every day** (recommended for a TV):
+
+| # | Do this | You should see |
+|---|---|---|
+| NB9 | In NetBird: your service → Authentication → Header → "Custom Header". Name `X-Foyarr-Token`, value: a long random text. Your other ways to sign in can stay on. | Saved. |
+| NB10 | On the TV, on the screen from NB6 or when adding the server: "Advanced" ("Erweitert") → "NetBird". Enter the same value, then "Save and connect" ("Speichern und verbinden"). | Straight to "Who's watching?", without NetBird's page. It also stays that way the next day. |
+| NB11 | Change one letter of the value on the TV. | A clear message that NetBird did not accept the header. (After five wrong tries NetBird blocks the TV for 15 minutes.) |
+
+**Please send back:** which way of signing in your server uses (password, PIN, or SSO with which provider), the
+numbers that did not work, what the TV and the phone showed (a photo helps, **without** address, codes and
+passwords), and the log: sign-in screen on the TV → scan the code → "Download log" ("Log herunterladen") on the phone.
+
 # Requests through Seerr (from 0.5.0-alpha.4)
 
 Everything here is **untested on device**, and Foyarr was never connected to a real Seerr. First install the plugin

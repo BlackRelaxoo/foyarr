@@ -31,4 +31,4 @@ fixes.
   another key
 - Problems in the build and release workflows
 
-Faults of Jellyfin, Cloudflare Access, Pangolin or Seerr themselves belong to those projects.
+Faults of Jellyfin, Cloudflare Access, Pangolin, NetBird or Seerr themselves belong to those projects.
