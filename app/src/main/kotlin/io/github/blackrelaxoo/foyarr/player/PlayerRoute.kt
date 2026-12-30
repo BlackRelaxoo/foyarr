@@ -1,5 +1,6 @@
 package io.github.blackrelaxoo.foyarr.player
 
+import androidx.compose.ui.platform.LocalDensity
 import io.github.blackrelaxoo.foyarr.together.LeaveQuestion
 import io.github.blackrelaxoo.foyarr.core.player.together.WatchTogether
 import io.github.blackrelaxoo.foyarr.core.data.settings.SkipMode
@@ -28,7 +29,9 @@ import io.github.blackrelaxoo.foyarr.core.data.library.ItemKind
 import io.github.blackrelaxoo.foyarr.core.data.library.MediaItem
 import io.github.blackrelaxoo.foyarr.common.color
 import io.github.blackrelaxoo.foyarr.common.inVideo
+import io.github.blackrelaxoo.foyarr.common.LogoRoom
 import io.github.blackrelaxoo.foyarr.common.PauseInfo
+import io.github.blackrelaxoo.foyarr.common.logo
 import io.github.blackrelaxoo.foyarr.common.ScreensaverHost
 import android.app.Activity
 import kotlinx.coroutines.withTimeoutOrNull
@@ -175,6 +178,7 @@ private fun AfterFilm.asNext() = NextEpisode(
     episode = play.episodeNumber.takeIf { play.kind == ItemKind.EPISODE },
     image = title.wide ?: title.backdrop ?: title.poster,
     suggestion = why,
+    logo = title.logo,
 )
 
 @Composable
@@ -268,6 +272,7 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
     val profileSettings by settings.profile(profile.id).collectAsStateWithLifecycle()
     val device by settings.device.collectAsStateWithLifecycle()
     val images = rememberImages(container, profile)
+    val density = LocalDensity.current
 
     DisposableEffect(session) {
         onDispose {
@@ -564,7 +569,7 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
         skip = view.askSkip?.kind,
         skipped = skipped,
         next = if (view.nextVisible && nextEpisode != null) {
-            NextCard(nextEpisode.name, episodeLabel, view.secondsLeft, nextEpisode.image?.takeIf { profileSettings.nextUp == NextUpMode.FULL }?.let { images.url(it, 256) }, episode = extras.seriesId != null, left = view.left, reason = nextEpisode.suggestion?.let { suggestionText(it, view.secondsLeft) })
+            NextCard(nextEpisode.name, episodeLabel, view.secondsLeft, nextEpisode.image?.takeIf { profileSettings.nextUp == NextUpMode.FULL }?.let { images.url(it, 256) }, episode = extras.seriesId != null, left = view.left, reason = nextEpisode.suggestion?.let { suggestionText(it, view.secondsLeft) }, logo = images.logo(nextEpisode.logo, LogoRoom.Card, density))
         } else {
             null
         },
@@ -574,7 +579,7 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
         // Whole again after the small differences that keep it in step.
         speed = if (inGroup) 1f else ui.speed,
         credits = if (view.credits && profileSettings.creditsCard && request.main == null) {
-            CreditsInfo(extras.cast, extras.music, extras.directors, nextEpisode?.takeIf { !view.nextVisible && profileSettings.nextUp != NextUpMode.OFF }?.let { listOfNotNull(episodeLabel, it.name).joinToString(" · ") })
+            CreditsInfo(extras.cast, extras.music, extras.directors, nextEpisode?.takeIf { !view.nextVisible && profileSettings.nextUp != NextUpMode.OFF }?.let { listOfNotNull(episodeLabel, it.name).joinToString(" · ") }, title = extras.seriesName ?: extras.name ?: request.name, logo = images.logo(extras.logo, LogoRoom.Card, density))
                 .takeUnless { it.isEmpty }
         } else {
             null
@@ -600,6 +605,7 @@ private fun Playing(container: AppContainer, app: AppViewModel, profile: Profile
             },
             overview = extras.overview,
             rating = listOfNotNull(extras.officialRating, extras.communityRating?.let { String.format(Locale.ROOT, "★ %.1f", it) }).joinToString(" · ").ifEmpty { null },
+            logo = images.logo(extras.logo, LogoRoom.Calm, density),
         ),
     )
 

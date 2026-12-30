@@ -1,7 +1,9 @@
 package io.github.blackrelaxoo.foyarr.player
 
+import io.github.blackrelaxoo.foyarr.common.LogoRoom
 import io.github.blackrelaxoo.foyarr.common.PauseInfo
 import io.github.blackrelaxoo.foyarr.common.PauseScreen
+import io.github.blackrelaxoo.foyarr.common.TitleArt
 import io.github.blackrelaxoo.foyarr.common.ScreensaverState
 import io.github.blackrelaxoo.foyarr.common.screensaverKey
 import android.text.format.DateFormat
@@ -124,7 +126,7 @@ data class PlayerUi(
 )
 
 /** The card during the credits: what comes next and the seconds until it starts. */
-data class NextCard(val title: String, val label: String?, val secondsLeft: Int, val image: String?, val episode: Boolean, /** Of the whole countdown, for the ring. */ val left: Float = 1f, /** After a film: the line above the title, with the seconds. */ val reason: String? = null)
+data class NextCard(val title: String, val label: String?, val secondsLeft: Int, val image: String?, val episode: Boolean, /** Of the whole countdown, for the ring. */ val left: Float = 1f, /** After a film: the line above the title, with the seconds. */ val reason: String? = null, /** The address of the title's logo, not for an episode. */ val logo: String? = null)
 
 data class InfoLine(val label: String, val value: String)
 
@@ -403,13 +405,13 @@ fun PlayerScreen(
             }
             Fade(ui.skipped != null, Modifier.align(Alignment.TopStart)) { ui.skipped?.let { Notice(stringResource(R.string.segment_skipped, segmentName(it)), "skipped") } }
             Fade(ui.notice != null && ui.skipped == null, Modifier.align(Alignment.TopStart)) { ui.notice?.let { Notice(it, "player-notice") } }
-            Fade(ui.credits != null && !ui.stillWatching && !pauseShown, Modifier.align(Alignment.BottomStart)) { ui.credits?.let { CreditsCard(it, raised = controlsVisible) } }
+            Fade(ui.credits != null && !ui.stillWatching && !pauseShown, Modifier.align(Alignment.BottomStart)) { ui.credits?.let { CreditsCard(it, raised = controlsVisible, imageLoader) } }
             Fade(ui.next != null && !ui.stillWatching, Modifier.align(Alignment.BottomEnd)) { ui.next?.let { NextEpisodeCard(it, imageLoader, raised = controlsVisible, okPlays = icon == null) } }
         }
         Fade(infoShown, Modifier.align(Alignment.TopEnd)) { InfoPanel(info) }
         if (pauseShown && ui.pause != null) {
             val endsAt = ui.endsAtMs?.let { DateFormat.getTimeFormat(LocalContext.current).format(Date(it)) }
-            PauseScreen(ui.pause, endsAt)
+            PauseScreen(ui.pause, endsAt, imageLoader)
         }
         if ((ui.clock || ui.together != null) && ui.failure == null) {
             Fade((controlsVisible || pauseShown) && !infoShown && !saverShown, Modifier.align(Alignment.TopEnd)) {
@@ -609,7 +611,9 @@ private fun NextEpisodeCard(card: NextCard, imageLoader: ImageLoader?, raised: B
                 color = FoyarrColors.TextMuted,
                 modifier = Modifier.testTag("next-countdown"),
             )
-            Text(card.title, style = FoyarrType.Body, color = FoyarrColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            TitleArt(card.title, card.logo, imageLoader, LogoRoom.Card, Modifier.padding(vertical = 4.dp), tag = "next-logo") {
+                Text(card.title, style = FoyarrType.Body, color = FoyarrColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
             card.label?.let { Text(it, style = FoyarrType.Small, color = FoyarrColors.TextSecondary) }
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {

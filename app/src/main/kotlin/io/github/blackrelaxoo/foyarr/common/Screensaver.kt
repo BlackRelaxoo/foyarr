@@ -3,6 +3,8 @@ package io.github.blackrelaxoo.foyarr.common
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.platform.LocalDensity
+import coil3.ImageLoader
 import io.github.blackrelaxoo.foyarr.core.data.library.LibraryRepository
 import io.github.blackrelaxoo.foyarr.core.data.library.ProxyExpiredException
 import androidx.compose.animation.Crossfade
@@ -116,7 +118,9 @@ fun Screensaver(state: ScreensaverState, images: Images, onClose: () -> Unit, sl
                 val corner = if (shown % 2 == 0) Alignment.BottomStart else Alignment.BottomEnd
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
                 Column(Modifier.align(corner).padding(horizontal = FoyarrDimens.SideMargin, vertical = 40.dp).widthIn(max = 560.dp).testTag("screensaver-title")) {
-                    Text(item.name, style = FoyarrType.ScreenTitle, color = FoyarrColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    TitleArt(item.name, images.logo(item.logo, LogoRoom.Calm, LocalDensity.current), images.loader, LogoRoom.Calm, tag = "screensaver-logo") {
+                        Text(item.name, style = FoyarrType.ScreenTitle, color = FoyarrColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
                     Spacer(Modifier.height(6.dp))
                     Text(saverFacts(item), style = FoyarrType.Body, color = FoyarrColors.TextSecondary, maxLines = 1)
                     item.overview?.let {
@@ -157,25 +161,35 @@ fun saverFacts(item: MediaItem): String = listOfNotNull(
 ).joinToString(" · ")
 
 /** The pause screen's facts: what is playing (W1). */
-data class PauseInfo(val title: String, val episode: String?, val overview: String?, val rating: String?)
+data class PauseInfo(val title: String, val episode: String?, val overview: String?, val rating: String?, /** The address of its logo. */ val logo: String? = null)
 
 /**
  * The pause screen (IDEAS W1), after 30 seconds paused: the picture dimmed, what is playing, its
  * description and rating, and when it ends if it continues now.
  */
 @Composable
-fun PauseScreen(info: PauseInfo, endsAt: String?) {
+fun PauseScreen(info: PauseInfo, endsAt: String?, loader: ImageLoader? = null) {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f)).testTag("pause-screen")) {
         Column(Modifier.align(Alignment.CenterStart).padding(horizontal = FoyarrDimens.SideMargin).widthIn(max = 760.dp)) {
             Text(stringResource(R.string.pause_watching), style = FoyarrType.Body, color = FoyarrColors.TextMuted)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                listOfNotNull(info.title, info.episode).joinToString(", "),
-                style = FoyarrType.ScreenTitle,
-                color = FoyarrColors.Text,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Spacer(Modifier.height(if (info.logo != null) 12.dp else 6.dp))
+            TitleArt(
+                info.title, info.logo, loader, LogoRoom.Calm, tag = "pause-logo",
+                below = {
+                    info.episode?.let {
+                        Spacer(Modifier.height(12.dp))
+                        Text(it, style = FoyarrType.Step, color = FoyarrColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                },
+            ) {
+                Text(
+                    listOfNotNull(info.title, info.episode).joinToString(", "),
+                    style = FoyarrType.ScreenTitle,
+                    color = FoyarrColors.Text,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             info.rating?.let {
                 Spacer(Modifier.height(8.dp))
                 Text(it, style = FoyarrType.Body, color = FoyarrColors.TextSecondary)

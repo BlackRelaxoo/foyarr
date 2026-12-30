@@ -65,17 +65,20 @@ import io.github.blackrelaxoo.foyarr.common.Images
 import io.github.blackrelaxoo.foyarr.common.ItemMenu
 import io.github.blackrelaxoo.foyarr.common.LocalKids
 import io.github.blackrelaxoo.foyarr.common.LocalLook
+import io.github.blackrelaxoo.foyarr.common.LogoRoom
 import io.github.blackrelaxoo.foyarr.common.MenuAction
 import io.github.blackrelaxoo.foyarr.common.PersonTile
 import io.github.blackrelaxoo.foyarr.common.PosterTile
 import io.github.blackrelaxoo.foyarr.common.TileRow
 import io.github.blackrelaxoo.foyarr.common.Tiles
+import io.github.blackrelaxoo.foyarr.common.TitleArt
 import io.github.blackrelaxoo.foyarr.common.WideTile
 import io.github.blackrelaxoo.foyarr.common.audioNames
 import io.github.blackrelaxoo.foyarr.common.backdropStyle
 import io.github.blackrelaxoo.foyarr.common.genreName
 import io.github.blackrelaxoo.foyarr.common.languageName
 import io.github.blackrelaxoo.foyarr.common.length
+import io.github.blackrelaxoo.foyarr.common.logo
 import io.github.blackrelaxoo.foyarr.common.playlistAction
 import io.github.blackrelaxoo.foyarr.common.ratingActions
 import io.github.blackrelaxoo.foyarr.common.subtitleNames
@@ -193,7 +196,7 @@ fun DetailsScreen(state: DetailsState, images: Images, hideSpoilers: Boolean, ac
         FocusFrameHost(Modifier.fillMaxSize(), memory) {
             Column(Modifier.fillMaxSize().verticalScroll(scroll).testTag("details-page")) {
                 // Films sit low as in design 09; series leave room for the episodes (design 10).
-                Spacer(Modifier.height(if (series) 96.dp else 250.dp))
+                Spacer(Modifier.height((if (series) 96.dp else 250.dp) - TITLE_ROOM + 65.dp))
                 if (item == null) {
                     if (state.failed) Text(stringResource(R.string.details_failed), style = FoyarrType.Body, color = FoyarrColors.TextSecondary, modifier = Modifier.padding(start = Tiles.Margin).testTag("details-failed"))
                     return@Column
@@ -271,6 +274,9 @@ fun DetailsScreen(state: DetailsState, images: Images, hideSpoilers: Boolean, ac
     InitialFocus(primary, state.details != null, memory = memory, complete = state.failed || (details != null && seasonHere))
 }
 
+/** The highest logo, or two written lines. */
+private val TITLE_ROOM = 110.dp
+
 @Composable
 private fun Title(item: MediaItem, images: Images, enter: Float) {
     val density = LocalDensity.current
@@ -281,25 +287,18 @@ private fun Title(item: MediaItem, images: Images, enter: Float) {
         transformOrigin = TransformOrigin(0f, 1f)
     }
     val title = if (item.kind == ItemKind.EPISODE) item.seriesName ?: item.name else item.name
-    val logo = item.logo?.let { images.url(it, with(density) { 350.dp.roundToPx() }) }
-    if (logo != null) {
-        AsyncImage(
-            model = logo,
-            imageLoader = images.loader,
-            contentDescription = title,
-            contentScale = ContentScale.Fit,
-            alignment = Alignment.BottomStart,
-            modifier = grow.size(350.dp, 65.dp).testTag("details-logo"),
-        )
-    } else {
-        Text(
-            title,
-            style = FoyarrType.ScreenTitle.copy(fontFamily = AlbertSans, fontWeight = FontWeight.Bold, fontSize = 48.sp, lineHeight = 50.sp, letterSpacing = (-0.5).sp),
-            color = FoyarrColors.Text,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = grow.widthIn(max = 600.dp).testTag("details-title"),
-        )
+    // Always the same room, so nothing below moves when the logo arrives.
+    Box(Modifier.heightIn(min = TITLE_ROOM), contentAlignment = Alignment.BottomStart) {
+        TitleArt(title, images.logo(item.logo, LogoRoom.Large, density), images.loader, LogoRoom.Large, grow, tag = "details-logo") {
+            Text(
+                title,
+                style = FoyarrType.ScreenTitle.copy(fontFamily = AlbertSans, fontWeight = FontWeight.Bold, fontSize = 48.sp, lineHeight = 50.sp, letterSpacing = (-0.5).sp),
+                color = FoyarrColors.Text,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = grow.widthIn(max = 600.dp).testTag("details-title"),
+            )
+        }
     }
     if (item.kind == ItemKind.EPISODE) {
         Spacer(Modifier.height(6.dp))

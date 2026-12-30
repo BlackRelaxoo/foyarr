@@ -37,9 +37,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
+import coil3.ImageLoader
 import io.github.blackrelaxoo.foyarr.R
 import io.github.blackrelaxoo.foyarr.common.EpisodeLine
 import io.github.blackrelaxoo.foyarr.common.Images
+import io.github.blackrelaxoo.foyarr.common.LogoRoom
+import io.github.blackrelaxoo.foyarr.common.TitleArt
 import io.github.blackrelaxoo.foyarr.common.length
 import io.github.blackrelaxoo.foyarr.common.timeLeft
 import io.github.blackrelaxoo.foyarr.core.data.library.MediaItem
@@ -132,13 +135,21 @@ fun SeasonPanel(state: SeasonPanelState, images: Images, onSeason: (MediaItem) -
 }
 
 /** What the credits card shows. */
-data class CreditsInfo(val cast: List<CastMember>, val music: List<String>, val directors: List<String>, val next: String? = null) {
+data class CreditsInfo(
+    val cast: List<CastMember>,
+    val music: List<String>,
+    val directors: List<String>,
+    val next: String? = null,
+    /** What is ending, and the address of its logo. */
+    val title: String? = null,
+    val logo: String? = null,
+) {
     val isEmpty: Boolean get() = cast.isEmpty() && music.isEmpty() && directors.isEmpty() && next == null
 }
 
 /** During the credits (IDEAS W20): who played, the music, and what comes next, at the left edge. */
 @Composable
-fun CreditsCard(info: CreditsInfo, raised: Boolean) {
+fun CreditsCard(info: CreditsInfo, raised: Boolean, loader: ImageLoader? = null) {
     Column(
         Modifier
             .padding(start = FoyarrDimens.SideMargin, bottom = if (raised) ABOVE_CONTROLS else 48.dp)
@@ -148,6 +159,12 @@ fun CreditsCard(info: CreditsInfo, raised: Boolean) {
             .testTag("credits-card"),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
+        info.title?.let { title ->
+            TitleArt(title, info.logo, loader, LogoRoom.Card, tag = "credits-logo") {
+                Text(title, style = FoyarrType.Body, color = FoyarrColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("credits-title"))
+            }
+            Spacer(Modifier.height(5.dp))
+        }
         if (info.cast.isNotEmpty()) Text(stringResource(R.string.credits_cast), style = FoyarrType.Small, color = FoyarrColors.TextMuted)
         info.cast.take(CAST_SHOWN).forEach { member ->
             Row {

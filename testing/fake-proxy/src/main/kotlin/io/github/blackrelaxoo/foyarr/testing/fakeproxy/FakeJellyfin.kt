@@ -227,6 +227,8 @@ class FakeJellyfin(var version: String = "12.4.0") {
 
     /** Pictures by item id, for screenshots; the others are one empty pixel. */
     @Volatile var pictures: (String) -> ByteArray? = { null }
+    /** The Logo of an item as a picture; without one the server has none (404). */
+    @Volatile var logos: (String) -> ByteArray? = { null }
 
     /** Every answer waits this long (a slow server). */
     @Volatile var delayMs: Long = 0
@@ -407,7 +409,9 @@ class FakeJellyfin(var version: String = "12.4.0") {
         requests += path
         // Images need no token, like in Jellyfin.
         if (path.matches(Regex("/Items/[^/]+/Images/.+")) || path.matches(Regex("/Users/[^/]+/Images/Primary"))) {
-            return MockResponse.Builder().code(200).addHeader("Content-Type", "image/png").body(okio.Buffer().write(pictures(path.split('/')[2]) ?: PNG)).build()
+            val id = path.split('/')[2]
+            val picture = if (path.endsWith("/Images/Logo")) logos(id) ?: return status(404) else pictures(id) ?: PNG
+            return MockResponse.Builder().code(200).addHeader("Content-Type", "image/png").body(okio.Buffer().write(picture)).build()
         }
         if (unreachable) return status(503)
         if (path in failingPaths) return status(500)

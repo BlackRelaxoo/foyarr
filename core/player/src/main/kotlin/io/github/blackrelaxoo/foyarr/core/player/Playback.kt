@@ -446,6 +446,8 @@ class JellyfinPlayback(
             }.toMap(),
             frameRate = (video?.realFrameRate ?: video?.averageFrameRate)?.takeIf { it > 0f },
             artwork = artwork(dto),
+            logo = dto.imageTags?.get(ImageType.LOGO)?.let { ImageRef(dto.key, "Logo", it) }
+                ?: dto.parentLogoItemId?.let { parent -> dto.parentLogoImageTag?.let { ImageRef(parent.toString().replace("-", ""), "Logo", it) } },
             overview = dto.overview?.takeIf { it.isNotBlank() },
             officialRating = dto.officialRating?.takeIf { it.isNotBlank() },
             communityRating = dto.communityRating?.takeIf { it > 0f },

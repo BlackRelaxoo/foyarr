@@ -95,9 +95,12 @@ import io.github.blackrelaxoo.foyarr.common.LocalKids
 import io.github.blackrelaxoo.foyarr.common.LocalLook
 import io.github.blackrelaxoo.foyarr.common.LocalPlaylistPicker
 import io.github.blackrelaxoo.foyarr.common.LocalScreenReader
+import io.github.blackrelaxoo.foyarr.common.LogoRoom
+import io.github.blackrelaxoo.foyarr.common.Logos
 import io.github.blackrelaxoo.foyarr.common.MenuAction
 import io.github.blackrelaxoo.foyarr.common.SeenOnly
 import io.github.blackrelaxoo.foyarr.common.TRACK
+import io.github.blackrelaxoo.foyarr.common.TitleArt
 import io.github.blackrelaxoo.foyarr.common.backdropStyle
 import io.github.blackrelaxoo.foyarr.common.facts
 import io.github.blackrelaxoo.foyarr.common.playlistAction
@@ -155,7 +158,6 @@ class HomeLayout(
     val Gap = 14.dp
     val Progress = 3.5.dp
     val ButtonsCenter = 38.dp
-    val Logo = DpSize(350.dp, 65.dp)
     val Description = 420.dp
 
     /** The row above fades out within [FADE_ABOVE_MS] while moving up by this. */
@@ -385,10 +387,9 @@ fun HomeScreen(
                 rows.getOrNull(activeRow + 1)?.let { row -> row.items.getOrNull(column(row))?.let(::add) }
             }
             neighbours.forEach { item ->
-                listOfNotNull(
-                    item.backdrop?.takeIf { look.shown }?.let { image(it, look.width(backdropWidth(density, width)), null) },
-                    item.logo?.let { image(it, with(density) { layout.Logo.width.roundToPx() }, null) },
-                ).forEach { url -> imageLoader.enqueue(ImageRequest.Builder(context).data(url).build()) }
+                item.backdrop?.takeIf { look.shown }?.let { image(it, look.width(backdropWidth(density, width)), null) }
+                    ?.let { url -> imageLoader.enqueue(ImageRequest.Builder(context).data(url).build()) }
+                logoUrl(item, density, image)?.let { url -> launch { Logos.load(context, imageLoader, url) } }
             }
         }
 
@@ -618,6 +619,9 @@ private fun PageLoading(placeholder: Boolean, starting: () -> Boolean) = Loading
 
 private const val SHORT_FADE_MS = 150
 
+private fun logoUrl(item: MediaItem, density: Density, image: (ImageRef, Int, Int?) -> String?): String? =
+    item.logo?.let { ref -> LogoRoom.Large.request(density).let { image(ref, it.width, it.height) } }
+
 private fun backdropWidth(density: Density, width: Dp) = with(density) { width.roundToPx() }
 
 /** About the focused title. A screen reader hears it from the tile, so it does not stop here on its way up. */
@@ -628,17 +632,7 @@ private fun TitleBlock(item: MediaItem, imageLoader: ImageLoader, image: (ImageR
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.align(Alignment.BottomStart).padding(start = layout.Margin).testTag("home-title-block")) {
             val title = item.shownTitle
-            val logo = item.logo?.let { image(it, with(density) { layout.Logo.width.roundToPx() }, null) }
-            if (logo != null) {
-                AsyncImage(
-                    model = logo,
-                    imageLoader = imageLoader,
-                    contentDescription = title,
-                    contentScale = ContentScale.Fit,
-                    alignment = Alignment.BottomStart,
-                    modifier = Modifier.size(layout.Logo).testTag("home-logo").then(SeenOnly),
-                )
-            } else {
+            TitleArt(title, logoUrl(item, density, image), imageLoader, LogoRoom.Large, SeenOnly, tag = "home-logo") {
                 Text(
                     title,
                     style = FoyarrType.ScreenTitle.copy(fontFamily = AlbertSans, fontWeight = FontWeight.Bold, fontSize = 48.sp, lineHeight = 50.sp, letterSpacing = (-0.5).sp),

@@ -57,6 +57,8 @@ data class NextEpisode(
     val image: ImageRef?,
     /** After a film (W21): why this one; null for the next episode or a queued title. */
     val suggestion: Suggestion? = null,
+    /** The title's logo; not for an episode, whose card shows the episode's own name. */
+    val logo: ImageRef? = null,
 )
 
 /** A name and what they play. */
@@ -79,6 +81,8 @@ data class PlaybackExtras(
     /** The film's frame rate, for matching the display. */
     val frameRate: Float? = null,
     val artwork: ImageRef? = null,
+    /** The title as a picture (an episode: that of its series). */
+    val logo: ImageRef? = null,
     val segments: List<Segment> = emptyList(),
     val next: NextEpisode? = null,
     /** The series' episode before this one. */
